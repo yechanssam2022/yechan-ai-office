@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>예찬쌤의 AI 비서실</title>
+  <meta name="description" content="일정관리·블로그 관리 비서가 함께 일하는 3D AI 비서실. 느린학습자 배움연구소의 나만의 비서실.">
+  <meta name="theme-color" content="#f6e9da">
+  <meta name="color-scheme" content="light">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="apple-mobile-web-app-title" content="AI 비서실">
+  <link rel="manifest" href="./manifest.webmanifest">
+  <link rel="icon" href="./icons/icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="./icons/apple-touch-icon.png">
+  <link rel="stylesheet" href="./src/styles.css">
+</head>
+<body>
+  <div class="app">
+    <header class="topbar">
+      <div class="brand">
+        <span class="brand-mark" aria-hidden="true">🏢</span>
+        <div class="brand-text">
+          <h1>예찬쌤의 AI 비서실</h1>
+          <p>느린학습자 배움연구소 · 나만의 3D 비서실</p>
+        </div>
+      </div>
+      <div class="topbar-actions">
+        <button id="connection-pill" class="pill warn" type="button" title="연결 상태">
+          <i></i>연결 대기 (데모 모드)
+        </button>
+        <button id="manage-assistants-btn" class="icon-btn" type="button" aria-label="비서 관리" title="비서 관리">⚙️</button>
+        <button id="notify-btn" class="icon-btn" type="button" aria-label="알림 설정" title="알림 설정">🔔</button>
+        <button id="add-assistant-btn" class="btn primary small" type="button">+ 새 비서 추가</button>
+      </div>
+    </header>
+
+    <main class="layout">
+      <section class="office-panel" aria-label="3D 비서실">
+        <div id="office3d" class="office-canvas"></div>
+        <div id="bubbles" class="bubble-layer" aria-live="polite"></div>
+        <div id="office-fallback" class="office-fallback hidden"></div>
+        <div class="office-hint">책상을 눌러 비서 선택 · 드래그로 회전 · 휠/핀치로 확대</div>
+        <div class="status-legend" aria-hidden="true">
+          <span><i style="background:#c9a78c"></i>대기</span>
+          <span><i style="background:#43a596"></i>진행 중</span>
+          <span><i style="background:#e0a13a"></i>검토 대기</span>
+          <span><i style="background:#6aa86f"></i>완료</span>
+        </div>
+      </section>
+
+      <section class="drawer" aria-label="비서실 작업 공간">
+        <div class="drawer-head">
+          <div class="assistant-picker">
+            <span id="assistant-avatar" class="avatar" aria-hidden="true">🏢</span>
+            <div class="assistant-picker-text">
+              <label class="sr-only" for="assistant-select">비서 선택</label>
+              <select id="assistant-select" aria-label="비서 선택"></select>
+              <span id="assistant-role">비서를 추가해 주세요</span>
+            </div>
+          </div>
+          <label class="status-control">
+            <span>상태</span>
+            <select id="status-select" aria-label="비서 상태"></select>
+          </label>
+        </div>
+        <nav id="tabs" class="tabs" aria-label="비서실 탭"></nav>
+        <div id="view-root" class="drawer-body"></div>
+      </section>
+    </main>
+  </div>
+
+  <div id="modal-root"></div>
+  <div id="toast-root" aria-live="polite"></div>
+
+  <noscript>
+    <div class="noscript">AI 비서실을 사용하려면 JavaScript를 켜 주세요.</div>
+  </noscript>
+
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://unpkg.com/three@0.170.0/build/three.module.js"
+      }
+    }
+  </script>
+  <script type="module" src="./src/app.js"></script>
+</body>
+</html>

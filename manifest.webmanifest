@@ -1,0 +1,48 @@
+{
+  "name": "예찬쌤의 AI 비서실",
+  "short_name": "AI 비서실",
+  "description": "일정관리·블로그 관리 비서가 함께 일하는 3D AI 비서실",
+  "lang": "ko",
+  "dir": "ltr",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "display_override": ["standalone", "browser"],
+  "background_color": "#f7ede0",
+  "theme_color": "#f6e9da",
+  "categories": ["productivity", "utilities"],
+  "icons": [
+    {
+      "src": "./icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "./icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "./icons/icon-maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ],
+  "shortcuts": [
+    {
+      "name": "오늘 일정",
+      "short_name": "오늘 일정",
+      "url": "./index.html?tab=schedule",
+      "icons": [{ "src": "./icons/icon-192.png", "sizes": "192x192" }]
+    },
+    {
+      "name": "블로그 대시보드",
+      "short_name": "블로그",
+      "url": "./index.html?tab=blog",
+      "icons": [{ "src": "./icons/icon-192.png", "sizes": "192x192" }]
+    }
+  ]
+}
