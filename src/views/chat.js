@@ -44,7 +44,7 @@ export function createChatView(app, assistant) {
   function scrollToBottom(force) {
     if (!list) return;
     if (force || isNearBottom()) {
-      requestAnimationFrame(() => { list.scrollTop = list.scrollHeight; });
+      requestAnimationFrame(() => { if (list) list.scrollTop = list.scrollHeight; });
     }
   }
 

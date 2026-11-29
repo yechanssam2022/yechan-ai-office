@@ -3,9 +3,10 @@
  *  - 이름·이모지·역할·색상·책상 위치·자동화 규칙 설정
  *  - 삭제는 "비활성화"로 처리해 기존 업무·메시지 기록을 보존합니다.
  */
-import { ASSISTANT_COLORS, AUTOMATION_TYPES, STATUSES } from '../config.js';
+import { ASSISTANT_COLORS, AUTOMATION_TYPES, STATUSES, CHARACTER_STYLES, CHARACTER_STYLE_ORDER, CHARACTER_ACCESSORIES, CHARACTER_ACCESSORY_ORDER } from '../config.js';
 import { uuid } from '../lib/store.js';
 import { getKind, kindOptions, roleLabel } from '../assistants/registry.js';
+import { readAvatar, readRules, withAvatar, avatarLabel, defaultAvatarForRole } from '../lib/avatar.js';
 import { escapeHtml, openModal, confirmModal, toast, statusChip } from '../lib/ui.js';
 
 const DESK_SPOTS = [
@@ -19,8 +20,9 @@ const DESK_SPOTS = [
 const EMOJI_CHOICES = ['📅', '📊', '📚', '🏫', '✏️', '🎨', '🔍', '💌', '🧾', '🗂️', '🤖', '🌱', '📝', '🎒', '💡', '🧑‍🏫'];
 
 function ruleSummary(rules) {
-  if (!rules || !rules.length) return '자동화 규칙 없음';
-  return rules.filter((r) => r.enabled !== false).map((r) => {
+  const list = readRules(rules);
+  if (!list.length) return '자동화 규칙 없음';
+  return list.filter((r) => r.enabled !== false).map((r) => {
     const meta = AUTOMATION_TYPES[r.type];
     if (!meta) return r.type;
     if (r.type === 'schedule_reminder') return meta.label + ' ' + (r.minutes_before || 10) + '분 전';
@@ -60,8 +62,12 @@ export function openAssistantForm(app, assistant) {
   const isEdit = Boolean(assistant);
   const role = assistant ? assistant.role : 'custom';
   const kind = getKind(role);
-  const rules = assistant && Array.isArray(assistant.automation_rules) ? assistant.automation_rules : getKind(role).defaultAutomation.map((r, i) => Object.assign({ id: 'rule-new-' + i }, r));
-  let currentRules = rules.slice();
+  const initialRules = assistant
+    ? (readRules(assistant.automation_rules).length ? readRules(assistant.automation_rules) : getKind(role).defaultAutomation.map((r, i) => Object.assign({ id: 'rule-new-' + i }, r)))
+    : getKind(role).defaultAutomation.map((r, i) => Object.assign({ id: 'rule-new-' + i }, r));
+  let currentRules = initialRules.slice();
+  let currentAvatar = readAvatar(assistant || { role, id: 'new-assistant' });
+  let avatarTouched = false;
 
   const modal = openModal({
     title: isEdit ? '비서 정보 수정' : '새 비서 추가',
@@ -88,6 +94,27 @@ export function openAssistantForm(app, assistant) {
             }).join('') +
           '</select></label>' +
         '</div>' +
+        '<div class="field"><span>3D 캐릭터 스타일</span>' +
+          '<div class="avatar-grid" id="style-choices">' +
+            CHARACTER_STYLE_ORDER.map((key) => {
+              const style = CHARACTER_STYLES[key];
+              return '<button type="button" class="avatar-choice' + (key === currentAvatar.style ? ' active' : '') + '" data-style="' + key + '" title="' + escapeHtml(style.description) + '">' +
+                  '<span class="avatar-emoji" aria-hidden="true">' + style.emoji + '</span>' +
+                  '<span class="avatar-choice-text"><strong>' + escapeHtml(style.label) + '</strong><small>' + escapeHtml(style.summary) + '</small></span>' +
+                '</button>';
+            }).join('') +
+          '</div>' +
+          '<p class="field-hint" id="style-hint">' + escapeHtml((CHARACTER_STYLES[currentAvatar.style] || CHARACTER_STYLES.classic).description) + '</p>' +
+        '</div>' +
+        '<div class="field"><span>액세서리</span>' +
+          '<div class="avatar-grid accessory-grid" id="accessory-choices">' +
+            CHARACTER_ACCESSORY_ORDER.map((key) => {
+              const acc = CHARACTER_ACCESSORIES[key];
+              return '<button type="button" class="acc-choice' + (key === currentAvatar.accessory ? ' active' : '') + '" data-accessory="' + key + '" title="' + escapeHtml(acc.description) + '">' + escapeHtml(acc.label) + '</button>';
+            }).join('') +
+          '</div>' +
+          '<p class="field-hint">바꾸면 3D 비서실의 캐릭터가 바로 달라져요. 저장하면 이 비서에게 계속 기억돼요.</p>' +
+        '</div>' + +
         '<label class="field"><span>상태</span><select name="status">' +
           STATUSES.map((s) => '<option value="' + s + '"' + (s === (assistant ? assistant.status : '대기') ? ' selected' : '') + '>' + s + '</option>').join('') +
         '</select></label>' +
@@ -116,6 +143,35 @@ export function openAssistantForm(app, assistant) {
     });
   });
 
+  /* ── 3D 캐릭터(스타일·액세서리) 선택 ─────────────────────── */
+  const styleHint = modal.body.querySelector('#style-hint');
+
+  function syncAvatarUi() {
+    modal.body.querySelectorAll('[data-style]').forEach((btn) => {
+      btn.classList.toggle('active', btn.getAttribute('data-style') === currentAvatar.style);
+    });
+    modal.body.querySelectorAll('[data-accessory]').forEach((btn) => {
+      btn.classList.toggle('active', btn.getAttribute('data-accessory') === currentAvatar.accessory);
+    });
+    if (styleHint) styleHint.textContent = (CHARACTER_STYLES[currentAvatar.style] || CHARACTER_STYLES.classic).description;
+  }
+
+  modal.body.querySelectorAll('[data-style]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      avatarTouched = true;
+      currentAvatar = { style: btn.getAttribute('data-style'), accessory: currentAvatar.accessory };
+      syncAvatarUi();
+    });
+  });
+
+  modal.body.querySelectorAll('[data-accessory]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      avatarTouched = true;
+      currentAvatar = { style: currentAvatar.style, accessory: btn.getAttribute('data-accessory') };
+      syncAvatarUi();
+    });
+  });
+
   let lastKind = getKind(roleSelect.value);
   roleSelect.addEventListener('change', () => {
     const nextKind = getKind(roleSelect.value);
@@ -126,6 +182,11 @@ export function openAssistantForm(app, assistant) {
       currentRules = nextKind.defaultAutomation.map((rule, index) => Object.assign({ id: 'rule-new-' + index }, rule));
       renderRules();
       modal.body.querySelectorAll('[data-emoji]').forEach((b) => b.classList.toggle('active', b.getAttribute('data-emoji') === emojiInput.value));
+    }
+    // 캐릭터를 직접 고르지 않았다면 역할에 어울리는 기본 스타일로 바꿔 줍니다.
+    if (!avatarTouched) {
+      currentAvatar = defaultAvatarForRole(roleSelect.value, assistant ? assistant.id : 'new-assistant');
+      syncAvatarUi();
     }
     lastKind = nextKind;
   });
@@ -184,6 +245,13 @@ export function openAssistantForm(app, assistant) {
 
   modal.footer.querySelector('[data-close]').addEventListener('click', modal.close);
 
+  // 아이폰 키보드의 "이동/완료"로 폼이 제출되면 페이지가 새로고침되며 저장이 사라집니다.
+  modal.body.querySelector('#assistant-form').addEventListener('submit', (event) => {
+    event.preventDefault();
+    const saveBtn = modal.footer.querySelector('#save-assistant');
+    if (saveBtn) saveBtn.click();
+  });
+
   modal.footer.querySelector('#save-assistant').addEventListener('click', async () => {
     const data = new FormData(form);
     const name = String(data.get('name') || '').trim();
@@ -202,7 +270,7 @@ export function openAssistantForm(app, assistant) {
       desk_z: spot.z,
       status: data.get('status'),
       status_bubble: String(data.get('status_bubble') || '').trim(),
-      automation_rules: collectRules(),
+      automation_rules: withAvatar(collectRules(), currentAvatar),
       is_active: assistant ? assistant.is_active !== false : true,
       created_at: assistant ? assistant.created_at : new Date().toISOString(),
     };
@@ -238,6 +306,7 @@ export function openAssistantManager(app) {
         '<div class="manager-info">' +
           '<div class="manager-name"><strong>' + escapeHtml(assistant.name) + '</strong>' +
             '<span class="badge badge-muted">' + escapeHtml(roleLabel(assistant.role)) + '</span>' +
+            '<span class="badge badge-muted" title="3D 캐릭터 스타일">' + escapeHtml((CHARACTER_STYLES[readAvatar(assistant).style] || CHARACTER_STYLES.classic).emoji + ' ' + avatarLabel(readAvatar(assistant))) + '</span>' +
             (isActive ? statusChip(assistant.status || '대기') : '<span class="badge badge-muted">비활성</span>') +
           '</div>' +
           '<p>' + escapeHtml(ruleSummary(assistant.automation_rules)) + '</p>' +

@@ -65,6 +65,14 @@ export function openTaskModal(app, options = {}) {
 
   modal.footer.querySelector('[data-close]').addEventListener('click', modal.close);
 
+  // 아이폰 키보드의 "이동/완료"처럼 Enter로 폼이 제출되면 페이지가 새로고침되며
+  // 방금 쓴 업무가 사라집니다. 폼 제출은 항상 저장 버튼으로 연결합니다.
+  modal.body.querySelector('#task-form').addEventListener('submit', (event) => {
+    event.preventDefault();
+    const saveBtn = modal.footer.querySelector('#save-task');
+    if (saveBtn) saveBtn.click();
+  });
+
   if (task) {
     modal.footer.querySelector('#delete-task').addEventListener('click', async () => {
       const yes = await confirmModal({

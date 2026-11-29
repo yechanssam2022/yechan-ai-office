@@ -10,6 +10,7 @@
  *  - 말풍선 좌표를 onProject()로 알려 주어 HTML 말풍선을 띄움
  */
 import * as THREE from 'three';
+import { readAvatar } from './lib/avatar.js';
 
 const COLORS = {
   floor: '#d9ab7a',
@@ -26,6 +27,18 @@ const COLORS = {
   pot: '#c97b5e',
   rug: '#f1d7c3',
   rugEdge: '#e2b69d',
+  sofa: '#8aa79b',
+  sofaDark: '#6f8c81',
+  cushion: '#f0dfca',
+};
+
+/* 캐릭터 스타일별 바지·구두 색 */
+const LOOK_COLORS = {
+  classic: { trouser: '#43484f', shoe: '#4b3b31' },
+  bob: { trouser: '#5b4a44', shoe: '#4b3b31' },
+  ponytail: { trouser: '#9c8a72', shoe: '#6b5647' },
+  parted: { trouser: '#3f434b', shoe: '#3a2f28' },
+  glasses_pro: { trouser: '#3c4048', shoe: '#3a2f28' },
 };
 
 function makeCanvas(width, height) {
@@ -137,6 +150,103 @@ function standard(color, options = {}) {
     roughness: 0.82,
     metalness: 0.02,
   }, options));
+}
+
+/* 러그: 크림 바탕에 테라코타 동심원·점 무늬 */
+function rugTexture() {
+  const canvas = makeCanvas(256, 256);
+  const ctx = canvas.getContext('2d');
+  ctx.fillStyle = '#f6e3ce';
+  ctx.fillRect(0, 0, 256, 256);
+  const rings = [
+    [120, '#e8c3a4'],
+    [104, '#f8ecdd'],
+    [86, '#dca98c'],
+    [70, '#f8ecdd'],
+    [50, '#e6b79c'],
+    [30, '#f8ecdd'],
+  ];
+  rings.forEach((ring) => {
+    ctx.beginPath();
+    ctx.arc(128, 128, ring[0], 0, Math.PI * 2);
+    ctx.fillStyle = ring[1];
+    ctx.fill();
+  });
+  ctx.fillStyle = 'rgba(255, 251, 244, 0.9)';
+  for (let i = 0; i < 26; i += 1) {
+    const angle = (i / 26) * Math.PI * 2;
+    ctx.beginPath();
+    ctx.arc(128 + Math.cos(angle) * 95, 128 + Math.sin(angle) * 95, 4.5, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  ctx.strokeStyle = 'rgba(160, 112, 84, 0.55)';
+  ctx.lineWidth = 5;
+  ctx.beginPath();
+  ctx.arc(128, 128, 124, 0, Math.PI * 2);
+  ctx.stroke();
+  const texture = new THREE.CanvasTexture(canvas);
+  texture.colorSpace = THREE.SRGBColorSpace;
+  texture.anisotropy = 4;
+  return texture;
+}
+
+/* 화이트보드: 손으로 쓴 체크리스트와 작은 막대 그래프 */
+function whiteboardTexture() {
+  const canvas = makeCanvas(320, 220);
+  const ctx = canvas.getContext('2d');
+  ctx.fillStyle = '#fffdf8';
+  ctx.fillRect(0, 0, 320, 220);
+  ctx.strokeStyle = 'rgba(140, 160, 170, 0.18)';
+  ctx.lineWidth = 1;
+  for (let x = 20; x < 320; x += 28) {
+    ctx.beginPath();
+    ctx.moveTo(x, 0);
+    ctx.lineTo(x, 220);
+    ctx.stroke();
+  }
+  for (let y = 20; y < 220; y += 28) {
+    ctx.beginPath();
+    ctx.moveTo(0, y);
+    ctx.lineTo(320, y);
+    ctx.stroke();
+  }
+  ctx.strokeStyle = '#d97a4f';
+  ctx.lineWidth = 5;
+  ctx.beginPath();
+  ctx.moveTo(22, 30);
+  ctx.lineTo(150, 30);
+  ctx.stroke();
+  const checks = ['#43a596', '#e0a13a', '#8f9bd4'];
+  checks.forEach((color, i) => {
+    const y = 58 + i * 26;
+    ctx.strokeStyle = color;
+    ctx.lineWidth = 4;
+    ctx.beginPath();
+    ctx.moveTo(24, y + 6);
+    ctx.lineTo(32, y + 13);
+    ctx.lineTo(44, y - 2);
+    ctx.stroke();
+    ctx.strokeStyle = 'rgba(96, 82, 70, 0.65)';
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.moveTo(52, y + 4);
+    ctx.lineTo(128 + i * 10, y + 4);
+    ctx.stroke();
+  });
+  const bars = [['#8aa79b', 40], ['#d97a4f', 66], ['#e0c07a', 52], ['#8f9bd4', 78]];
+  bars.forEach((bar, i) => {
+    ctx.fillStyle = bar[0];
+    ctx.fillRect(196 + i * 20, 150 - bar[1], 14, bar[1]);
+  });
+  ctx.strokeStyle = 'rgba(96, 82, 70, 0.5)';
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.moveTo(190, 152);
+  ctx.lineTo(285, 152);
+  ctx.stroke();
+  const texture = new THREE.CanvasTexture(canvas);
+  texture.colorSpace = THREE.SRGBColorSpace;
+  return texture;
 }
 
 function box(w, h, d, material, x, y, z) {
@@ -301,23 +411,52 @@ export class OfficeScene {
     handM.position.set(0.05, 0.05, 0.02);
     clockGroup.add(handH, handM);
 
-    // 액자 2개
+    // 액자 (왼쪽 모서리 작은 액자 + 소파 위 큰 액자)
+    const boardFrameMat = standard(COLORS.trim, { roughness: 0.6 });
     const artColors = ['#c9d9c1', '#e9c3ae'];
-    [-2.6, -3.5].forEach((x, i) => {
-      const frame = box(0.62, 0.8, 0.06, standard(COLORS.woodDark), x, 2.05, -3.38);
-      const art = box(0.5, 0.68, 0.02, standard(artColors[i]), x, 2.05, -3.34);
-      room.add(frame, art);
+    const artA = box(0.56, 0.7, 0.06, standard(COLORS.woodDark), -4.02, 2.1, -3.38);
+    const artAIn = box(0.44, 0.58, 0.02, standard(artColors[0]), -4.02, 2.1, -3.34);
+    room.add(artA, artAIn);
+    const artB = box(0.9, 1.02, 0.07, standard(COLORS.woodDark), 3.28, 2.24, -3.38);
+    const artBIn = box(0.74, 0.86, 0.02, standard(artColors[1]), 3.28, 2.24, -3.33);
+    room.add(artB, artBIn);
+
+    // 화이트보드 + 작은 스티키 노트
+    const boardGroup = new THREE.Group();
+    boardGroup.name = 'whiteboard';
+    boardGroup.position.set(-2.58, 1.92, -3.4);
+    room.add(boardGroup);
+    boardGroup.add(box(1.64, 1.1, 0.06, boardFrameMat, 0, 0, 0));
+    const boardFace = new THREE.Mesh(
+      new THREE.PlaneGeometry(1.52, 0.98),
+      new THREE.MeshBasicMaterial({ map: whiteboardTexture() })
+    );
+    boardFace.position.set(0, 0, 0.036);
+    boardGroup.add(boardFace);
+    boardGroup.add(box(1.52, 0.05, 0.13, boardFrameMat, 0, -0.585, 0.06));
+    ['#d97a4f', '#2f7d72', '#8f9bd4'].forEach((color, i) => {
+      const marker = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.018, 0.14, 8), standard(color));
+      marker.position.set(-0.4 + i * 0.16, -0.552, 0.06);
+      marker.rotation.z = Math.PI / 2;
+      boardGroup.add(marker);
+    });
+    const stickyColors = ['#ffe9a8', '#ffd2e0', '#cfe8ff'];
+    [[-0.52, 0.3, -0.06], [0.52, 0.26, 0.05], [0.46, -0.3, 0.04]].forEach(([sx, sy, rot], i) => {
+      const note = box(0.17, 0.15, 0.012, standard(stickyColors[i]), sx, sy, 0.048);
+      note.rotation.z = rot;
+      boardGroup.add(note);
     });
 
-    // 러그
-    const rug = new THREE.Mesh(new THREE.CircleGeometry(1.75, 48), standard(COLORS.rug, { roughness: 1 }));
+    // 러그 (무늬 있는 크림·테라코타)
+    const rug = new THREE.Mesh(new THREE.CircleGeometry(1.78, 56), standard('#ffffff', { map: rugTexture(), roughness: 1 }));
+    rug.name = 'rug';
     rug.rotation.x = -Math.PI / 2;
     rug.position.set(0, 0.012, 1.55);
     rug.receiveShadow = true;
     room.add(rug);
-    const rugRing = new THREE.Mesh(new THREE.RingGeometry(1.35, 1.45, 48), standard(COLORS.rugEdge));
+    const rugRing = new THREE.Mesh(new THREE.RingGeometry(1.72, 1.82, 56), standard(COLORS.rugEdge));
     rugRing.rotation.x = -Math.PI / 2;
-    rugRing.position.set(0, 0.015, 1.55);
+    rugRing.position.set(0, 0.016, 1.55);
     room.add(rugRing);
 
     // 책장 (왼쪽 벽)
@@ -354,8 +493,125 @@ export class OfficeScene {
     plantB.position.set(3.95, 0, 2.9);
     room.add(plantB);
     const plantC = this._makePlant(0.32, 0.6, 0.35);
-    plantC.position.set(3.9, 0, -2.95);
+    plantC.position.set(-4.02, 0, -3.02);
     room.add(plantC);
+
+    // ── 라운지 소파 (뒷벽 오른쪽) ─────────────────────────
+    const sofa = new THREE.Group();
+    sofa.name = 'loungeSofa';
+    sofa.position.set(3.2, 0, -2.92);
+    room.add(sofa);
+    const sofaMat = standard(COLORS.sofa, { roughness: 0.95 });
+    const sofaDarkMat = standard(COLORS.sofaDark, { roughness: 0.95 });
+    const cushionMat = standard(COLORS.cushion, { roughness: 1 });
+    sofa.add(box(1.62, 0.4, 0.7, sofaMat, 0, 0.22, 0));
+    sofa.add(box(1.66, 0.14, 0.74, sofaDarkMat, 0, 0.46, 0));
+    [-0.38, 0.38].forEach((x) => {
+      const seat = box(0.72, 0.16, 0.62, cushionMat, x, 0.55, 0.03);
+      sofa.add(seat);
+    });
+    sofa.add(box(1.62, 0.56, 0.18, sofaMat, 0, 0.72, -0.28));
+    [-0.38, 0.38].forEach((x) => {
+      const back = box(0.7, 0.4, 0.13, cushionMat, x, 0.66, -0.16);
+      back.rotation.x = -0.12;
+      sofa.add(back);
+    });
+    [-0.78, 0.78].forEach((x) => {
+      sofa.add(box(0.14, 0.44, 0.72, sofaDarkMat, x, 0.42, 0));
+      const roll = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.07, 0.72, 12), sofaDarkMat);
+      roll.position.set(x, 0.64, 0);
+      roll.rotation.x = Math.PI / 2;
+      sofa.add(roll);
+    });
+    [[-0.6, -0.22], [0.6, -0.22], [-0.6, 0.22], [0.6, 0.22]].forEach(([x, z]) => {
+      sofa.add(box(0.08, 0.18, 0.08, standard(COLORS.woodDark), x, 0.09, z));
+    });
+    const throwPillow = box(0.3, 0.3, 0.1, standard('#d97a4f', { roughness: 1 }), -0.46, 0.7, -0.02);
+    throwPillow.rotation.z = 0.28;
+    sofa.add(throwPillow);
+    const throwBlanket = box(0.5, 0.06, 0.44, standard('#f4e3cf', { roughness: 1 }), 0.45, 0.66, 0.08);
+    throwBlanket.rotation.z = -0.06;
+    sofa.add(throwBlanket);
+
+    // 소파 옆 플로어 램프 (따뜻한 불빛)
+    const floorLamp = new THREE.Group();
+    floorLamp.name = 'floorLamp';
+    floorLamp.position.set(2.2, 0, -2.9);
+    room.add(floorLamp);
+    floorLamp.add(box(0.24, 0.05, 0.24, standard(COLORS.metal), 0, 0.025, 0));
+    const lampPole = new THREE.Mesh(new THREE.CylinderGeometry(0.022, 0.022, 1.5, 8), standard(COLORS.metal));
+    lampPole.position.y = 0.78;
+    floorLamp.add(lampPole);
+    const floorShade = new THREE.Mesh(new THREE.ConeGeometry(0.26, 0.3, 18, 1, true), standard('#f3dfc7', { side: THREE.DoubleSide, roughness: 0.9 }));
+    floorShade.position.y = 1.56;
+    floorLamp.add(floorShade);
+    const floorBulb = new THREE.Mesh(new THREE.SphereGeometry(0.07, 10, 10), new THREE.MeshBasicMaterial({ color: '#fff2d2' }));
+    floorBulb.position.y = 1.48;
+    floorLamp.add(floorBulb);
+    const lampGlow = new THREE.PointLight(0xffd9a3, 7, 4.2, 2);
+    lampGlow.position.set(2.2, 1.45, -2.8);
+    room.add(lampGlow);
+
+    // ── 커피 코너 (왼쪽 벽) ──────────────────────────────
+    const counter = new THREE.Group();
+    counter.name = 'coffeeCounter';
+    counter.position.set(-4.1, 0, 1.1);
+    room.add(counter);
+    const counterWood = standard('#b9855a', { roughness: 0.8 });
+    counter.add(box(0.5, 0.86, 1.34, counterWood, 0, 0.43, 0));
+    counter.add(box(0.56, 0.06, 1.4, standard('#e4c39d', { roughness: 0.7 }), 0, 0.89, 0));
+    counter.add(box(0.46, 0.04, 1.22, standard(COLORS.woodDark), 0, 0.26, 0));
+    // 에스프레소 머신
+    const machine = new THREE.Group();
+    machine.position.set(0, 0.92, -0.34);
+    counter.add(machine);
+    machine.add(box(0.34, 0.3, 0.3, standard('#6b625c', { roughness: 0.45, metalness: 0.4 }), 0, 0.15, 0));
+    machine.add(box(0.36, 0.05, 0.32, standard('#8d8781', { roughness: 0.3, metalness: 0.6 }), 0, 0.32, 0));
+    machine.add(box(0.3, 0.04, 0.22, standard('#4c4642'), 0, 0.03, 0.06));
+    const groupHead = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, 0.07, 12), standard('#b9b2a8', { metalness: 0.6, roughness: 0.3 }));
+    groupHead.position.set(0, 0.16, 0.17);
+    machine.add(groupHead);
+    const portafilter = box(0.05, 0.03, 0.16, standard('#3b3430'), 0, 0.13, 0.26);
+    machine.add(portafilter);
+    const steamWand = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.012, 0.18, 8), standard('#b9b2a8', { metalness: 0.6, roughness: 0.3 }));
+    steamWand.position.set(0.15, 0.12, 0.14);
+    steamWand.rotation.z = 0.2;
+    machine.add(steamWand);
+    const espressoCup = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.038, 0.06, 12), standard('#fffaf2'));
+    espressoCup.position.set(0, 0.03, 0.24);
+    machine.add(espressoCup);
+    // 카운터 위 머그잔들
+    ['#fffaf2', '#e2a08a', '#a8c4bb'].forEach((color, i) => {
+      const mug = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.045, 0.09, 12), standard(color));
+      mug.position.set(0.02, 0.965, 0.16 + i * 0.18);
+      mug.castShadow = true;
+      counter.add(mug);
+      const handle = new THREE.Mesh(new THREE.TorusGeometry(0.028, 0.009, 6, 10), standard(color));
+      handle.position.set(0.07, 0.97, 0.16 + i * 0.18);
+      handle.rotation.y = Math.PI / 2;
+      counter.add(handle);
+    });
+    // 아래 칸의 컵·원두
+    const cupStack = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.06, 0.12, 12), standard('#fffaf2'));
+    cupStack.position.set(0, 0.32, 0.3);
+    counter.add(cupStack);
+    const jar = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.07, 0.16, 12), standard('#c9a78c', { roughness: 0.6 }));
+    jar.position.set(0, 0.34, -0.1);
+    counter.add(jar);
+    // 벽 선반 + 머그
+    const wallShelf = new THREE.Group();
+    wallShelf.name = 'mugShelf';
+    wallShelf.position.set(-4.34, 1.72, 1.1);
+    room.add(wallShelf);
+    wallShelf.add(box(0.3, 0.045, 1.0, standard(COLORS.wood), 0, 0, 0));
+    [-0.28, 0.28].forEach((z) => {
+      wallShelf.add(box(0.06, 0.16, 0.06, standard(COLORS.woodDark), -0.1, -0.1, z));
+    });
+    ['#d9b25f', '#7ba7a0', '#c9705c', '#fffaf2'].forEach((color, i) => {
+      const mug = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.04, 0.08, 12), standard(color));
+      mug.position.set(0.02, 0.06, -0.36 + i * 0.24);
+      wallShelf.add(mug);
+    });
 
     // 티 테이블과 의자 (오른쪽 앞)
     const tea = new THREE.Group();
@@ -431,95 +687,249 @@ export class OfficeScene {
   /* ── 캐릭터 & 책상 ─────────────────────────────────────── */
 
   _makeCharacter(assistant) {
-    const color = new THREE.Color(assistant.color || '#e08a5b');
+    const avatar = readAvatar(assistant);
+    const style = LOOK_COLORS[avatar.style] ? avatar.style : 'classic';
+    const accessory = avatar.accessory || 'none';
+    const look = LOOK_COLORS[style];
+    const accent = new THREE.Color(assistant.color || '#e08a5b');
     const seed = String(assistant.id || 'a').split('').reduce((acc, ch) => acc + ch.charCodeAt(0), 0);
     const skin = SKIN_COLORS[seed % SKIN_COLORS.length];
-    const hair = HAIR_COLORS[seed % HAIR_COLORS.length];
+    const hairColor = HAIR_COLORS[(seed + style.length + 1) % HAIR_COLORS.length];
 
     const root = new THREE.Group();
+    root.userData.style = style;
+    root.userData.accessory = accessory;
     const bodyGroup = new THREE.Group();
     root.add(bodyGroup);
 
-    const skinMat = standard(skin, { roughness: 0.75 });
-    const bodyMat = standard(color, { roughness: 0.85 });
-    const hairMat = standard(hair, { roughness: 0.9 });
-    const darkMat = standard('#3b2f2a', { roughness: 0.5 });
+    const mats = {
+      skin: standard(skin, { roughness: 0.72 }),
+      hair: standard(hairColor, { roughness: 0.9 }),
+      dark: standard('#3b2f2a', { roughness: 0.45 }),
+      accent: standard(accent, { roughness: 0.85 }),
+      accentDeep: standard(accent.clone().lerp(new THREE.Color('#2f2620'), 0.45), { roughness: 0.8 }),
+      accentLight: standard(accent.clone().lerp(new THREE.Color('#ffffff'), 0.62), { roughness: 0.9 }),
+      shirt: standard('#fdfaf4', { roughness: 0.88 }),
+      shirtShade: standard('#eadcce', { roughness: 0.92 }),
+      trousers: standard(look.trouser, { roughness: 0.94 }),
+      shoes: standard(look.shoe, { roughness: 0.55 }),
+      metal: standard('#bdb7ad', { roughness: 0.35, metalness: 0.6 }),
+      glass: new THREE.MeshStandardMaterial({ color: '#d5e9f2', transparent: true, opacity: 0.38, roughness: 0.15 }),
+    };
 
-    // 다리
-    const legMat = standard('#6b5a4d');
-    [-0.11, 0.11].forEach((x) => {
-      const leg = new THREE.Mesh(new THREE.CapsuleGeometry(0.07, 0.14, 4, 10), legMat);
-      leg.position.set(x, 0.14, 0.02);
+    // 다리 · 구두
+    [-0.105, 0.105].forEach((x) => {
+      const leg = new THREE.Mesh(new THREE.CapsuleGeometry(0.062, 0.16, 4, 10), mats.trousers);
+      leg.position.set(x, 0.16, 0.015);
       leg.castShadow = true;
       root.add(leg);
+      root.add(box(0.115, 0.07, 0.2, mats.shoes, x, 0.035, 0.05));
     });
 
-    // 몸통
-    const body = new THREE.Mesh(new THREE.CapsuleGeometry(0.21, 0.24, 6, 16), bodyMat);
-    body.position.y = 0.5;
-    body.castShadow = true;
-    bodyGroup.add(body);
+    const addTorso = (radius, length, material, y) => {
+      const mesh = new THREE.Mesh(new THREE.CapsuleGeometry(radius, length, 6, 16), material);
+      mesh.position.y = y;
+      mesh.castShadow = true;
+      bodyGroup.add(mesh);
+      return mesh;
+    };
+
+    let sleeveMat = mats.accentDeep;
+    let cuffMat = mats.shirt;
+    let headLift = 0;
+
+    if (style === 'bob') {
+      // 카라 블라우스 + 오픈 자켓 + 펜슬 스커트
+      addTorso(0.2, 0.24, mats.accentLight, 0.5);
+      const skirt = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.245, 0.3, 20), mats.accentDeep);
+      skirt.position.y = 0.32;
+      skirt.castShadow = true;
+      bodyGroup.add(skirt);
+      [-1, 1].forEach((s) => {
+        const collar = new THREE.Mesh(new THREE.SphereGeometry(0.058, 12, 10), mats.shirt);
+        collar.position.set(s * 0.062, 0.705, 0.17);
+        collar.scale.set(1, 0.72, 0.55);
+        bodyGroup.add(collar);
+      });
+      bodyGroup.add(box(0.026, 0.3, 0.02, mats.shirtShade, 0, 0.53, 0.198));
+      [0.6, 0.52, 0.44].forEach((y) => {
+        const btn = new THREE.Mesh(new THREE.SphereGeometry(0.013, 8, 8), mats.metal);
+        btn.position.set(0, y, 0.208);
+        bodyGroup.add(btn);
+      });
+      [-1, 1].forEach((s) => {
+        const panel = box(0.085, 0.34, 0.055, mats.accentDeep, s * 0.148, 0.51, 0.13);
+        panel.rotation.y = -s * 0.12;
+        bodyGroup.add(panel);
+        const shoulder = new THREE.Mesh(new THREE.SphereGeometry(0.082, 12, 10), mats.accentDeep);
+        shoulder.position.set(s * 0.185, 0.675, 0);
+        shoulder.scale.set(1.1, 0.72, 1.0);
+        shoulder.castShadow = true;
+        bodyGroup.add(shoulder);
+      });
+      sleeveMat = mats.accentDeep;
+      cuffMat = mats.shirt;
+    } else if (style === 'ponytail') {
+      // 티셔츠 + 오픈 가디건 (스마트 캐주얼)
+      addTorso(0.192, 0.22, mats.shirt, 0.5);
+      [-1, 1].forEach((s) => {
+        const panel = box(0.1, 0.4, 0.05, mats.accentLight, s * 0.13, 0.5, 0.165);
+        panel.rotation.y = -s * 0.1;
+        bodyGroup.add(panel);
+        const shoulder = new THREE.Mesh(new THREE.SphereGeometry(0.078, 12, 10), mats.accentLight);
+        shoulder.position.set(s * 0.175, 0.67, 0);
+        shoulder.scale.set(1.1, 0.75, 1.0);
+        shoulder.castShadow = true;
+        bodyGroup.add(shoulder);
+      });
+      bodyGroup.add(box(0.35, 0.4, 0.07, mats.accentLight, 0, 0.5, -0.14));
+      bodyGroup.add(box(0.4, 0.035, 0.3, mats.accent, 0, 0.31, 0));
+      [-1, 1].forEach((s) => {
+        const strip = box(0.028, 0.2, 0.02, mats.accent, s * 0.072, 0.6, 0.198);
+        strip.rotation.z = -s * 0.2;
+        bodyGroup.add(strip);
+      });
+      sleeveMat = mats.accentLight;
+      cuffMat = mats.accent;
+    } else if (style === 'parted') {
+      // 크루넥 니트
+      addTorso(0.228, 0.26, mats.accent, 0.5);
+      const neckRing = new THREE.Mesh(new THREE.TorusGeometry(0.086, 0.028, 8, 20), mats.accentDeep);
+      neckRing.position.set(0, 0.712, 0.02);
+      neckRing.rotation.x = Math.PI / 2;
+      bodyGroup.add(neckRing);
+      bodyGroup.add(box(0.44, 0.042, 0.36, mats.accentDeep, 0, 0.3, 0));
+      [-1, 1].forEach((s) => {
+        const collar = box(0.05, 0.07, 0.02, mats.shirt, s * 0.042, 0.725, 0.158);
+        collar.rotation.z = -s * 0.45;
+        bodyGroup.add(collar);
+      });
+      sleeveMat = mats.accent;
+      cuffMat = mats.accentDeep;
+    } else if (style === 'glasses_pro') {
+      // 셔츠 + 조끼
+      addTorso(0.196, 0.24, mats.shirt, 0.5);
+      [-1, 1].forEach((s) => {
+        bodyGroup.add(box(0.1, 0.36, 0.06, mats.accentDeep, s * 0.096, 0.5, 0.15));
+      });
+      bodyGroup.add(box(0.36, 0.36, 0.06, mats.accentDeep, 0, 0.5, -0.13));
+      [-1, 1].forEach((s) => {
+        const collar = box(0.055, 0.1, 0.03, mats.shirt, s * 0.045, 0.71, 0.162);
+        collar.rotation.z = -s * 0.5;
+        bodyGroup.add(collar);
+      });
+      [0.58, 0.5, 0.42].forEach((y) => {
+        const btn = new THREE.Mesh(new THREE.SphereGeometry(0.013, 8, 8), mats.metal);
+        btn.position.set(0, y, 0.187);
+        bodyGroup.add(btn);
+      });
+      sleeveMat = mats.shirt;
+      cuffMat = mats.shirt;
+      headLift = 0.012;
+    } else {
+      // 기본: 셔츠 + 재킷
+      addTorso(0.215, 0.24, mats.accentDeep, 0.5);
+      bodyGroup.add(box(0.15, 0.31, 0.035, mats.shirt, 0, 0.52, 0.2));
+      [-1, 1].forEach((s) => {
+        const lapel = box(0.078, 0.26, 0.03, mats.accent, s * 0.088, 0.6, 0.199);
+        lapel.rotation.z = -s * 0.32;
+        bodyGroup.add(lapel);
+        const collar = box(0.06, 0.1, 0.03, mats.shirt, s * 0.045, 0.705, 0.188);
+        collar.rotation.z = -s * 0.5;
+        bodyGroup.add(collar);
+        const shoulder = new THREE.Mesh(new THREE.SphereGeometry(0.085, 12, 10), mats.accentDeep);
+        shoulder.position.set(s * 0.19, 0.68, 0);
+        shoulder.scale.set(1.15, 0.72, 1.05);
+        shoulder.castShadow = true;
+        bodyGroup.add(shoulder);
+      });
+      [0.45, 0.56].forEach((y) => {
+        const btn = new THREE.Mesh(new THREE.SphereGeometry(0.016, 8, 8), mats.metal);
+        btn.position.set(0, y, 0.224);
+        bodyGroup.add(btn);
+      });
+      sleeveMat = mats.accentDeep;
+      cuffMat = mats.shirt;
+    }
 
     // 목
-    const neck = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.08, 0.08, 10), skinMat);
-    neck.position.y = 0.76;
+    const neck = new THREE.Mesh(new THREE.CylinderGeometry(0.062, 0.072, 0.08, 10), mats.skin);
+    neck.position.y = 0.755;
     bodyGroup.add(neck);
 
     // 머리
     const head = new THREE.Group();
-    head.position.y = 0.98;
+    head.position.y = 0.975 + headLift;
     bodyGroup.add(head);
-    const skull = new THREE.Mesh(new THREE.SphereGeometry(0.245, 24, 20), skinMat);
+
+    const skull = new THREE.Mesh(new THREE.SphereGeometry(0.245, 24, 20), mats.skin);
     skull.castShadow = true;
     head.add(skull);
 
-    const hairCap = new THREE.Mesh(
-      new THREE.SphereGeometry(0.258, 24, 18, 0, Math.PI * 2, 0, Math.PI * 0.58),
-      hairMat
-    );
-    hairCap.position.y = 0.015;
-    head.add(hairCap);
-    const bang = new THREE.Mesh(new THREE.SphereGeometry(0.085, 12, 10), hairMat);
-    bang.position.set(0.1, 0.16, 0.2);
-    bang.scale.set(1.2, 0.6, 0.7);
-    head.add(bang);
-
-    // 눈
-    [-0.085, 0.085].forEach((x) => {
-      const eye = new THREE.Mesh(new THREE.SphereGeometry(0.032, 10, 10), darkMat);
-      eye.position.set(x, -0.01, 0.222);
-      head.add(eye);
+    // 귀
+    [-1, 1].forEach((s) => {
+      const ear = new THREE.Mesh(new THREE.SphereGeometry(0.048, 10, 8), mats.skin);
+      ear.position.set(s * 0.236, -0.01, 0);
+      ear.scale.set(0.55, 0.9, 0.75);
+      head.add(ear);
     });
-    // 볼
+
+    // 눈 · 눈썹
+    const glintMat = new THREE.MeshBasicMaterial({ color: '#fffdf6' });
+    [-0.082, 0.082].forEach((x) => {
+      const eye = new THREE.Mesh(new THREE.SphereGeometry(0.034, 12, 10), mats.dark);
+      eye.position.set(x, -0.005, 0.222);
+      eye.scale.set(0.85, 1.1, 0.6);
+      head.add(eye);
+      const glint = new THREE.Mesh(new THREE.SphereGeometry(0.011, 8, 8), glintMat);
+      glint.position.set(x + 0.012, 0.012, 0.246);
+      head.add(glint);
+      const brow = box(0.062, 0.012, 0.014, mats.hair, x, 0.063, 0.222);
+      brow.rotation.z = x > 0 ? -0.08 : 0.08;
+      head.add(brow);
+    });
+
+    // 볼 · 코 · 입
     const cheekMat = standard('#f3a48f', { roughness: 0.9 });
     [-0.15, 0.15].forEach((x) => {
-      const cheek = new THREE.Mesh(new THREE.CircleGeometry(0.045, 12), cheekMat);
-      cheek.position.set(x, -0.075, 0.206);
+      const cheek = new THREE.Mesh(new THREE.CircleGeometry(0.042, 12), cheekMat);
+      cheek.position.set(x, -0.072, 0.209);
       head.add(cheek);
     });
-    // 입
+    const nose = new THREE.Mesh(new THREE.SphereGeometry(0.02, 8, 8), mats.skin);
+    nose.position.set(0, -0.032, 0.244);
+    nose.scale.set(1, 0.8, 0.7);
+    head.add(nose);
     const mouth = new THREE.Mesh(new THREE.SphereGeometry(0.026, 8, 8), standard('#c9705c'));
-    mouth.position.set(0, -0.1, 0.228);
-    mouth.scale.set(1.4, 0.7, 0.5);
+    mouth.position.set(0, -0.098, 0.23);
+    mouth.scale.set(1.3, 0.65, 0.45);
     head.add(mouth);
+
+    // 헤어 · 액세서리
+    const hairParts = this._addHair(head, style, mats);
+    this._addAccessory(head, bodyGroup, style, accessory, mats);
 
     // 팔
     const makeArm = (x, side) => {
       const pivot = new THREE.Group();
-      pivot.position.set(x, 0.66, 0);
-      const arm = new THREE.Mesh(new THREE.CapsuleGeometry(0.055, 0.2, 4, 10), bodyMat);
+      pivot.position.set(x, 0.665, 0);
+      const arm = new THREE.Mesh(new THREE.CapsuleGeometry(0.052, 0.2, 4, 10), sleeveMat);
       arm.position.y = -0.14;
       arm.castShadow = true;
       pivot.add(arm);
-      const hand = new THREE.Mesh(new THREE.SphereGeometry(0.058, 10, 10), skinMat);
-      hand.position.y = -0.27;
+      const cuff = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.055, 0.032, 12), cuffMat);
+      cuff.position.y = -0.243;
+      pivot.add(cuff);
+      const hand = new THREE.Mesh(new THREE.SphereGeometry(0.055, 10, 10), mats.skin);
+      hand.position.y = -0.284;
+      hand.castShadow = true;
       pivot.add(hand);
-      pivot.rotation.z = side * 0.18;
+      pivot.rotation.z = side * 0.16;
       bodyGroup.add(pivot);
       return pivot;
     };
-    const armL = makeArm(-0.235, -1);
-    const armR = makeArm(0.235, 1);
+    const armL = makeArm(-0.238, -1);
+    const armR = makeArm(0.238, 1);
 
     // 완료 반짝이
     const sparkles = new THREE.Group();
@@ -534,8 +944,220 @@ export class OfficeScene {
     }
     root.add(sparkles);
 
-    // 책상 위 모니터 화면 참조용
-    return { root, bodyGroup, head, armL, armR, sparkles, phase: (seed % 100) / 100 * Math.PI * 2 };
+    return {
+      root,
+      bodyGroup,
+      head,
+      armL,
+      armR,
+      sparkles,
+      hairTail: hairParts.tail,
+      hairTailBase: hairParts.tailBase || 0,
+      style,
+      accessory,
+      phase: (seed % 100) / 100 * Math.PI * 2,
+    };
+  }
+
+  /* 사람 캐릭터 헤어스타일: 5가지 스타일이 서로 다르게 보이도록 */
+  _addHair(head, style, mats) {
+    const hair = mats.hair;
+    const result = { tail: null, tailBase: 0 };
+
+    const cap = (radius, thetaLen) => {
+      const mesh = new THREE.Mesh(
+        new THREE.SphereGeometry(radius, 24, 18, 0, Math.PI * 2, 0, Math.PI * thetaLen),
+        hair
+      );
+      mesh.position.y = 0.012;
+      mesh.castShadow = true;
+      head.add(mesh);
+      return mesh;
+    };
+
+    if (style === 'bob') {
+      // 단발: 턱선까지 오는 둥근 단발 + 앞머리
+      cap(0.268, 0.62);
+      [-1, 1].forEach((s) => {
+        const side = new THREE.Mesh(new THREE.SphereGeometry(0.135, 16, 14), hair);
+        side.position.set(s * 0.175, -0.035, 0.03);
+        side.scale.set(0.72, 1.5, 0.98);
+        side.castShadow = true;
+        head.add(side);
+      });
+      const back = new THREE.Mesh(new THREE.SphereGeometry(0.17, 16, 14), hair);
+      back.position.set(0, -0.03, -0.1);
+      back.scale.set(1.05, 1.15, 0.9);
+      head.add(back);
+      const fringe = new THREE.Mesh(new THREE.SphereGeometry(0.1, 16, 12), hair);
+      fringe.position.set(0, 0.14, 0.172);
+      fringe.scale.set(2.1, 0.58, 0.9);
+      head.add(fringe);
+    } else if (style === 'ponytail') {
+      // 포니테일: 한쪽으로 묶은 머리
+      cap(0.258, 0.55);
+      const sweep = new THREE.Mesh(new THREE.SphereGeometry(0.1, 16, 12), hair);
+      sweep.position.set(0.02, 0.145, 0.172);
+      sweep.scale.set(1.7, 0.52, 0.9);
+      head.add(sweep);
+      [-1, 1].forEach((s) => {
+        const wisp = new THREE.Mesh(new THREE.SphereGeometry(0.055, 10, 8), hair);
+        wisp.position.set(s * 0.215, -0.02, 0.07);
+        wisp.scale.set(0.7, 1.5, 0.9);
+        head.add(wisp);
+      });
+      const tail = new THREE.Group();
+      tail.position.set(0, 0.055, -0.245);
+      tail.rotation.x = 0.38;
+      head.add(tail);
+      const tie = new THREE.Mesh(new THREE.TorusGeometry(0.052, 0.017, 8, 14), mats.accent);
+      tie.rotation.x = Math.PI / 2;
+      tail.add(tie);
+      const strand = new THREE.Mesh(new THREE.CapsuleGeometry(0.068, 0.22, 6, 12), hair);
+      strand.position.set(0, -0.14, -0.03);
+      strand.rotation.x = -0.16;
+      strand.castShadow = true;
+      tail.add(strand);
+      const tip = new THREE.Mesh(new THREE.SphereGeometry(0.068, 12, 10), hair);
+      tip.position.set(0, -0.27, -0.07);
+      tip.scale.set(1, 0.85, 1);
+      tail.add(tip);
+      result.tail = tail;
+      result.tailBase = 0.38;
+    } else if (style === 'parted') {
+      // 가르마: 가운데로 갈라 양쪽으로 부피를 준 웨이브
+      cap(0.26, 0.58);
+      [-1, 1].forEach((s) => {
+        const volume = new THREE.Mesh(new THREE.SphereGeometry(0.135, 16, 14), hair);
+        volume.position.set(s * 0.092, 0.1, 0.035);
+        volume.scale.set(0.92, 0.85, 1.04);
+        volume.rotation.z = -s * 0.22;
+        volume.castShadow = true;
+        head.add(volume);
+        const front = new THREE.Mesh(new THREE.SphereGeometry(0.088, 14, 12), hair);
+        front.position.set(s * 0.098, 0.112, 0.172);
+        front.scale.set(0.95, 0.44, 0.72);
+        front.rotation.z = -s * 0.42;
+        head.add(front);
+      });
+      const back = new THREE.Mesh(new THREE.SphereGeometry(0.16, 14, 12), hair);
+      back.position.set(0, 0.0, -0.1);
+      back.scale.set(1.05, 1.05, 0.9);
+      head.add(back);
+    } else if (style === 'glasses_pro') {
+      // 안경 쓴 매니저: 단정한 가르마 + 둥근 안경
+      cap(0.253, 0.52);
+      const part = new THREE.Mesh(new THREE.SphereGeometry(0.095, 14, 12), hair);
+      part.position.set(0.085, 0.13, 0.165);
+      part.scale.set(1.4, 0.47, 0.85);
+      part.rotation.z = -0.22;
+      head.add(part);
+      const other = new THREE.Mesh(new THREE.SphereGeometry(0.08, 12, 10), hair);
+      other.position.set(-0.1, 0.12, 0.15);
+      other.scale.set(1.1, 0.38, 0.8);
+      other.rotation.z = 0.3;
+      head.add(other);
+      [-1, 1].forEach((s) => {
+        const sideburn = new THREE.Mesh(new THREE.SphereGeometry(0.045, 10, 8), hair);
+        sideburn.position.set(s * 0.222, 0.015, 0.05);
+        sideburn.scale.set(0.7, 1.5, 0.8);
+        head.add(sideburn);
+      });
+      const frameMat = standard('#5d4a3c', { roughness: 0.45 });
+      [-1, 1].forEach((s) => {
+        const lens = new THREE.Mesh(new THREE.TorusGeometry(0.068, 0.011, 8, 22), frameMat);
+        lens.position.set(s * 0.084, 0.0, 0.226);
+        head.add(lens);
+        const glass = new THREE.Mesh(new THREE.CircleGeometry(0.062, 18), mats.glass);
+        glass.position.set(s * 0.084, 0.0, 0.225);
+        head.add(glass);
+      });
+      head.add(box(0.03, 0.011, 0.014, frameMat, 0, 0.01, 0.232));
+      [-1, 1].forEach((s) => {
+        const temple = box(0.011, 0.011, 0.14, frameMat, s * 0.16, 0.012, 0.15);
+        temple.rotation.y = s * 0.16;
+        head.add(temple);
+      });
+    } else {
+      // 깔끔한 숏컷
+      cap(0.258, 0.55);
+      const bang = new THREE.Mesh(new THREE.SphereGeometry(0.095, 14, 12), hair);
+      bang.position.set(-0.055, 0.145, 0.168);
+      bang.scale.set(1.55, 0.5, 0.88);
+      bang.rotation.z = 0.2;
+      head.add(bang);
+      const quiff = new THREE.Mesh(new THREE.SphereGeometry(0.08, 12, 10), hair);
+      quiff.position.set(0.105, 0.165, 0.09);
+      quiff.scale.set(1.0, 0.6, 0.9);
+      head.add(quiff);
+      [-1, 1].forEach((s) => {
+        const sideburn = new THREE.Mesh(new THREE.SphereGeometry(0.05, 10, 8), hair);
+        sideburn.position.set(s * 0.225, 0.0, 0.045);
+        sideburn.scale.set(0.75, 1.25, 0.8);
+        head.add(sideburn);
+      });
+    }
+    return result;
+  }
+
+  /* 액세서리: 안경 · 헤드셋 · 넥타이 */
+  _addAccessory(head, bodyGroup, style, accessory, mats) {
+    if (!accessory || accessory === 'none') return;
+    const frameMat = standard('#6b5545', { roughness: 0.5 });
+
+    if (accessory === 'glasses') {
+      if (style === 'glasses_pro') return; // 이 스타일은 이미 둥근 안경을 쓰고 있어요.
+      [-1, 1].forEach((s) => {
+        const lens = new THREE.Mesh(new THREE.TorusGeometry(0.064, 0.013, 8, 20), frameMat);
+        lens.position.set(s * 0.082, 0.0, 0.232);
+        lens.scale.set(1, 0.92, 1);
+        head.add(lens);
+        const glass = new THREE.Mesh(new THREE.CircleGeometry(0.058, 16), mats.glass);
+        glass.position.set(s * 0.082, 0.0, 0.231);
+        head.add(glass);
+      });
+      head.add(box(0.028, 0.012, 0.014, frameMat, 0, 0.012, 0.24));
+      [-1, 1].forEach((s) => {
+        const temple = box(0.011, 0.011, 0.14, frameMat, s * 0.158, 0.014, 0.15);
+        temple.rotation.y = s * 0.16;
+        head.add(temple);
+      });
+    } else if (accessory === 'headset') {
+      const bandMat = standard('#4d4a4f', { roughness: 0.5, metalness: 0.3 });
+      const band = new THREE.Mesh(new THREE.TorusGeometry(0.272, 0.016, 8, 28, Math.PI), bandMat);
+      band.position.set(0, 0.02, -0.012);
+      head.add(band);
+      [-1, 1].forEach((s) => {
+        const cup = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.06, 0.045, 14), bandMat);
+        cup.position.set(s * 0.258, -0.03, 0);
+        cup.rotation.z = Math.PI / 2;
+        head.add(cup);
+        const pad = new THREE.Mesh(new THREE.CylinderGeometry(0.042, 0.042, 0.02, 12), standard('#8c7f74', { roughness: 0.95 }));
+        pad.position.set(s * 0.236, -0.03, 0);
+        pad.rotation.z = Math.PI / 2;
+        head.add(pad);
+      });
+      const arm = new THREE.Mesh(new THREE.CylinderGeometry(0.01, 0.01, 0.2, 8), bandMat);
+      arm.position.set(-0.2, -0.12, 0.1);
+      arm.rotation.set(0.72, 0, 1.05);
+      head.add(arm);
+      const mic = new THREE.Mesh(new THREE.SphereGeometry(0.026, 10, 8), mats.accent);
+      mic.position.set(-0.135, -0.155, 0.215);
+      head.add(mic);
+    } else if (accessory === 'necktie') {
+      const knot = new THREE.Mesh(new THREE.SphereGeometry(0.038, 10, 8), mats.accentDeep);
+      knot.position.set(0, 0.702, 0.2);
+      knot.scale.set(1, 0.85, 0.7);
+      bodyGroup.add(knot);
+      const bladeGeometry = new THREE.ConeGeometry(0.05, 0.22, 4);
+      bladeGeometry.rotateY(Math.PI / 4);
+      const blade = new THREE.Mesh(bladeGeometry, mats.accentDeep);
+      blade.position.set(0, 0.588, 0.198);
+      blade.rotation.x = Math.PI;
+      blade.scale.set(1, 1, 0.32);
+      blade.castShadow = true;
+      bodyGroup.add(blade);
+    }
   }
 
   _makeDesk(assistant) {
@@ -610,6 +1232,21 @@ export class OfficeScene {
       group.add(paper);
     }
 
+    // 노트 · 펜 · 스티키 메모
+    group.add(box(0.24, 0.022, 0.18, standard('#8aa79b'), -0.31, 0.808, 0.07));
+    group.add(box(0.21, 0.008, 0.15, standard('#fdfaf4'), -0.31, 0.823, 0.07));
+    group.add(box(0.028, 0.012, 0.16, standard(accent), -0.22, 0.826, 0.07));
+    const pen = new THREE.Mesh(new THREE.CylinderGeometry(0.007, 0.007, 0.15, 8), standard('#6b625c'));
+    pen.position.set(-0.29, 0.835, 0.2);
+    pen.rotation.z = Math.PI / 2;
+    group.add(pen);
+    const sticky = box(0.11, 0.012, 0.11, standard('#ffe9a8'), 0.31, 0.812, -0.26);
+    sticky.rotation.y = 0.22;
+    group.add(sticky);
+    const stickyTop = box(0.1, 0.008, 0.1, standard('#ffd9e4'), 0.33, 0.821, -0.25);
+    stickyTop.rotation.y = -0.12;
+    group.add(stickyTop);
+
     // 작은 화분
     const tinyPlant = this._makePlant(0.11, 0.24, 0.14);
     tinyPlant.position.set(0.55, 0.8, -0.28);
@@ -666,7 +1303,7 @@ export class OfficeScene {
     ring.visible = false;
     group.add(ring);
 
-    return { group, character, ring, screenMat, screenGlow, accent };
+    return { group, character, ring, screenMat, screenGlow, accent, lookKey: this._lookKey(assistant) };
   }
 
   /* ── 공개 API ──────────────────────────────────────────── */
@@ -701,6 +1338,11 @@ export class OfficeScene {
       }
       obj.status = assistant.status || '대기';
       obj.assistant = assistant;
+      const lookKey = this._lookKey(assistant);
+      if (obj.lookKey !== lookKey) {
+        obj.lookKey = lookKey;
+        this._rebuildCharacter(obj, assistant);
+      }
       if (obj.screenMat) {
         const statusColor = {
           '대기': '#b9a892',
@@ -735,6 +1377,28 @@ export class OfficeScene {
     ];
     const spot = spots[index % spots.length];
     return { x: spot.x + Math.floor(index / spots.length) * 0.2, z: spot.z, rotation: 0 };
+  }
+
+  /* 캐릭터 모습(스타일·액세서리·색)이 바뀌었는지 비교하는 키 */
+  _lookKey(assistant) {
+    const avatar = readAvatar(assistant);
+    return avatar.style + '|' + avatar.accessory + '|' + String(assistant.color || '');
+  }
+
+  /* 스타일을 바꾸면 그 자리에서 캐릭터만 다시 만듭니다. */
+  _rebuildCharacter(obj, assistant) {
+    if (obj.character) {
+      obj.group.remove(obj.character.root);
+      this._disposeGroup(obj.character.root);
+      const index = this.characters.indexOf(obj.character);
+      if (index >= 0) this.characters.splice(index, 1);
+    }
+    const character = this._makeCharacter(assistant);
+    character.root.position.set(0, 0, -0.52);
+    character.root.userData.assistantId = String(assistant.id);
+    obj.group.add(character.root);
+    obj.character = character;
+    this.characters.push(character);
   }
 
   select(id) {
@@ -941,6 +1605,13 @@ export class OfficeScene {
       obj.character.root.scale.set(s, s, s);
     } else {
       obj.character.root.scale.set(1, 1, 1);
+    }
+
+    // 포니테일은 상태에 따라 살랑살랑 흔들려요.
+    if (character.hairTail) {
+      const sway = status === '완료' ? 0.22 : status === '진행 중' ? 0.15 : 0.09;
+      character.hairTail.rotation.z = Math.sin(t * 2.1) * sway;
+      character.hairTail.rotation.x = character.hairTailBase + Math.sin(t * 1.7) * sway * 0.35;
     }
   }
 

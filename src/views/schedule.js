@@ -95,6 +95,13 @@ export function openScheduleModal(app, options = {}) {
 
   modal.footer.querySelector('[data-close]').addEventListener('click', modal.close);
 
+  // Enter/Return으로 폼이 제출되면 페이지가 새로고침되며 저장이 사라집니다.
+  modal.body.querySelector('#schedule-form').addEventListener('submit', (event) => {
+    event.preventDefault();
+    const saveBtn = modal.footer.querySelector('#save-schedule');
+    if (saveBtn) saveBtn.click();
+  });
+
   if (schedule) {
     modal.footer.querySelector('#delete-schedule').addEventListener('click', async () => {
       const yes = await confirmModal({

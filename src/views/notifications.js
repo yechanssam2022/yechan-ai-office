@@ -44,6 +44,7 @@ export function openNotificationModal(app) {
         '<div><span>알림 권한</span><strong>' + escapeHtml(permissionLabel()) + '</strong></div>' +
         '<div><span>홈 화면 앱</span><strong>' + (isStandalone() ? '설치됨' : '브라우저 탭') + '</strong></div>' +
         '<div><span>푸시 구독</span><strong>' + (hasPush ? (vapid ? '등록 가능' : '서버 키 필요') : '지원 안 함') + '</strong></div>' +
+        '<div><span>이 기기</span><strong id="push-device-status">확인 중…</strong></div>' +
       '</div>' +
       '<div class="notice-card">' +
         '<strong>📱 아이폰에서 알림 받기 (iOS 16.4 이상)</strong>' +
@@ -78,6 +79,22 @@ export function openNotificationModal(app) {
   });
 
   modal.footer.querySelector('[data-close]').addEventListener('click', modal.close);
+
+  // 이 기기가 이미 푸시 구독을 등록했는지 보여 줍니다.
+  async function refreshDeviceStatus() {
+    const el = modal.body.querySelector('#push-device-status');
+    if (!el) return;
+    if (!hasSW || !hasPush) { el.textContent = '지원 안 함'; return; }
+    if (!vapid) { el.textContent = '서버 키 필요'; return; }
+    try {
+      const registration = await navigator.serviceWorker.ready;
+      const subscription = await registration.pushManager.getSubscription();
+      el.textContent = subscription ? '등록됨 ✓' : '아직 등록 안 됨';
+    } catch (err) {
+      el.textContent = '확인할 수 없어요';
+    }
+  }
+  refreshDeviceStatus();
 
   const requestBtn = modal.body.querySelector('#request-permission');
   requestBtn.addEventListener('click', async () => {

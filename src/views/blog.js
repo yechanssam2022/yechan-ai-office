@@ -520,6 +520,12 @@ function openPostModal(app) {
       '<button type="button" class="btn primary" id="save-post">저장</button></div>',
   });
   modal.footer.querySelector('[data-close]').addEventListener('click', modal.close);
+  // Enter/Return으로 폼이 제출되면 페이지가 새로고침되며 기록이 사라집니다.
+  modal.body.querySelector('#post-form').addEventListener('submit', (event) => {
+    event.preventDefault();
+    const saveBtn = modal.footer.querySelector('#save-post');
+    if (saveBtn) saveBtn.click();
+  });
   modal.footer.querySelector('#save-post').addEventListener('click', async () => {
     const data = new FormData(modal.body.querySelector('#post-form'));
     const title = String(data.get('title') || '').trim();
