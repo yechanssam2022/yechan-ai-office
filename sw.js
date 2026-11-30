@@ -3,7 +3,7 @@
  * - 웹 푸시 수신/표시
  * CDN(Three.js, Supabase)은 캐시 우선 + 백그라운드 갱신으로 처리합니다.
  */
-const VERSION = 'ai-office-v1.3.11';
+const VERSION = 'ai-office-v1.3.12';
 const CORE_CACHE = VERSION + '-core';
 const RUNTIME_CACHE = VERSION + '-runtime';
 
@@ -11,6 +11,7 @@ const CORE_ASSETS = [
   './',
   './index.html',
   './manifest.webmanifest',
+  './src/fonts/SuSuGothicMW.woff',
   './src/styles.css',
   './src/app.js',
   './src/config.js',
