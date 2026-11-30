@@ -8,7 +8,7 @@ const CORS_HEADERS = {
   'Access-Control-Allow-Methods': 'POST, OPTIONS',
 };
 
-const MODELS = ['gemini-3.8-flash', 'gemini-3.5-flash', 'gemini-2.5-flash-lite'];
+const MODELS = ['gemini-3.5-flash', 'gemini-3.5-flash-lite', 'gemini-flash-latest', 'gemini-3.8-flash'];
 
 function jsonResponse(body: unknown, status = 200) {
   return new Response(JSON.stringify(body), {
