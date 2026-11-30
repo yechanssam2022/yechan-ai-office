@@ -39,6 +39,19 @@ export const ASSISTANT_KINDS = {
       { type: 'blog_alert', enabled: true, threshold_percent: 50 },
     ],
   },
+  writing: {
+    label: '글 정리 · 안내문',
+    emoji: '✍️',
+    color: '#9b7fd4',
+    view: null,
+    description: '대충 적은 메모도 선생님·학부모 안내 메시지로 깔끔하게 다듬어 줘요',
+    quickPrompts: [
+      '목요일 도예수업 시간·준비물 담임선생님 안내 메시지 다듬어 줘',
+      '결산·계획 제출 마감 리마인드 공지 문구 써 줘',
+      '학부모 상담 일정 안내 문자 깔끔하게 정리해 줘',
+    ],
+    defaultAutomation: [],
+  },
   custom: {
     label: '일반 업무',
     emoji: '🤖',
