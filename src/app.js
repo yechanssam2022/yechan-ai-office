@@ -208,6 +208,7 @@ function selectAssistant(id) {
     if (app.activeTab === 'schedule' && roleView !== 'schedule') app.activeTab = 'chat';
     if (app.activeTab === 'blog' && roleView !== 'blog') app.activeTab = 'chat';
     if (app.activeTab === 'todo' && roleView !== 'todo') app.activeTab = 'chat';
+    if (roleView === 'todo') app.activeTab = 'todo';
   }
   renderChrome();
   mountView();
