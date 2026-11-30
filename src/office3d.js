@@ -948,6 +948,246 @@ function box(w, h, d, material, x, y, z) {
   return mesh;
 }
 
+/* ── 책장 채우기 · 트로피 진열 ───────────────────────────────── */
+
+/* 책등 팔레트 — 차분한 서재 톤에 포인트 색을 섞었습니다 */
+const BOOK_SPINE_COLORS = [
+  '#a8452f', '#2f5d73', '#c9a24f', '#3f6b4f', '#7a4f80', '#d9cbb0',
+  '#2b3a55', '#9c5a33', '#6f8050', '#4f5560', '#96414f', '#2f6b64',
+  '#c08a5a', '#5d4470', '#a9a294', '#7a3b2e', '#3c6a83', '#b08a3e',
+];
+const bookSpineMaterials = new Map();
+function bookSpineMaterial(color) {
+  if (!bookSpineMaterials.has(color)) {
+    const material = standard(color, { roughness: 0.76, metalness: 0.02 });
+    material.userData.shared = true;   // 책들이 함께 쓰는 재질
+    bookSpineMaterials.set(color, material);
+  }
+  return bookSpineMaterials.get(color);
+}
+
+/* 장면을 다시 만들어도 책등이 같은 순서로 꽂히도록 고정 난수를 씁니다 */
+function seededRandom(seed) {
+  let state = Math.abs(Math.floor(seed * 2654435761)) % 2147483647;
+  if (state <= 0) state += 2147483646;
+  return function next() {
+    state = (state * 16807) % 2147483647;
+    return (state - 1) / 2147483646;
+  };
+}
+
+/**
+ * 책장 선반 칸을 책으로 빼곡히 채웁니다.
+ *  · 책등 색·높이·두께가 제각각이고, 몇 무리는 살짝 기울어 서로 기대고 몇 권은 눕혀 쌓입니다.
+ *  · 책 앞면을 선반 앞쪽에 맞춰 꽂아 책장 안쪽에 묻히지 않고 방에서 보입니다.
+ * config: { halfWidth, frontZ, bookDepth, maxBookHeight, seed, shelves: [{ base, top }] }
+ */
+function fillShelfBooks(group, config) {
+  const rand = seededRandom(config.seed || 7);
+  const books = new THREE.Group();
+  books.name = 'shelfBooks';
+  group.add(books);
+  const half = config.halfWidth;
+  const frontZ = config.frontZ;
+  const depth = config.bookDepth || 0.25;
+  const maxH = config.maxBookHeight || 0.34;
+  let lastColor = -1;
+  const spineMaterial = () => {
+    let index = Math.floor(rand() * BOOK_SPINE_COLORS.length);
+    if (index === lastColor) index = (index + 5) % BOOK_SPINE_COLORS.length;
+    lastColor = index;
+    return bookSpineMaterial(BOOK_SPINE_COLORS[index]);
+  };
+  const addBook = (w, h, d, x, y, z, tilt) => {
+    const book = box(w, h, d, spineMaterial(), x, y, z);
+    book.castShadow = false;   // 선반 안 책 그림자는 만들지 않습니다 (그림자 연산 절약)
+    if (tilt) book.rotation.z = tilt;
+    books.add(book);
+    return book;
+  };
+
+  config.shelves.forEach((shelf) => {
+    const limit = Math.min(maxH, shelf.top - shelf.base - 0.03);
+    let x = -half + 0.012;
+    let guard = 0;
+    while (half - 0.012 - x > 0.045 && guard < 260) {
+      guard += 1;
+      const remaining = half - 0.012 - x;
+      const roll = rand();
+      if (remaining > 0.3 && roll < 0.1) {
+        // 가지런히 눕혀 쌓은 책
+        const stackW = 0.15 + rand() * 0.05;
+        const layers = 2 + Math.floor(rand() * 3);
+        let y = shelf.base + 0.002;
+        for (let i = 0; i < layers; i += 1) {
+          const th = 0.024 + rand() * 0.012;
+          const w = stackW - i * 0.012;
+          const d = depth * (0.7 + rand() * 0.2);
+          addBook(w, th, d, x + w / 2 + (i % 2 ? 0.008 : 0), y + th / 2, frontZ - 0.01 - d / 2);
+          y += th + 0.0018;
+        }
+        x += stackW + 0.024;
+        continue;
+      }
+      if (remaining > 0.24 && roll < 0.24) {
+        // 살짝 기울어 서로 기댄 책 한 무리 (아랫면은 선반에 닿게)
+        const tilt = 0.1 + rand() * 0.09;
+        const count = 2 + Math.floor(rand() * 2);
+        const plan = [];
+        for (let i = 0; i < count; i += 1) {
+          plan.push({ w: 0.032 + rand() * 0.018, h: limit * (0.66 + rand() * 0.24) });
+        }
+        const tallest = Math.max(...plan.map((p) => p.h));
+        let bx = x + tallest * Math.sin(tilt);
+        plan.forEach((p) => {
+          const d = depth * (0.86 + rand() * 0.14);
+          addBook(
+            p.w,
+            p.h,
+            d,
+            bx + (p.w / 2) * Math.cos(tilt) - (p.h / 2) * Math.sin(tilt),
+            shelf.base + (p.w / 2) * Math.sin(tilt) + (p.h / 2) * Math.cos(tilt),
+            frontZ - d / 2,
+            tilt
+          );
+          bx += p.w + 0.0025;
+        });
+        x = bx + 0.006;
+        continue;
+      }
+      // 반듯하게 꽂은 책 (막힌 자리는 남은 폭에 맞춥니다)
+      const w = Math.min(0.032 + rand() * 0.044, Math.max(0.026, half - 0.006 - x));
+      const h = limit * (0.6 + rand() * 0.38);
+      const d = depth * (0.84 + rand() * 0.16);
+      addBook(w, h, d, x + w / 2, shelf.base + h / 2, frontZ - rand() * 0.014 - d / 2);
+      x += w + 0.0028;
+    }
+  });
+  books.userData.bookCount = books.children.length;
+  return books;
+}
+
+/* ── 트로피 (금·은·동) ────────────────────────────────────────── */
+
+const TROPHY_METALS = {
+  gold: { color: '#d9b45c', roughness: 0.26, metalness: 0.62 },
+  silver: { color: '#d4dae0', roughness: 0.2, metalness: 0.58 },
+  bronze: { color: '#bd8a58', roughness: 0.34, metalness: 0.55 },
+};
+const trophyMetalMaterials = new Map();
+function trophyMetal(kind, shell) {
+  const key = (TROPHY_METALS[kind] ? kind : 'gold') + (shell ? ':shell' : '');
+  if (!trophyMetalMaterials.has(key)) {
+    const metal = TROPHY_METALS[kind] || TROPHY_METALS.gold;
+    const material = new THREE.MeshStandardMaterial({
+      color: new THREE.Color(metal.color),
+      roughness: metal.roughness,
+      metalness: metal.metalness,
+      side: shell ? THREE.DoubleSide : THREE.FrontSide,
+    });
+    material.userData.shared = true;
+    trophyMetalMaterials.set(key, material);
+  }
+  return trophyMetalMaterials.get(key);
+}
+let trophyBaseMaterialShared = null;
+function trophyBaseMaterial() {
+  if (!trophyBaseMaterialShared) {
+    trophyBaseMaterialShared = standard('#46362a', { roughness: 0.46, metalness: 0.22 });
+    trophyBaseMaterialShared.userData.shared = true;
+  }
+  return trophyBaseMaterialShared;
+}
+
+/* 별 모양(수상 트로피 꼭대기 장식) */
+function starGeometry(outer, inner, depth) {
+  const shape = new THREE.Shape();
+  for (let i = 0; i < 10; i += 1) {
+    const radius = i % 2 === 0 ? outer : inner;
+    const angle = (Math.PI / 5) * i - Math.PI / 2;
+    const px = Math.cos(angle) * radius;
+    const py = Math.sin(angle) * radius;
+    if (i === 0) shape.moveTo(px, py);
+    else shape.lineTo(px, py);
+  }
+  shape.closePath();
+  return new THREE.ExtrudeGeometry(shape, { depth, bevelEnabled: false, curveSegments: 1 });
+}
+
+/**
+ * 트로피 하나를 만듭니다 (받침대 + 기둥 + 컵/별/명판).
+ * spec: { kind: 'cup' | 'star' | 'bowl' | 'plaque', metal: 'gold' | 'silver' | 'bronze', h }
+ * h 는 받침대부터 꼭대기까지의 전체 높이입니다.
+ */
+function makeTrophy(spec) {
+  const group = new THREE.Group();
+  const kind = spec.kind || 'cup';
+  const H = spec.h || 0.26;
+  const metal = trophyMetal(spec.metal);
+  const shell = trophyMetal(spec.metal, true);
+  const baseW = H * (kind === 'plaque' ? 0.4 : 0.34);
+  const baseH = H * 0.1;
+  const baseD = baseW * 0.92;
+  group.add(box(baseW, baseH, baseD, trophyBaseMaterial(), 0, baseH / 2, 0));
+  // 받침 명판
+  group.add(box(baseW * 0.62, baseH * 0.42, 0.004, metal, 0, baseH * 0.5, baseD / 2 + 0.002));
+  if (kind === 'plaque') {
+    const plate = box(H * 0.34, H * 0.62, 0.016, metal, 0, baseH + H * 0.33, 0);
+    plate.rotation.x = -0.14;
+    group.add(plate);
+    group.add(box(H * 0.22, H * 0.2, 0.004, trophyMetal('gold'), 0, baseH + H * 0.36, 0.011));
+    return group;
+  }
+  const stemH = H * 0.2;
+  const stem = new THREE.Mesh(new THREE.CylinderGeometry(H * 0.032, H * 0.055, stemH, 10), metal);
+  stem.position.y = baseH + stemH / 2;
+  stem.castShadow = true;
+  group.add(stem);
+  const bowlY = baseH + stemH;
+  if (kind === 'bowl') {
+    const bowlH = H * 0.34;
+    const bowl = new THREE.Mesh(new THREE.CylinderGeometry(H * 0.22, H * 0.09, bowlH, 18, 1, true), shell);
+    bowl.position.y = bowlY + bowlH / 2;
+    bowl.castShadow = true;
+    group.add(bowl);
+    const rim = new THREE.Mesh(new THREE.TorusGeometry(H * 0.22, H * 0.011, 6, 18), metal);
+    rim.position.y = bowlY + bowlH;
+    rim.rotation.x = Math.PI / 2;
+    group.add(rim);
+    const knob = new THREE.Mesh(new THREE.SphereGeometry(H * 0.045, 10, 8), metal);
+    knob.position.y = bowlY + bowlH + H * 0.03;
+    group.add(knob);
+    return group;
+  }
+  const cupH = H * 0.58;
+  const cup = new THREE.Mesh(new THREE.CylinderGeometry(H * 0.17, H * 0.085, cupH, 18, 1, true), shell);
+  cup.position.y = bowlY + cupH / 2;
+  cup.castShadow = true;
+  group.add(cup);
+  const rim = new THREE.Mesh(new THREE.TorusGeometry(H * 0.17, H * 0.011, 6, 18), metal);
+  rim.position.y = bowlY + cupH;
+  rim.rotation.x = Math.PI / 2;
+  group.add(rim);
+  [-1, 1].forEach((side) => {
+    const handle = new THREE.Mesh(new THREE.TorusGeometry(H * 0.075, H * 0.012, 6, 12, Math.PI), metal);
+    handle.position.set(side * H * 0.17, bowlY + cupH * 0.56, 0);
+    handle.rotation.y = Math.PI / 2;
+    handle.rotation.z = side > 0 ? -Math.PI / 2 : Math.PI / 2;
+    group.add(handle);
+  });
+  if (kind === 'star') {
+    const star = new THREE.Mesh(starGeometry(H * 0.11, H * 0.045, H * 0.015), metal);
+    star.position.set(0, bowlY + cupH + H * 0.09, -H * 0.008);
+    star.castShadow = true;
+    group.add(star);
+  } else {
+    const finial = new THREE.Mesh(new THREE.SphereGeometry(H * 0.03, 10, 8), metal);
+    finial.position.y = bowlY + cupH + H * 0.022;
+    group.add(finial);
+  }
+  return group;
+}
+
 const HAIR_COLORS = ['#4a3529', '#2f2622', '#5c4033', '#3b2b28', '#6b4c3b'];
 const SKIN_COLORS = ['#ffe1c9', '#ffd9bb', '#f7cfae'];
 
@@ -1454,29 +1694,41 @@ export class OfficeScene {
 
     // 러그 없이 바닥 자체가 카펫 타일 (중앙 오피스의 정갈한 바닥)
 
-    // 책장 (휴게실 안 뒤쪽 벽 — 포근한 침대방의 책장)
+    // 책장 (휴게실 안 뒤쪽 벽 — 포근한 침대방의 책장, 선반마다 책이 빼곡)
     const shelf = new THREE.Group();
     shelf.name = 'officeBookshelf';
     shelf.position.set(-3.4, 0, -3.19);
     room.add(shelf);
-    shelf.add(box(1.8, 2.1, 0.42, standard(COLORS.wood), 0, 1.05, 0));
-    shelf.add(box(1.66, 1.98, 0.34, standard('#8a5f3d'), 0, 1.05, 0.06));
-    [0.35, 0.85, 1.35, 1.82].forEach((y) => {
-      shelf.add(box(1.66, 0.05, 0.36, standard(COLORS.woodDark), 0, y, 0.06));
+    const shelfWood = standard(COLORS.wood, { roughness: 0.75 });
+    const shelfDark = standard('#6b4a33', { roughness: 0.82 });
+    const shelfPlank = standard('#8a5f3d', { roughness: 0.72 });
+    // 뒤판·옆판·위아래 판 — 앞이 뚫린 진짜 책장이라 책등이 방에서 그대로 보입니다
+    shelf.add(box(1.74, 2.02, 0.03, shelfDark, 0, 1.05, -0.185));
+    shelf.add(box(0.07, 2.10, 0.42, shelfWood, -0.865, 1.05, 0));
+    shelf.add(box(0.07, 2.10, 0.42, shelfWood, 0.865, 1.05, 0));
+    shelf.add(box(1.80, 0.06, 0.42, shelfWood, 0, 0.03, 0));
+    shelf.add(box(1.80, 0.06, 0.42, shelfWood, 0, 2.07, 0));
+    [0.56, 1.05, 1.54].forEach((y) => {
+      shelf.add(box(1.66, 0.05, 0.38, shelfPlank, 0, y, 0.01));
     });
-    const bookColors = ['#c9705c', '#7ba7a0', '#d9b25f', '#8b90c7', '#b58a72', '#93b177'];
-    for (let row = 0; row < 3; row += 1) {
-      const y = 0.4 + row * 0.5;
-      let x = -0.72;
-      for (let i = 0; i < 7; i += 1) {
-        const w = 0.07 + ((i * 13) % 5) * 0.012;
-        const h = 0.24 + ((i * 7) % 4) * 0.03;
-        const book = box(w, h, 0.26, standard(bookColors[(i + row) % bookColors.length]), x, y + h / 2, 0.08);
-        book.rotation.z = i % 5 === 0 ? 0.06 : 0;
-        shelf.add(book);
-        x += w + 0.035;
-      }
-    }
+    fillShelfBooks(shelf, {
+      halfWidth: 0.82,
+      frontZ: 0.195,
+      bookDepth: 0.27,
+      maxBookHeight: 0.36,
+      seed: 41,
+      shelves: [
+        { base: 0.06, top: 0.535 },
+        { base: 0.585, top: 1.025 },
+        { base: 1.075, top: 1.515 },
+        { base: 1.565, top: 2.04 },
+      ],
+    });
+    // 책장 위 소품: 누운 책 한 무더기와 황동 책꽂이
+    [0, 1, 2].forEach((i) => {
+      shelf.add(box(0.3 - i * 0.02, 0.034, 0.22, bookSpineMaterial(BOOK_SPINE_COLORS[3 + i * 4]), -0.5 + i * 0.008, 2.10 + 0.017 + i * 0.036, 0.02));
+    });
+    shelf.add(box(0.02, 0.16, 0.2, standard(COLORS.brass, { roughness: 0.3, metalness: 0.6 }), -0.66, 2.18, 0.02));
     // 화분은 두지 않음 (바닥은 카펫 타일만 깔린 깔끔한 오피스)
 
     // ── 소장실 앞 오픈 라운지 (러그 없이 카펫 타일 그대로) ──
@@ -2505,68 +2757,118 @@ export class OfficeScene {
     this._buildDirectorDesk(office);
     this._buildDirectorChair(office);
 
-    // 책장 (오른쪽 벽)
+    // 책장 (오른쪽 벽) — 선반마다 책을 빼곡히 꽂고, 맨 위 상판은 트로피 진열대로
     const shelf = new THREE.Group();
     shelf.name = 'directorBookshelf';
     shelf.position.set(9.55, 0, -0.35);
     shelf.rotation.y = -Math.PI / 2;
     office.add(shelf);
-    shelf.add(box(1.76, 2.02, 0.4, wood, 0, 1.01, 0));
-    shelf.add(box(1.62, 1.88, 0.34, standard('#8a5f3d', { roughness: 0.7 }), 0, 1.01, 0.05));
-    [0.06, 0.56, 1.06, 1.56, 1.98].forEach((y) => {
-      shelf.add(box(1.62, 0.05, 0.36, woodDark, 0, y, 0.06));
+    const shelfBack = standard('#6d4a30', { roughness: 0.82 });
+    const shelfPlank = standard('#8a5f3d', { roughness: 0.7 });
+    // 뒤판·옆판·위아래 판 — 앞이 뚫린 진짜 책장이라 책등이 방에서 그대로 보입니다
+    shelf.add(box(1.70, 1.96, 0.03, shelfBack, 0, 1.03, -0.175));
+    shelf.add(box(0.07, 2.02, 0.40, wood, -0.845, 1.01, 0));
+    shelf.add(box(0.07, 2.02, 0.40, wood, 0.845, 1.01, 0));
+    shelf.add(box(1.76, 0.06, 0.40, wood, 0, 0.03, 0));
+    shelf.add(box(1.76, 0.06, 0.40, wood, 0, 1.99, 0));
+    [0.56, 1.06, 1.56].forEach((y) => {
+      shelf.add(box(1.62, 0.05, 0.34, shelfPlank, 0, y, 0.02));
     });
-    const bookColors = ['#b6674f', '#6f9b93', '#d9b25f', '#8b90c7', '#b58a72', '#93b177'];
-    for (let row = 0; row < 3; row += 1) {
-      const y = 0.6 + row * 0.5;
-      let x = -0.72;
-      for (let i = 0; i < 6; i += 1) {
-        const w = 0.06 + ((i * 11) % 5) * 0.013;
-        const h = 0.22 + ((i * 7) % 4) * 0.03;
-        const book = box(w, h, 0.24, standard(bookColors[(i + row) % bookColors.length]), x, y + h / 2, 0.09);
-        book.rotation.z = i % 5 === 0 ? 0.05 : 0;
-        shelf.add(book);
-        x += w + 0.03;
-      }
-    }
-    // 서류 보관함 · 화분 · 트로피 · 액자
-    shelf.add(box(0.3, 0.26, 0.26, standard('#cdbfa8', { roughness: 0.8 }), 0.6, 1.98 + 0.13, 0.08));
-    shelf.add(box(0.24, 0.02, 0.2, standard('#b9a68c'), 0.6, 2.0, 0.08));
-    const trophy = new THREE.Group();
-    trophy.name = 'directorTrophy';
-    trophy.position.set(0.16, 2.04, 0.06);
-    shelf.add(trophy);
-    trophy.add(box(0.13, 0.04, 0.13, standard('#5b4636'), 0, 0.02, 0));
-    trophy.add(box(0.05, 0.08, 0.05, brass, 0, 0.08, 0));
-    const cup = new THREE.Mesh(new THREE.CylinderGeometry(0.085, 0.05, 0.16, 16, 1, true), standard(COLORS.brass, { roughness: 0.3, metalness: 0.65, side: THREE.DoubleSide }));
-    cup.position.y = 0.2;
-    trophy.add(cup);
-    [-1, 1].forEach((s) => {
-      const handle = new THREE.Mesh(new THREE.TorusGeometry(0.05, 0.012, 6, 12, Math.PI), brass);
-      handle.position.set(s * 0.085, 0.21, 0);
-      handle.rotation.y = Math.PI / 2;
-      handle.rotation.z = s > 0 ? Math.PI * 0.5 : Math.PI * 1.5;
-      trophy.add(handle);
+    fillShelfBooks(shelf, {
+      halfWidth: 0.79,
+      frontZ: 0.175,
+      bookDepth: 0.25,
+      maxBookHeight: 0.34,
+      seed: 29,
+      shelves: [
+        { base: 0.06, top: 0.535 },
+        { base: 0.585, top: 1.035 },
+        { base: 1.085, top: 1.535 },
+        { base: 1.585, top: 1.96 },
+      ],
     });
+    // 맨 위 상판 (트로피 진열대) — 앞쪽만 살짝 내민 상판 + 황동 테
+    shelf.add(box(1.82, 0.05, 0.44, wood, 0, 2.045, 0));
+    shelf.add(box(1.82, 0.018, 0.02, brass, 0, 2.079, 0.215));
+
+    // ── 소장실 수상 트로피 진열 (책장 맨 위 상판) ──
+    const trophies = new THREE.Group();
+    trophies.name = 'directorTrophy';
+    trophies.position.set(0, 2.07, 0);
+    shelf.add(trophies);
+    [
+      { x: -0.52, z: 0.03, h: 0.32, kind: 'cup', metal: 'gold' },
+      { x: -0.30, z: -0.01, h: 0.24, kind: 'star', metal: 'silver' },
+      { x: -0.09, z: 0.04, h: 0.40, kind: 'cup', metal: 'gold' },
+      { x: 0.13, z: 0.0, h: 0.21, kind: 'plaque', metal: 'gold' },
+      { x: 0.33, z: 0.03, h: 0.30, kind: 'bowl', metal: 'silver' },
+      { x: 0.53, z: -0.02, h: 0.27, kind: 'star', metal: 'gold' },
+      { x: 0.66, z: 0.03, h: 0.20, kind: 'cup', metal: 'bronze' },
+    ].forEach((spec, i) => {
+      const trophy = makeTrophy(spec);
+      trophy.name = 'directorTrophy' + (i + 1);
+      trophy.position.set(spec.x, 0, spec.z);
+      trophy.rotation.y = (i % 3 - 1) * 0.16;
+      trophies.add(trophy);
+    });
+    // 상판 왼쪽 끝에는 액자, 오른쪽 끝에는 상장 파일
     const frame = new THREE.Group();
     frame.name = 'directorFrame';
-    frame.position.set(-0.3, 1.72, 0.16);
+    frame.position.set(-0.76, 2.26, 0.0);
     frame.rotation.x = -0.12;
     shelf.add(frame);
-    frame.add(box(0.3, 0.38, 0.02, woodDark, 0, 0, 0));
-    frame.add(box(0.24, 0.32, 0.01, standard('#e7dcc8'), 0, 0, 0.016));
-    frame.add(box(0.18, 0.14, 0.005, standard('#b9cdb2'), 0, 0.04, 0.024));
+    frame.add(box(0.28, 0.36, 0.02, woodDark, 0, 0, 0));
+    frame.add(box(0.22, 0.3, 0.01, standard('#e7dcc8'), 0, 0, 0.016));
+    frame.add(box(0.16, 0.13, 0.005, standard('#b9cdb2'), 0, 0.04, 0.024));
+    const certificate = new THREE.Group();
+    certificate.name = 'directorCertificate';
+    certificate.position.set(0.83, 2.07, -0.04);
+    shelf.add(certificate);
+    certificate.add(box(0.14, 0.02, 0.22, standard('#cdbfa8', { roughness: 0.8 }), 0, 0.01, 0));
+    certificate.add(box(0.12, 0.012, 0.19, standard('#f6efdf', { roughness: 0.9 }), 0.006, 0.026, 0));
+    certificate.add(box(0.11, 0.01, 0.18, standard('#efe6d2', { roughness: 0.9 }), -0.004, 0.038, 0.004));
 
-    // 벽면 액자 (오른쪽 벽, 책장 위)
+    // 벽면 액자 (오른쪽 벽, 책장 옆 빈 벽) — 트로피 진열대와 겹치지 않게 옮깁니다
     const art = new THREE.Group();
     art.name = 'directorWallArt';
-    art.position.set(9.72, 2.34, -0.35);
+    art.position.set(9.72, 2.16, -2.35);
     art.rotation.y = -Math.PI / 2;
     office.add(art);
     art.add(box(0.76, 0.94, 0.05, woodDark, 0, 0, 0));
     art.add(box(0.64, 0.82, 0.02, standard('#efe4d2'), 0, 0, 0.035));
     art.add(box(0.5, 0.5, 0.01, standard('#c8d8c0'), 0, 0.08, 0.05));
     art.add(box(0.42, 0.02, 0.01, standard('#a98a6a'), 0, -0.26, 0.05));
+
+    // 뒤쪽 벽 트로피 진열장 — 수상 트로피를 두 단으로 전시합니다
+    const trophyCase = new THREE.Group();
+    trophyCase.name = 'directorTrophyCase';
+    trophyCase.position.set(8.42, 0, -3.40);
+    office.add(trophyCase);
+    const caseWood = standard('#7a5236', { roughness: 0.62 });
+    trophyCase.add(box(1.3, 1.0, 0.035, caseWood, 0, 1.98, 0.018));       // 뒤판
+    trophyCase.add(box(0.05, 1.0, 0.22, caseWood, -0.625, 1.98, 0.12));   // 옆판
+    trophyCase.add(box(0.05, 1.0, 0.22, caseWood, 0.625, 1.98, 0.12));
+    trophyCase.add(box(1.3, 0.05, 0.22, caseWood, 0, 2.455, 0.12));       // 위판
+    trophyCase.add(box(1.3, 0.05, 0.22, caseWood, 0, 1.505, 0.12));       // 아래판
+    trophyCase.add(box(1.2, 0.03, 0.2, caseWood, 0, 1.975, 0.13));        // 가운데 선반
+    [1.532, 2.0].forEach((y) => {
+      trophyCase.add(box(1.2, 0.014, 0.014, brass, 0, y, 0.223));         // 앞쪽 황동 레일
+    });
+    trophyCase.add(box(0.34, 0.06, 0.014, brass, 0, 1.6, 0.229));         // 명판
+    [
+      { x: -0.42, y: 1.53, z: 0.12, h: 0.26, kind: 'cup', metal: 'gold' },
+      { x: 0.02, y: 1.53, z: 0.12, h: 0.22, kind: 'star', metal: 'silver' },
+      { x: 0.43, y: 1.53, z: 0.12, h: 0.28, kind: 'bowl', metal: 'gold' },
+      { x: -0.4, y: 1.99, z: 0.12, h: 0.3, kind: 'cup', metal: 'silver' },
+      { x: 0.02, y: 1.99, z: 0.12, h: 0.34, kind: 'star', metal: 'gold' },
+      { x: 0.44, y: 1.99, z: 0.12, h: 0.24, kind: 'plaque', metal: 'bronze' },
+    ].forEach((spec, i) => {
+      const trophy = makeTrophy(spec);
+      trophy.name = 'directorCaseTrophy' + (i + 1);
+      trophy.position.set(spec.x, spec.y, spec.z);
+      trophy.rotation.y = (i % 2 ? -1 : 1) * 0.12;
+      trophyCase.add(trophy);
+    });
 
     // 접견 소파 (2인)
     this._buildDirectorSofa(office);

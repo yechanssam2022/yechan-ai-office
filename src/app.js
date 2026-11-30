@@ -11,6 +11,7 @@ import { createBoardView, openTaskModal } from './views/board.js';
 import { createScheduleView } from './views/schedule.js';
 import { createBlogView } from './views/blog.js';
 import { createTodoView } from './views/todo.js';
+import { openOverviewCalendarModal } from './views/overview-calendar.js';
 import { openAssistantManager, openAssistantForm } from './views/manage.js';
 import { openDirectorRecommendations } from './views/director.js';
 import { openNotificationModal } from './views/notifications.js';
@@ -101,6 +102,7 @@ function cacheElements() {
   els.directorBtn = document.getElementById('director-btn');
   els.manageAssistants = document.getElementById('manage-assistants-btn');
   els.notifyBtn = document.getElementById('notify-btn');
+  els.overviewCalendar = document.getElementById('overview-calendar-btn');
   els.assistantSelect = document.getElementById('assistant-select');
   els.statusSelect = document.getElementById('status-select');
   els.assistantRole = document.getElementById('assistant-role');
@@ -127,6 +129,13 @@ function bindChrome() {
     els.directorBtn.addEventListener('click', () => openDirector());
   }
   els.notifyBtn.addEventListener('click', () => openNotificationModal(app));
+  // 📅 종합 달력 — 3D 비서실 왼쪽 위 버튼 (개인 일정 + 학교 행사 + 미완료 할 일)
+  if (els.overviewCalendar) {
+    els.overviewCalendar.addEventListener('click', () => {
+      if (!ensureAuthorized()) return;
+      openOverviewCalendarModal(app);
+    });
+  }
   els.connectionPill.addEventListener('click', () => openSetupHelp());
   els.assistantSelect.addEventListener('change', () => {
     selectAssistant(els.assistantSelect.value);
@@ -840,6 +849,10 @@ app.setFocusMode = applyFocusMode;
 app.restoreFocusMode = restoreFocusMode;
 app.focusUntilFromTime = focusUntilFromTime;
 app.openTaskDetail = (task) => openTaskModal(app, { task });
+app.openOverviewCalendar = () => openOverviewCalendarModal(app);
+app.updateTask = async function updateTask(id, values) {
+  return app.store.patch('tasks', id, Object.assign({ updated_at: new Date().toISOString() }, values));
+};
 app.refresh = () => {
   app.state = app.store.getState();
   if (app.view && app.view.update) app.view.update();
