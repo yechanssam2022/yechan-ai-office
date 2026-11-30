@@ -8,6 +8,15 @@
  *  - 뒤쪽 벽 중앙 상단에 다크 아크릴 네온 사인('느린학습자 배움연구소')을 붙이고,
  *    바로 아래에 '오늘의 메뉴' 네온 팻말(누르면 급식 상세 모달)을 답니다
  *  - 왼쪽 앞 코너에 파티션·타일 바닥으로 나뉜 탕비실(팬트리) 존을 둠
+ *  - 앞쪽 구역을 2.2m 넓혀(12.2m × 10.0m) 사내 카페 존('☕ 카페')을 새로 둡니다:
+ *    따뜻한 체크 타일 바닥 · 낮은 우드 슬랫 파티션 + 오픈 아치 출입구(1.5m),
+ *    백바·카운터 바 + 에스프레소 머신 + 디저트 쇼케이스 + 카페 메뉴판,
+ *    원형 티테이블 2개 + 카페 의자 4개, 펜던트/스탠드 조명, 화분.
+ *    일이 없는 비서는 카페 의자에 마주 앉아 '☕ 티타임'을 갖고, 소장님도
+ *    가끔 내려와 커피를 한 잔 합니다 (집중 근무 모드에서는 곧바로 책상 복귀)
+ *  - 사람끼리 절대 겹치지 않게: 앞쪽 0.85m 안에 다른 사람(비서·소장)이 있으면
+ *    한쪽이 완전히 멈춰 서서 비켜 주고(길이 막히면 돌아감), 매 프레임 위치를
+ *    적용한 뒤 0.52m 안으로 가까워지면 벽·가구를 침범하지 않는 방향으로 밀어냅니다
  *  - 오른쪽 구역은 유리·우드 프레임 파티션과 열린 출입구로 나눈
  *    소장실(원목 책상·하이백 의자·책장·접견 소파) — 평수도 함께 넓힘
  *  - status(대기/진행 중/검토 대기/완료)에 따라 움직임이 달라짐
@@ -503,6 +512,100 @@ function pantryPlateTexture() {
   return texture;
 }
 
+/* 사내 카페: 따뜻한 우드 체크 타일 */
+function cafeTileTexture() {
+  const canvas = makeCanvas(512, 512);
+  const ctx = canvas.getContext('2d');
+  const size = 64;
+  for (let y = 0; y < 512; y += size) {
+    for (let x = 0; x < 512; x += size) {
+      const dark = ((x + y) / size) % 2 === 0;
+      ctx.fillStyle = dark ? '#c98d5a' : '#f0dcc0';
+      ctx.fillRect(x, y, size, size);
+      // 나뭇결 느낌의 결
+      ctx.strokeStyle = dark ? 'rgba(120, 78, 44, 0.22)' : 'rgba(176, 137, 98, 0.22)';
+      ctx.lineWidth = 1.5;
+      for (let i = 1; i < 4; i += 1) {
+        const yy = y + (size / 4) * i;
+        ctx.beginPath();
+        ctx.moveTo(x, yy);
+        ctx.lineTo(x + size, yy + (i % 2 ? 1.5 : -1.5));
+        ctx.stroke();
+      }
+    }
+  }
+  ctx.strokeStyle = 'rgba(150, 108, 70, 0.4)';
+  ctx.lineWidth = 2;
+  for (let i = 0; i <= 512; i += size) {
+    ctx.beginPath(); ctx.moveTo(i, 0); ctx.lineTo(i, 512); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(0, i); ctx.lineTo(512, i); ctx.stroke();
+  }
+  const texture = new THREE.CanvasTexture(canvas);
+  texture.wrapS = THREE.RepeatWrapping;
+  texture.wrapT = THREE.RepeatWrapping;
+  texture.repeat.set(3, 2);
+  texture.colorSpace = THREE.SRGBColorSpace;
+  texture.anisotropy = 4;
+  return texture;
+}
+
+/* 사내 카페 메뉴판 (나무 프레임 안의 캔버스) */
+function cafeMenuTexture() {
+  const canvas = makeCanvas(320, 400);
+  const ctx = canvas.getContext('2d');
+  ctx.fillStyle = '#33413b';
+  ctx.fillRect(0, 0, 320, 400);
+  ctx.strokeStyle = 'rgba(233, 219, 195, 0.5)';
+  ctx.lineWidth = 6;
+  ctx.strokeRect(14, 14, 292, 372);
+  ctx.textAlign = 'center';
+  ctx.fillStyle = '#f6ecd9';
+  ctx.font = '700 40px "Apple SD Gothic Neo", "Malgun Gothic", sans-serif';
+  ctx.fillText('☕ 카페 메뉴', 160, 78);
+  ctx.strokeStyle = 'rgba(233, 219, 195, 0.45)';
+  ctx.lineWidth = 3;
+  ctx.beginPath(); ctx.moveTo(60, 100); ctx.lineTo(260, 100); ctx.stroke();
+  [['아메리카노', '3.0'], ['카페라떼', '3.5'], ['바닐라라떼', '4.0'], ['캐모마일', '2.5'], ['치즈케이크', '4.5'], ['쿠키', '1.5']].forEach(([name, price], i) => {
+    const y = 146 + i * 42;
+    ctx.textAlign = 'left';
+    ctx.font = '500 24px "Apple SD Gothic Neo", "Malgun Gothic", sans-serif';
+    ctx.fillStyle = 'rgba(246, 236, 217, 0.94)';
+    ctx.fillText(name, 44, y);
+    ctx.textAlign = 'right';
+    ctx.fillStyle = 'rgba(240, 207, 158, 0.95)';
+    ctx.fillText(price, 276, y);
+  });
+  ctx.textAlign = 'center';
+  ctx.fillStyle = 'rgba(240, 231, 213, 0.5)';
+  ctx.font = '500 18px "Helvetica Neue", Arial, sans-serif';
+  ctx.fillText('take a break ☕', 160, 372);
+  const texture = new THREE.CanvasTexture(canvas);
+  texture.colorSpace = THREE.SRGBColorSpace;
+  return texture;
+}
+
+/* 사내 카페 입구 사인 (☕ 카페) */
+function cafeSignTexture() {
+  const canvas = makeCanvas(512, 192);
+  const ctx = canvas.getContext('2d');
+  ctx.fillStyle = '#8a5f3d';
+  ctx.fillRect(0, 0, 512, 192);
+  ctx.strokeStyle = 'rgba(244, 226, 198, 0.8)';
+  ctx.lineWidth = 6;
+  ctx.strokeRect(12, 12, 488, 168);
+  ctx.fillStyle = '#f7ecd9';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.font = '700 62px "Apple SD Gothic Neo", "Malgun Gothic", sans-serif';
+  ctx.fillText('☕ 카페', 256, 76);
+  ctx.font = '500 26px "Helvetica Neue", Arial, sans-serif';
+  ctx.fillStyle = 'rgba(247, 236, 217, 0.82)';
+  ctx.fillText('C A F E  ·  TEA T I M E', 256, 138);
+  const texture = new THREE.CanvasTexture(canvas);
+  texture.colorSpace = THREE.SRGBColorSpace;
+  return texture;
+}
+
 /* 소장실 입구 위 명패 */
 function directorPlateTexture() {
   const canvas = makeCanvas(512, 176);
@@ -907,14 +1010,45 @@ const PANTRY = {
   maxZ: 3.35,
 };
 
-/* 넓어진 사무실 (12.2m × 7.8m) — 오른쪽에 소장실 구역을 확보 */
+/* 한 번 더 넓어진 사무실 (12.2m × 10.0m) — 앞쪽으로 사내 카페 존을 확보 */
 const ROOM = {
   minX: -4.5,
   maxX: 7.7,
   minZ: -3.5,
-  maxZ: 4.3,
+  maxZ: 6.45,
   height: 3.4,
 };
+
+/* 사내 카페 존 (앞쪽 왼편) — 체크 타일 바닥·낮은 우드 파티션·오픈 아치 출입구 */
+const CAFE = {
+  minX: -3.3,
+  maxX: 2.95,
+  minZ: 4.3,
+  maxZ: 6.45,
+  partitionZ: 4.35,   // 낮은 우드 파티션 (사무실과 카페 경계)
+  archX1: -2.1,       // 오픈 아치 출입구 (1.5m 넓게)
+  archX2: -0.6,
+  openX1: 0.85,       // 두 번째 열린 통로 (1.4m)
+  openX2: 2.25,
+  counterX1: -3.2,    // 백바 패널 ~ 카운터 바
+  counterX2: -2.55,
+  counterZ1: 4.7,
+  counterZ2: 6.02,
+};
+
+/* 카페 원형 티테이블 2개 */
+const CAFE_TABLES = [
+  { id: 'cafeTable1', x: -1.35, z: 5.35, top: 0.72 },
+  { id: 'cafeTable2', x: 1.55, z: 5.35, top: 0.72 },
+];
+
+/* 카페 의자 4개 — 테이블을 사이에 두고 마주 보는 두 자리씩 */
+const CAFE_CHAIRS = [
+  { key: 'cafe-1', id: 'cafeChair1', table: 0, x: -1.35, z: 4.75, yaw: 0, pair: 'cafe-2' },
+  { key: 'cafe-2', id: 'cafeChair2', table: 0, x: -1.35, z: 5.95, yaw: Math.PI, pair: 'cafe-1' },
+  { key: 'cafe-3', id: 'cafeChair3', table: 1, x: 1.55, z: 4.75, yaw: 0, pair: 'cafe-4' },
+  { key: 'cafe-4', id: 'cafeChair4', table: 1, x: 1.55, z: 5.95, yaw: Math.PI, pair: 'cafe-3' },
+];
 
 /* 카메라가 한눈에 담아야 하는 범위 (벽 두께·소품 여유 포함) */
 const ROOM_BOUNDS = {
@@ -959,6 +1093,11 @@ const ROAM_SPOTS = [
   { key: 'lounge-4', id: 'lounge', x: 4.15, z: 2.15, yaw: -Math.PI * 0.7, wait: [4, 7.5] },
   { key: 'window-3', id: 'window', x: 6.45, z: 2.35, yaw: Math.PI * 0.32, wait: [5, 8] },  // 소장실 앞 오른쪽 창가
   { key: 'lounge-5', id: 'lounge', x: 5.55, z: 2.12, yaw: Math.PI * 0.9, wait: [4, 7] },    // 넓어진 앞쪽 오픈 라운지
+  // 사내 카페 티테이블 의자 — 마주 보는 짝과 함께 앉아 차/커피를 마심
+  { key: 'cafe-1', id: 'cafe', x: -1.35, z: 4.75, yaw: 0, wait: [8, 13], seatKey: 'cafe-1', seedX: -1.35, seedZ: 4.75, pair: 'cafe-2' },
+  { key: 'cafe-2', id: 'cafe', x: -1.35, z: 5.95, yaw: Math.PI, wait: [8, 13], seatKey: 'cafe-2', seedX: -1.35, seedZ: 5.95, pair: 'cafe-1' },
+  { key: 'cafe-3', id: 'cafe', x: 1.55, z: 4.75, yaw: 0, wait: [8, 13], seatKey: 'cafe-3', seedX: 1.55, seedZ: 4.75, pair: 'cafe-4' },
+  { key: 'cafe-4', id: 'cafe', x: 1.55, z: 5.95, yaw: Math.PI, wait: [8, 13], seatKey: 'cafe-4', seedX: 1.55, seedZ: 5.95, pair: 'cafe-3' },
 ];
 
 /* 휴게실: 뒤쪽 왼편의 아늑한 자리 — 파티션 벽 + 열린 출입구로 따로 나눈 공간 */
@@ -1022,12 +1161,14 @@ const DIRECTOR_SPOTS = {
   lounge: { id: 'lounge', x: 2.5, z: -1.9, yaw: Math.PI, wait: [6, 10] },
   window: { id: 'window', x: 1.55, z: -2.45, yaw: Math.PI, wait: [5, 8] },
   tea: { id: 'tea', x: 3.4, z: 2.7, yaw: -Math.PI * 0.7, wait: [4, 7] },
+  // 사내 카페 — 가끔 내려와 카운터 앞에서 커피를 한 잔
+  cafe: { id: 'cafe', x: -2.0, z: 5.62, yaw: -Math.PI / 2, wait: [5, 8] },
 };
 
 /* 소장님이 의자에서 일어나 나설 때 거치는 통로 웨이포인트 (의자 바로 뒤) */
 const DIRECTOR_EXIT = { x: 6.18, z: -0.9 };
 
-const DIRECTOR_ROAM_SPOTS = [DIRECTOR_SPOTS.coffee, DIRECTOR_SPOTS.lounge, DIRECTOR_SPOTS.window, DIRECTOR_SPOTS.tea];
+const DIRECTOR_ROAM_SPOTS = [DIRECTOR_SPOTS.coffee, DIRECTOR_SPOTS.lounge, DIRECTOR_SPOTS.window, DIRECTOR_SPOTS.tea, DIRECTOR_SPOTS.cafe];
 
 /* 길찾기 격자에 늘 막힘으로 놓는 고정 가구 (x1, z1, x2, z2) */
 const FIXED_OBSTACLES = [
@@ -1056,6 +1197,13 @@ const FIXED_OBSTACLES = [
   [-1.95, -3.33, -0.36, -2.5],  // 휴게실 침대 (하나뿐)
   [0.2, -3.25, 0.6, -2.85],     // 휴게실 협탁
   [-1.97, -2.34, -1.71, -2.06], // 휴게실 플로어 스탠드
+  // ── 사내 카페 (앞쪽) ──
+  [CAFE.counterX1, CAFE.counterZ1 - 0.06, CAFE.counterX2, CAFE.counterZ2 + 0.06], // 카운터 바 + 백바
+  [-1.72, 4.98, -0.98, 5.72],   // 카페 티테이블 1
+  [1.18, 4.98, 1.92, 5.72],     // 카페 티테이블 2
+  [-3.14, 6.1, -2.66, 6.44],    // 카페 화분 (왼쪽 앞)
+  [2.42, 6.0, 2.93, 6.42],      // 카페 화분 (오른쪽 앞)
+  [-0.44, 4.36, -0.1, 4.62],    // 카페 스탠드 조명
 ];
 
 /* 벽·파티션·구조물 — 캐릭터 반경(0.35m)만큼 떨어져야 지나갈 수 있게 막습니다.
@@ -1074,8 +1222,14 @@ const WALL_OBSTACLES = [
   [-2.11, -1.73, -0.96, -1.63],  // 남쪽 파티션 (출입구 서쪽)
   [0.0, -1.73, 0.67, -1.63],     // 남쪽 파티션 (출입구 동쪽)
   // 탕비실 파티션 (남쪽 z > 2.62 로 나가는 입구만 비워 둠)
-  [-3.0, -0.52, -2.9, 2.62],
-  [-3.93, -0.55, -2.9, -0.49],  // 탕비실 남쪽 슬랫
+  [-3.0, -0.52, -2.9, 2.62, 0.26],   // 낮은 슬랫 파티션 — 통로 여유를 조금 더 (병목 완화)
+  [-3.93, -0.55, -2.9, -0.49, 0.26], // 탕비실 남쪽 슬랫
+  // ── 사내 카페 파티션·오픈 아치 (출입구 두 곳은 비워 둠) ──
+  [CAFE.minX, CAFE.partitionZ - 0.06, CAFE.archX1, CAFE.partitionZ + 0.06, 0.28],   // 파티션 (서쪽)
+  [CAFE.archX2, CAFE.partitionZ - 0.06, CAFE.openX1, CAFE.partitionZ + 0.06, 0.28], // 파티션 (가운데)
+  [CAFE.openX2, CAFE.partitionZ - 0.06, CAFE.maxX, CAFE.partitionZ + 0.06, 0.28],   // 파티션 (동쪽)
+  [CAFE.archX1 - 0.07, CAFE.partitionZ - 0.08, CAFE.archX1 + 0.05, CAFE.partitionZ + 0.08, 0.28], // 아치 기둥 서쪽
+  [CAFE.archX2 - 0.05, CAFE.partitionZ - 0.08, CAFE.archX2 + 0.07, CAFE.partitionZ + 0.08, 0.28], // 아치 기둥 동쪽
 ];
 
 /* 이동·충돌 기본값 */
@@ -1159,7 +1313,7 @@ export class OfficeScene {
   _initScene() {
     this.scene = new THREE.Scene();
     this.scene.background = new THREE.Color('#f6e9da');
-    this.scene.fog = new THREE.Fog('#f6e9da', 34, 60);
+    this.scene.fog = new THREE.Fog('#f6e9da', 42, 78);
 
     this.camera = new THREE.OrthographicCamera(-6, 6, 4, -4, 0.1, 100);
     this.scene.add(this.camera);
@@ -1171,10 +1325,10 @@ export class OfficeScene {
     sun.position.set(8, 13, 9);
     sun.castShadow = true;
     sun.shadow.mapSize.set(1024, 1024);
-    sun.shadow.camera.left = -8;
-    sun.shadow.camera.right = 8;
-    sun.shadow.camera.top = 8;
-    sun.shadow.camera.bottom = -8;
+    sun.shadow.camera.left = -11;
+    sun.shadow.camera.right = 11;
+    sun.shadow.camera.top = 11;
+    sun.shadow.camera.bottom = -11;
     sun.shadow.camera.near = 1;
     sun.shadow.camera.far = 48;
     sun.shadow.bias = -0.0015;
@@ -1505,6 +1659,7 @@ export class OfficeScene {
     this._buildSign(room);
     this._buildMealBoard(room);
     this._buildPantry(room);
+    this._buildCafe(room);
     this._buildReadingNook(room);
     this._buildDirectorOffice(room);
     this._buildRestArea(room);
@@ -1801,6 +1956,337 @@ export class OfficeScene {
       bulb.position.set(-3.7, 2.24, z);
       zone.add(bulb);
     });
+  }
+
+  /* ── 사내 카페 (앞쪽) — 체크 타일·아치·카운터·티테이블 ──── */
+
+  _buildCafe(room) {
+    const zone = new THREE.Group();
+    zone.name = 'cafeZone';
+    room.add(zone);
+
+    const wood = standard('#b9855a', { roughness: 0.78 });
+    const woodLight = standard('#d9b98f', { roughness: 0.82 });
+    const woodDark = standard(COLORS.woodDark, { roughness: 0.8 });
+    const metal = standard('#b9b2a8', { roughness: 0.3, metalness: 0.6 });
+    const brass = standard(COLORS.brass, { roughness: 0.35, metalness: 0.5 });
+    const cream = standard('#f6e8d4', { roughness: 0.7 });
+    const glassMat = new THREE.MeshStandardMaterial({ color: '#dcecf2', transparent: true, opacity: 0.32, roughness: 0.12 });
+
+    // 따뜻한 우드 체크 타일 바닥
+    const cafeFloor = new THREE.Mesh(
+      new THREE.BoxGeometry(CAFE.maxX - CAFE.minX, 0.02, CAFE.maxZ - CAFE.minZ),
+      standard('#ffffff', { map: cafeTileTexture(), roughness: 0.62 })
+    );
+    cafeFloor.name = 'cafeFloor';
+    cafeFloor.position.set((CAFE.minX + CAFE.maxX) / 2, 0.013, (CAFE.minZ + CAFE.maxZ) / 2);
+    cafeFloor.receiveShadow = true;
+    zone.add(cafeFloor);
+    // 바닥 테두리
+    zone.add(box(CAFE.maxX - CAFE.minX, 0.035, 0.07, woodDark, (CAFE.minX + CAFE.maxX) / 2, 0.018, CAFE.maxZ));
+    zone.add(box(0.07, 0.035, CAFE.maxZ - CAFE.minZ, woodDark, CAFE.minX, 0.018, (CAFE.minZ + CAFE.maxZ) / 2));
+    zone.add(box(0.07, 0.035, CAFE.maxZ - CAFE.minZ, woodDark, CAFE.maxX, 0.018, (CAFE.minZ + CAFE.maxZ) / 2));
+
+    // ── 낮은 우드 슬랫 파티션 (사무실과 카페 경계, 출입구 두 곳은 비움) ──
+    const partition = new THREE.Group();
+    partition.name = 'cafePartition';
+    zone.add(partition);
+    const zP = CAFE.partitionZ;
+    const segments = [
+      [CAFE.minX, CAFE.archX1],
+      [CAFE.archX2, CAFE.openX1],
+      [CAFE.openX2, CAFE.maxX],
+    ];
+    segments.forEach(([x1, x2]) => {
+      const w = x2 - x1;
+      if (w <= 0.05) return;
+      const cx = (x1 + x2) / 2;
+      partition.add(box(0.12, 1.16, 0.12, woodDark, x1 + 0.06, 0.58, zP));
+      partition.add(box(0.12, 1.16, 0.12, woodDark, x2 - 0.06, 0.58, zP));
+      partition.add(box(w, 0.1, 0.1, wood, cx, 1.12, zP));
+      partition.add(box(w, 0.07, 0.08, wood, cx, 0.2, zP));
+      const slats = Math.max(1, Math.round((w - 0.1) / 0.17));
+      for (let i = 0; i < slats; i += 1) {
+        const x = x1 + 0.12 + (w - 0.24) * (slats === 1 ? 0.5 : i / (slats - 1));
+        partition.add(box(0.06, 0.86, 0.06, woodLight, x, 0.66, zP));
+      }
+    });
+
+    // ── 오픈 아치 출입구 (넓은 1.5m) ──
+    const arch = new THREE.Group();
+    arch.name = 'cafeArch';
+    zone.add(arch);
+    const archCx = (CAFE.archX1 + CAFE.archX2) / 2;
+    const archR = (CAFE.archX2 - CAFE.archX1) / 2;
+    arch.add(box(0.12, 1.95, 0.14, woodDark, CAFE.archX1, 0.975, zP));
+    arch.add(box(0.12, 1.95, 0.14, woodDark, CAFE.archX2, 0.975, zP));
+    const arc = new THREE.Mesh(new THREE.TorusGeometry(archR, 0.06, 8, 30, Math.PI), wood);
+    arc.position.set(archCx, 1.95, zP);
+    arc.castShadow = true;
+    arch.add(arc);
+    [-1, 1].forEach((s) => {
+      arc.add(box(0.14, 0.1, 0.16, woodDark, s * archR, 0, 0));
+    });
+
+    // 카페 입구 사인 (아치 위)
+    const sign = new THREE.Group();
+    sign.name = 'cafeSign';
+    sign.position.set(archCx, 3.02, zP);
+    zone.add(sign);
+    sign.add(box(1.04, 0.42, 0.05, woodDark, 0, 0, 0));
+    const signFace = new THREE.Mesh(
+      new THREE.PlaneGeometry(0.98, 0.36),
+      new THREE.MeshStandardMaterial({ map: cafeSignTexture(), roughness: 0.85 })
+    );
+    signFace.name = 'cafeSignFace';
+    signFace.position.set(0, 0, 0.031);
+    sign.add(signFace);
+    [-0.42, 0.42].forEach((x) => {
+      sign.add(box(0.012, 0.3, 0.012, metal, x, 0.34, 0));
+    });
+
+    // ── 백바 + 카운터 바 + 에스프레소 머신 ──
+    const counter = new THREE.Group();
+    counter.name = 'cafeCounter';
+    zone.add(counter);
+    // 백바 패널 (왼쪽 벽 쪽)
+    const barZ = (CAFE.counterZ1 + CAFE.counterZ2) / 2;
+    const barLen = CAFE.counterZ2 - CAFE.counterZ1;
+    counter.add(box(0.1, 2.1, barLen + 0.06, wood, CAFE.counterX1 - 0.04, 1.05, barZ));
+    // 백바 선반 + 유리병
+    [1.46, 1.82].forEach((y, si) => {
+      counter.add(box(0.16, 0.04, barLen - 0.12, woodDark, CAFE.counterX1 + 0.06, y, barZ));
+      [-0.51, -0.17, 0.17, 0.51].forEach((dz, i) => {
+        const jarMat = si ? standard('#d7b48c', { roughness: 0.5 }) : standard('#a8c4bb', { roughness: 0.5 });
+        const jar = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.055, 0.16, 12), jarMat);
+        jar.position.set(CAFE.counterX1 + 0.07, y + 0.1, barZ + dz);
+        counter.add(jar);
+        const lid = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, 0.03, 12), brass);
+        lid.position.set(CAFE.counterX1 + 0.07, y + 0.19, barZ + dz + (i % 2 ? 0.01 : -0.01));
+        counter.add(lid);
+      });
+    });
+    // 카운터 본체
+    counter.add(box(0.6, 0.98, barLen - 0.06, wood, -2.86, 0.49, barZ));
+    counter.add(box(0.68, 0.06, barLen + 0.02, standard('#e8cfad', { roughness: 0.6 }), -2.86, 1.01, barZ));
+    counter.add(box(0.03, 0.42, barLen - 0.18, woodLight, -2.56, 0.6, barZ));
+    counter.add(box(0.02, 0.12, barLen - 0.12, woodDark, -2.55, 0.09, barZ));
+    // 발 받침대
+    counter.add(box(0.04, 0.04, barLen - 0.2, brass, -2.5, 0.16, barZ));
+
+    // 에스프레소 머신
+    const machine = new THREE.Group();
+    machine.name = 'cafeEspresso';
+    machine.position.set(-2.86, 1.04, 4.99);
+    counter.add(machine);
+    machine.add(box(0.36, 0.34, 0.32, standard('#6b625c', { roughness: 0.42, metalness: 0.4 }), 0, 0.17, 0));
+    machine.add(box(0.4, 0.05, 0.34, metal, 0, 0.36, 0));
+    machine.add(box(0.32, 0.05, 0.24, standard('#4c4642'), 0, 0.02, 0.05));
+    const groupHead = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, 0.08, 12), metal);
+    groupHead.position.set(0, 0.17, 0.18);
+    machine.add(groupHead);
+    machine.add(box(0.06, 0.03, 0.16, standard('#3b3430'), 0, 0.13, 0.27));
+    const wand = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.012, 0.2, 8), metal);
+    wand.position.set(0.16, 0.12, 0.14);
+    wand.rotation.z = 0.2;
+    machine.add(wand);
+    [-0.16, 0.16].forEach((x) => {
+      machine.add(box(0.02, 0.03, 0.02, brass, x, 0.36, 0.13));
+    });
+    const espressoCup = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.038, 0.06, 12), cream);
+    espressoCup.position.set(0, 0.05, 0.25);
+    machine.add(espressoCup);
+    // 원두 그라인더
+    const grinder = new THREE.Group();
+    grinder.position.set(-2.86, 1.04, 4.78);
+    counter.add(grinder);
+    grinder.add(box(0.16, 0.24, 0.16, standard('#5d544e', { roughness: 0.5 }), 0, 0.12, 0));
+    const hopper = new THREE.Mesh(new THREE.ConeGeometry(0.08, 0.14, 14, 1, true), glassMat);
+    hopper.position.y = 0.3;
+    grinder.add(hopper);
+    grinder.add(box(0.1, 0.02, 0.1, metal, 0, 0.02, 0.1));
+
+    // 디저트 쇼케이스 (유리 진열장)
+    const showcase = new THREE.Group();
+    showcase.name = 'cafeShowcase';
+    showcase.position.set(-2.86, 1.04, 5.8);
+    counter.add(showcase);
+    showcase.add(box(0.5, 0.06, 0.56, woodDark, 0, 0.03, 0));
+    showcase.add(box(0.46, 0.02, 0.5, cream, 0, 0.07, 0));
+    const caseGlass = new THREE.Mesh(new THREE.BoxGeometry(0.48, 0.36, 0.54), glassMat);
+    caseGlass.position.set(0, 0.26, 0);
+    showcase.add(caseGlass);
+    showcase.add(box(0.46, 0.02, 0.5, glassMat, 0, 0.26, 0));
+    showcase.add(box(0.48, 0.03, 0.54, woodDark, 0, 0.45, 0));
+    // 진열된 디저트
+    const desserts = ['#e9b981', '#f0c9d4', '#c98f6b', '#f4e2c2'];
+    desserts.forEach((color, i) => {
+      const cake = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.06, 0.08, 12), standard(color, { roughness: 0.7 }));
+      cake.position.set(-0.14 + (i % 2) * 0.26, i < 2 ? 0.13 : 0.32, -0.12 + (i < 2 ? 0 : 0.2));
+      showcase.add(cake);
+      showcase.add(box(0.13, 0.012, 0.13, cream, cake.position.x, cake.position.y - 0.045, cake.position.z));
+    });
+
+    // 카운터 위 머그·컵 정리대·작은 팻말
+    ['#fffaf2', '#e2a08a', '#a8c4bb'].forEach((color, i) => {
+      const mug = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.045, 0.09, 12), standard(color));
+      mug.position.set(-3.0, 1.05, 5.3 + i * 0.13);
+      counter.add(mug);
+    });
+    const cupStack = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.06, 0.12, 12), cream);
+    cupStack.position.set(-2.72, 1.1, 5.6);
+    counter.add(cupStack);
+    const tip = new THREE.Group();
+    tip.name = 'cafeTipJar';
+    tip.position.set(-2.7, 1.04, 5.16);
+    counter.add(tip);
+    const tipJar = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.06, 0.12, 12), glassMat);
+    tipJar.position.y = 0.06;
+    tip.add(tipJar);
+    tip.add(box(0.09, 0.01, 0.005, standard('#f0cf9e'), 0, 0.08, 0.055));
+
+    // 메뉴판 (백바에 걸린 캔버스)
+    const menuBoard = new THREE.Group();
+    menuBoard.name = 'cafeMenuBoard';
+    zone.add(menuBoard);
+    menuBoard.add(box(0.05, 0.9, 0.76, woodDark, CAFE.counterX1 - 0.02, 1.62, barZ));
+    const menuFace = new THREE.Mesh(
+      new THREE.PlaneGeometry(0.7, 0.82),
+      new THREE.MeshStandardMaterial({ map: cafeMenuTexture(), roughness: 0.85 })
+    );
+    menuFace.name = 'cafeMenuFace';
+    menuFace.position.set(CAFE.counterX1 + 0.015, 1.62, barZ);
+    menuFace.rotation.y = Math.PI / 2;
+    menuBoard.add(menuFace);
+
+    // ── 원형 티테이블 2개 + 카페 의자 4개 ──
+    CAFE_TABLES.forEach((table, ti) => {
+      const group = new THREE.Group();
+      group.name = table.id;
+      group.position.set(table.x, 0, table.z);
+      zone.add(group);
+      const top = new THREE.Mesh(new THREE.CylinderGeometry(0.34, 0.34, 0.05, 28), standard('#e8cfad', { roughness: 0.55 }));
+      top.position.y = table.top;
+      top.castShadow = true;
+      top.receiveShadow = true;
+      group.add(top);
+      const rim = new THREE.Mesh(new THREE.TorusGeometry(0.34, 0.018, 8, 28), woodDark);
+      rim.position.y = table.top;
+      rim.rotation.x = Math.PI / 2;
+      group.add(rim);
+      const column = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.05, table.top - 0.06, 14), metal);
+      column.position.y = (table.top - 0.06) / 2;
+      group.add(column);
+      const base = new THREE.Mesh(new THREE.CylinderGeometry(0.23, 0.25, 0.04, 20), woodDark);
+      base.position.y = 0.02;
+      group.add(base);
+      // 테이블 위 소품
+      if (ti === 0) {
+        ['#fffaf2', '#e2a08a'].forEach((color, i) => {
+          const mug = new THREE.Mesh(new THREE.CylinderGeometry(0.048, 0.043, 0.085, 12), standard(color));
+          mug.position.set(-0.12 + i * 0.24, table.top + 0.068, 0.06);
+          group.add(mug);
+        });
+        const plate = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.09, 0.012, 16), cream);
+        plate.position.set(0, table.top + 0.031, -0.14);
+        group.add(plate);
+        group.add(box(0.08, 0.03, 0.08, standard('#d9a86b', { roughness: 0.8 }), 0, table.top + 0.05, -0.14));
+      } else {
+        const pot = new THREE.Mesh(new THREE.CylinderGeometry(0.075, 0.065, 0.11, 14), standard('#a8c4bb'));
+        pot.position.set(0.02, table.top + 0.08, -0.02);
+        group.add(pot);
+        const spout = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.012, 0.1, 8), standard('#a8c4bb'));
+        spout.position.set(0.11, table.top + 0.09, -0.02);
+        spout.rotation.z = -0.7;
+        group.add(spout);
+        ['#fffaf2', '#fffaf2'].forEach((color, i) => {
+          const cup = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.035, 0.06, 12), standard(color));
+          cup.position.set(-0.16 + i * 0.3, table.top + 0.055, 0.16);
+          group.add(cup);
+        });
+      }
+    });
+    CAFE_CHAIRS.forEach((chair) => {
+      const group = new THREE.Group();
+      group.name = chair.id;
+      group.position.set(chair.x, 0, chair.z);
+      group.rotation.y = chair.yaw;
+      zone.add(group);
+      const seat = new THREE.Mesh(new THREE.CylinderGeometry(0.19, 0.185, 0.05, 20), standard('#d9b98f', { roughness: 0.7 }));
+      seat.position.y = 0.45;
+      seat.castShadow = true;
+      group.add(seat);
+      const cushion = new THREE.Mesh(new THREE.CylinderGeometry(0.175, 0.175, 0.035, 20), standard('#c98f6b', { roughness: 0.95 }));
+      cushion.position.y = 0.487;
+      group.add(cushion);
+      [[-0.13, -0.13], [0.13, -0.13], [-0.13, 0.13], [0.13, 0.13]].forEach(([x, z]) => {
+        const leg = box(0.035, 0.44, 0.035, woodDark, x, 0.22, z);
+        leg.rotation.x = z > 0 ? -0.05 : 0.05;
+        group.add(leg);
+      });
+      // 낮은 등받이 (테이블 반대쪽)
+      [-0.15, 0.15].forEach((x) => {
+        group.add(box(0.032, 0.24, 0.032, woodDark, x, 0.57, -0.15));
+      });
+      group.add(box(0.34, 0.11, 0.04, standard('#d9b98f', { roughness: 0.7 }), 0, 0.68, -0.15));
+      const rest = new THREE.Mesh(new THREE.TorusGeometry(0.15, 0.012, 6, 16), brass);
+      rest.position.y = 0.22;
+      rest.rotation.x = Math.PI / 2;
+      group.add(rest);
+    });
+
+    // ── 따뜻한 펜던트 조명 (테이블 위) ──
+    const pendants = new THREE.Group();
+    pendants.name = 'cafePendant';
+    zone.add(pendants);
+    CAFE_TABLES.forEach((table) => {
+      const cord = new THREE.Mesh(new THREE.CylinderGeometry(0.01, 0.01, 0.8, 6), standard('#7c6653'));
+      cord.position.set(table.x, 2.95, table.z);
+      pendants.add(cord);
+      const shade = new THREE.Mesh(new THREE.ConeGeometry(0.2, 0.17, 18, 1, true), standard('#e9c8a1', { side: THREE.DoubleSide, roughness: 0.9 }));
+      shade.position.set(table.x, 2.47, table.z);
+      pendants.add(shade);
+      const bulb = new THREE.Mesh(new THREE.SphereGeometry(0.055, 10, 10), new THREE.MeshBasicMaterial({ color: '#fff0cc' }));
+      bulb.position.set(table.x, 2.41, table.z);
+      pendants.add(bulb);
+    });
+    const cafeLight = new THREE.PointLight(0xffd6a4, 12, 8.5, 2);
+    cafeLight.position.set(-0.1, 2.5, 5.4);
+    zone.add(cafeLight);
+
+    // 스탠드 조명 (입구 옆)과 화분
+    const lamp = new THREE.Group();
+    lamp.name = 'cafeLamp';
+    lamp.position.set(-0.27, 0, 4.49);
+    zone.add(lamp);
+    lamp.add(box(0.24, 0.05, 0.24, metal, 0, 0.025, 0));
+    const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.02, 1.42, 8), metal);
+    pole.position.y = 0.73;
+    lamp.add(pole);
+    const lampShade = new THREE.Mesh(new THREE.ConeGeometry(0.22, 0.26, 16, 1, true), standard('#f3dfc7', { side: THREE.DoubleSide, roughness: 0.9 }));
+    lampShade.position.y = 1.5;
+    lamp.add(lampShade);
+    const lampBulb = new THREE.Mesh(new THREE.SphereGeometry(0.06, 10, 10), new THREE.MeshBasicMaterial({ color: '#fff2d2' }));
+    lampBulb.position.y = 1.43;
+    lamp.add(lampBulb);
+
+    const plantA = this._makePlant(0.2, 0.78, 0.3);
+    plantA.name = 'cafePlant1';
+    plantA.position.set(-2.9, 0, 6.32);
+    plantA.position.z = 6.32;
+    zone.add(plantA);
+    const plantB = this._makePlant(0.24, 0.74, 0.32);
+    plantB.name = 'cafePlant2';
+    plantB.position.set(2.68, 0, 6.2);
+    zone.add(plantB);
+
+    // 카운터 앞 작은 러그
+    const rug = new THREE.Mesh(new THREE.CircleGeometry(0.85, 32), standard('#ffffff', { map: rugTexture(), roughness: 1 }));
+    rug.name = 'cafeRug';
+    rug.rotation.x = -Math.PI / 2;
+    rug.position.set(-1.9, 0.024, 5.42);
+    rug.receiveShadow = true;
+    zone.add(rug);
   }
 
   /* ── 오른쪽 앞 창가 코너 (넓어진 평수의 햇빛 자리) ──────── */
@@ -2582,7 +3068,7 @@ export class OfficeScene {
   /* ── 남자 소장 캐릭터 (소장실 주인) ───────────────────────── */
 
   _buildDirector(room) {
-    const character = this._makeCharacter(DIRECTOR_LOOK, { focusTag: false });
+    const character = this._makeCharacter(DIRECTOR_LOOK, { focusTag: false, cafeTag: false });
     character.root.name = 'directorCharacter';
     character.root.userData.name = DIRECTOR_LOOK.name;
     character.root.userData.director = true;
@@ -2738,8 +3224,18 @@ export class OfficeScene {
       return;
     }
     const step = Math.min(dist, 1.15 * dt);
-    const nx = r.x + (dx / dist) * step;
-    const nz = r.z + (dz / dist) * step;
+    const dirX = dx / dist;
+    const dirZ = dz / dist;
+    // 앞에 사람이 있으면 잠깐 서서 비켜 주기를 기다림 (1초 넘으면 지나감)
+    const blocked = this._directorBlocked(r, dirX, dirZ);
+    if (blocked && (r.blockWait || 0) < 1.0) {
+      r.blockWait = (r.blockWait || 0) + dt;
+      r.targetYaw = Math.atan2(dirX, dirZ);
+      return;
+    }
+    if (!blocked) r.blockWait = 0;
+    const nx = r.x + dirX * step;
+    const nz = r.z + dirZ * step;
     // 벽·파티션은 소장도 절대 통과하지 않음
     if (this._hitsWall(nx, nz) && !this._hitsWall(r.x, r.z)) {
       r.targetYaw = Math.atan2(dx, dz);
@@ -2749,6 +3245,20 @@ export class OfficeScene {
     r.z = nz;
     r.walkPhase += step * 4.6;
     r.targetYaw = Math.atan2(dx, dz);
+  }
+
+  /* 소장님 앞을 막고 있는 비서가 있는지 (잠깐 기다렸다 지나감) */
+  _directorBlocked(r, dirX, dirZ) {
+    let blocked = false;
+    this.objects.forEach((obj) => {
+      if (blocked || !obj.routine) return;
+      const ox = obj.routine.x - r.x;
+      const oz = obj.routine.z - r.z;
+      const d = Math.hypot(ox, oz);
+      if (d > 0.62 || d < 1e-4) return;
+      if ((ox * dirX + oz * dirZ) / d > 0.35) blocked = true;
+    });
+    return blocked;
   }
 
   /* 의자에서 일어나 통로 웨이포인트에 도착하면 원래 가려던 자리로 A* 이동 */
@@ -2816,7 +3326,8 @@ export class OfficeScene {
       this._beginDirectorWalk(DIRECTOR_SPOTS.coffee, 'coffee');
       return;
     }
-    const pool = DIRECTOR_ROAM_SPOTS.filter((spot) => spot !== r.lastSpot);
+    // 가끔은 사내 카페에도 들름 (풀에 한 번 더 넣어 조금 더 자주)
+    const pool = DIRECTOR_ROAM_SPOTS.concat([DIRECTOR_SPOTS.cafe]).filter((spot) => spot !== r.lastSpot);
     const spot = pool[Math.floor(r.rng() * pool.length)] || DIRECTOR_ROAM_SPOTS[0];
     this._beginDirectorWalk(spot, spot.id);
   }
@@ -2900,7 +3411,8 @@ export class OfficeScene {
       c.head.rotation.x = nod * 0.1;
       c.head.rotation.y = Math.sin(t * 0.9) * 0.07;
       c.bodyGroup.rotation.z = Math.sin(t * 1.5) * 0.02;
-    } else if (r.mode === 'coffee') {
+    } else if (r.mode === 'coffee' || r.mode === 'cafe') {
+      // 탕비실·사내 카페에서 커피 한 잔
       c.mug.visible = true;
       const sip = Math.max(0, Math.sin(t * 0.8 + 0.9));
       const drinking = sip > 0.6;
@@ -3324,6 +3836,17 @@ export class OfficeScene {
       root.add(focusTag);
     }
 
+    // 사내 카페 티타임 말풍선 (☕ 티타임) — 카페 의자에 앉았을 때만
+    let cafeTag = null;
+    if (options.cafeTag !== false) {
+      cafeTag = new THREE.Sprite(textTagMaterial('☕ 티타임'));
+      cafeTag.name = 'cafeTag';
+      cafeTag.scale.set(0.66, 0.25, 1);
+      cafeTag.position.set(0, 1.36, 0.03);
+      cafeTag.visible = false;
+      root.add(cafeTag);
+    }
+
     return {
       root,
       bodyGroup,
@@ -3339,6 +3862,7 @@ export class OfficeScene {
       reportTag,
       zBubble,
       focusTag,
+      cafeTag,
       hit,
       sparkles,
       hairTail: hairParts.tail,
@@ -3739,6 +4263,8 @@ export class OfficeScene {
     const bias = {};
     ids.forEach((id) => { bias[id] = 0.7 + rng() * 0.6; });
     bias[favorite] = 1.75 + rng() * 0.35;
+    // 사내 카페는 '티타임'용 — 짝자리에 동료가 있을 때 더 끌림 (혼자면 드물게)
+    bias.cafe = 0.7;
     obj.routine = {
       mode: 'desk',
       x: seat.x,
@@ -3803,10 +4329,19 @@ export class OfficeScene {
     if (this._solids) return this._solids;
     const rects = [];
     WALL_OBSTACLES.forEach((r) => {
-      rects.push({ x1: r[0], z1: r[1], x2: r[2], z2: r[3], pad: WALL_CLEARANCE, kind: 'wall' });
+      // 다섯 번째 값이 있으면 그 벽만 다른 여유폭 (낮은 슬랫 파티션 등)
+      const pad = Number.isFinite(r[4]) ? r[4] : WALL_CLEARANCE;
+      rects.push({ x1: r[0], z1: r[1], x2: r[2], z2: r[3], pad, kind: 'wall' });
     });
     FIXED_OBSTACLES.forEach((r) => {
       rects.push({ x1: r[0], z1: r[1], x2: r[2], z2: r[3], pad: FURNITURE_CLEARANCE, kind: 'furniture' });
+    });
+    // 카페 의자는 '그 의자에 앉는 비서'만 들어갈 수 있는 좌석 (책상 의자와 같은 방식)
+    CAFE_CHAIRS.forEach((chair) => {
+      rects.push({
+        x1: chair.x - 0.19, z1: chair.z - 0.19, x2: chair.x + 0.19, z2: chair.z + 0.19,
+        pad: FURNITURE_CLEARANCE, kind: 'cafeChair', seatKey: chair.key,
+      });
     });
     this.objects.forEach((obj) => {
       const x = obj.group.position.x;
@@ -3824,12 +4359,22 @@ export class OfficeScene {
   _isFreeFor(obj, x, z, radius) {
     const rad = radius || BODY_RADIUS;
     const r2 = rad * rad;
+    // 사무실 바닥을 벗어나지 않음 (앞쪽은 벽이 없어 특히 — 바닥 끝에서 0.12m까지)
+    if (x < ROOM_BOUNDS.minX + rad || x > ROOM_BOUNDS.maxX - rad
+      || z < ROOM_BOUNDS.minZ + rad || z > ROOM_BOUNDS.maxZ - 0.02) return false;
     // 자기 의자(앉는 자리)는 몸이 들어가도 됨 — 무릎이 책상 밑으로 들어가는 자리
     if (obj && obj.routine) {
       const seat = this._seatWorld(obj);
       const sx = x - seat.x;
       const sz = z - seat.z;
       if (sx * sx + sz * sz < 0.3025) return true;
+      // 자기가 앉을 카페 의자도 몸이 들어가도 됨 (책상 의자와 같은 방식)
+      const cafeSeat = obj.routine.cafeSeat;
+      if (cafeSeat) {
+        const cx = x - cafeSeat.x;
+        const cz = z - cafeSeat.z;
+        if (cx * cx + cz * cz < 0.1764) return true;
+      }
     }
     const rects = this._solidRects();
     for (let i = 0; i < rects.length; i += 1) {
@@ -3942,7 +4487,9 @@ export class OfficeScene {
     const nav = this._navGrid();
     if (!obj || !obj.routine) return nav.blocked;
     const seat = this._seatWorld(obj);
-    const key = seat.x.toFixed(2) + ',' + seat.z.toFixed(2) + ',' + nav.cols;
+    const cafeSeat = obj.routine.cafeSeat;
+    const key = seat.x.toFixed(2) + ',' + seat.z.toFixed(2) + ',' + nav.cols
+      + (cafeSeat ? '|' + cafeSeat.key : '');
     this._ownBlocks = this._ownBlocks || new Map();
     const cached = this._ownBlocks.get(key);
     if (cached) return cached;
@@ -3957,6 +4504,34 @@ export class OfficeScene {
       for (let cc = c0; cc <= c1; cc += 1) {
         const x = nav.minX + cc * nav.cell;
         if ((x - seat.x) * (x - seat.x) + (z - seat.z) * (z - seat.z) <= rad * rad) block[rr * nav.cols + cc] = 0;
+      }
+    }
+    // 카페 의자 주머니 — 의자(내 좌석)와 그 주변만 열고, 테이블·파티션 같은
+    // 다른 가구의 막힌 칸은 그대로 둡니다 (테이블을 뚫고 지나가지 않도록)
+    if (cafeSeat) {
+      const cr = 0.6;
+      const cc0 = Math.max(0, Math.floor((cafeSeat.x - cr - nav.minX) / nav.cell));
+      const cc1 = Math.min(nav.cols - 1, Math.ceil((cafeSeat.x + cr - nav.minX) / nav.cell));
+      const cr0 = Math.max(0, Math.floor((cafeSeat.z - cr - nav.minZ) / nav.cell));
+      const cr1 = Math.min(nav.rows - 1, Math.ceil((cafeSeat.z + cr - nav.minZ) / nav.cell));
+      const solids = this._solidRects();
+      for (let rr = cr0; rr <= cr1; rr += 1) {
+        const z = nav.minZ + rr * nav.cell;
+        for (let cc = cc0; cc <= cc1; cc += 1) {
+          const x = nav.minX + cc * nav.cell;
+          const d2 = (x - cafeSeat.x) * (x - cafeSeat.x) + (z - cafeSeat.z) * (z - cafeSeat.z);
+          if (d2 > cr * cr) continue;
+          let blockedByOther = false;
+          for (let s = 0; s < solids.length; s += 1) {
+            const rect = solids[s];
+            if (rect.kind === 'cafeChair' && rect.seatKey === cafeSeat.key) continue;
+            const dx = x < rect.x1 ? rect.x1 - x : (x > rect.x2 ? x - rect.x2 : 0);
+            if (dx * dx > rect.pad * rect.pad) continue;
+            const dz = z < rect.z1 ? rect.z1 - z : (z > rect.z2 ? z - rect.z2 : 0);
+            if (dx * dx + dz * dz <= rect.pad * rect.pad) { blockedByOther = true; break; }
+          }
+          if (!blockedByOther) block[rr * nav.cols + cc] = 0;
+        }
       }
     }
     this._ownBlocks.set(key, block);
@@ -4002,12 +4577,34 @@ export class OfficeScene {
     return best;
   }
 
+  /* 걷는 길을 찾을 때 다른 사람이 서 있는 자리는 잠시 비켜 감 (몸 겹침 방지) */
+  _blocksWithPeople(nav, block, obj) {
+    if (!obj) return block;
+    const out = Uint8Array.from(block);
+    const rad = 0.34;
+    this._otherPeople(obj).forEach((p) => {
+      const c0 = Math.max(0, Math.floor((p.x - rad - nav.minX) / nav.cell));
+      const c1 = Math.min(nav.cols - 1, Math.ceil((p.x + rad - nav.minX) / nav.cell));
+      const r0 = Math.max(0, Math.floor((p.z - rad - nav.minZ) / nav.cell));
+      const r1 = Math.min(nav.rows - 1, Math.ceil((p.z + rad - nav.minZ) / nav.cell));
+      for (let rr = r0; rr <= r1; rr += 1) {
+        const z = nav.minZ + rr * nav.cell;
+        for (let cc = c0; cc <= c1; cc += 1) {
+          const x = nav.minX + cc * nav.cell;
+          if ((x - p.x) * (x - p.x) + (z - p.z) * (z - p.z) <= rad * rad) out[rr * nav.cols + cc] = 1;
+        }
+      }
+    });
+    return out;
+  }
+
   /* 시작·끝을 잊는 A* (걷기 시작할 때 한 번만 계산)
    * - 대각선은 양옆 두 칸이 모두 트여 있을 때만 허용 (코너 컷 금지)
    * - 경로가 없으면 null — 직선 fallback 없음 */
   _findPath(from, to, obj) {
     const nav = this._navGrid();
-    const block = this._blocksFor(obj);
+    const baseBlock = this._blocksFor(obj);
+    const block = this._blocksWithPeople(nav, baseBlock, obj);
     const { cols, cell, minX, minZ } = nav;
     const startCell = this._navCell(nav, from.x, from.z);
     const goalCell = this._navCell(nav, to.x, to.z);
@@ -4194,6 +4791,16 @@ export class OfficeScene {
     r.claim = null;
   }
 
+  /* 이 자리가 한 명씩만 지나가는 좁은 통로 안인지 */
+  _inNarrowZone(x, z) {
+    const list = this._narrowZones();
+    for (let i = 0; i < list.length; i += 1) {
+      const zone = list[i];
+      if (x > zone[0] && x < zone[2] && z > zone[1] && z < zone[3]) return true;
+    }
+    return false;
+  }
+
   /* 좁은 통로 목록 — 고정 통로 + 책상 사이 틈(두 명이 끼지 않도록) */
   _narrowZones() {
     if (this._zones && this._zones.nav === this._nav) return this._zones.list;
@@ -4261,10 +4868,23 @@ export class OfficeScene {
   _beginWalk(obj, spot, next) {
     const r = obj.routine;
     if (!spot) return false;
+    // 카페 의자 자리로 가면 그 의자만 내 좌석으로 열어 둠 (도착 전부터)
+    const prevSeat = r.cafeSeat || null;
+    const nextSeat = spot.seatKey
+      ? { key: spot.seatKey, x: spot.seedX !== undefined ? spot.seedX : spot.x, z: spot.seedZ !== undefined ? spot.seedZ : spot.z }
+      : null;
+    if (nextSeat) r.cafeSeat = nextSeat;
     const path = this._findPath({ x: r.x, z: r.z }, spot, obj);
-    if (!path || !path.length) return false;   // 길이 없으면 가지 않음 (벽을 뚫지 않음)
-    if (this._passageBusy(obj, path)) return false;   // 좁은 통로엔 한 명씩
+    if (!path || !path.length) {            // 길이 없으면 가지 않음 (벽을 뚫지 않음)
+      r.cafeSeat = prevSeat;
+      return false;
+    }
+    if (this._passageBusy(obj, path)) {     // 좁은 통로엔 한 명씩
+      r.cafeSeat = prevSeat;
+      return false;
+    }
     this._releaseSpot(obj);
+    r.cafeSeat = nextSeat;                  // 다른 자리로 가면 카페 좌석은 놓아 줌
     r.path = path;
     r.pathIndex = 0;
     r.mode = 'walk';
@@ -4296,6 +4916,7 @@ export class OfficeScene {
   _waitInPlace(obj) {
     const r = obj.routine;
     this._releaseSpot(obj);
+    r.cafeSeat = null;
     r.mode = 'idle';
     r.next = 'idle';
     r.spot = null;
@@ -4304,6 +4925,7 @@ export class OfficeScene {
     r.pathIndex = 0;
     r.target = r.path[0];
     r.timer = 1.6 + r.rng() * 2.4;
+    this._stepAway(obj);
   }
 
   _beginReturn(obj) {
@@ -4315,6 +4937,7 @@ export class OfficeScene {
     r.next = 'desk';
     r.spot = null;
     r.partner = null;
+    r.cafeSeat = null;
     r.returnTime = 0;
     if (path && path.length) {
       r.path = path;
@@ -4352,6 +4975,7 @@ export class OfficeScene {
     r.target = { x: seat.x, z: seat.z };
     r.yaw = 0;
     r.targetYaw = 0;
+    r.cafeSeat = null;
     r.stuck = 0;
     r.timer = 6 + r.rng() * 8;
     this._applyCharacterTransform(obj);
@@ -4377,6 +5001,7 @@ export class OfficeScene {
       if (om !== 'coffee' && om !== 'lounge' && om !== 'tea' && om !== 'window' && om !== 'aisle' && om !== 'quiet') return;
       ROAM_SPOTS.forEach((spot) => {
         if (blocked.indexOf(spot) >= 0) return;
+        if (spot.seatKey) return;                 // 카페 의자는 티타임 자리 (대화 자리로는 안 씀)
         if (this._isClaimedByOther(spot, myId)) return;
         const d = Math.hypot(spot.x - other.routine.x, spot.z - other.routine.z);
         if (d < 0.7 || d > 1.5) return;
@@ -4420,17 +5045,26 @@ export class OfficeScene {
       const chatSpot = this._chatSpot(obj);
       if (chatSpot) return chatSpot;
     }
+    // 마주 보는 카페 짝자리에 동료가 앉아 있으면 같이 티타임하러 감
+    const teaSpots = ROAM_SPOTS.filter((s) => s.id === 'cafe' && s.pair
+      && this._cafePartnerWaiting(s.pair, obj)
+      && !this._isClaimedByOther(s, myId)
+      && clearance(s) >= 0);
+    if (teaSpots.length && (r.idCounts.cafe || 0) < 10 && r.rng() < 0.85) return teaSpots[0];
     const scored = [];
     ROAM_SPOTS.forEach((spot) => {
       if (spot.key === lastKey) return;
       const near = clearance(spot);
       if (near < 0) return;
       const bias = (r.bias && r.bias[spot.id]) || 1;
-      const spread = 0.8 + Math.min(1.1, near / 2.8);
+      const spread = 0.55 + Math.min(1.45, near / 2.0);
       // 아직 가 보지 않은 종류의 자리·오래 못 간 자리를 조금 더 선호 (한 곳만 계속 가지 않게)
       const seen = r.idCounts ? (r.idCounts[spot.id] || 0) : 0;
       const fresh = 1 / (1 + seen * 0.7);
-      scored.push({ spot, score: bias * spread * fresh * (0.7 + r.rng() * 0.6) });
+      // 카페는 마주 보는 짝자리에 동료가 앉아 있으면 같이 티타임하러 감
+      let cafeBonus = 1;
+      if (spot.id === 'cafe' && spot.pair && this._cafePartnerWaiting(spot.pair, obj)) cafeBonus = 5.0;
+      scored.push({ spot, score: bias * spread * fresh * cafeBonus * (0.7 + r.rng() * 0.6) });
     });
     if (!scored.length) return null;
     scored.sort((a, b) => b.score - a.score);
@@ -4439,9 +5073,19 @@ export class OfficeScene {
     return top[Math.min(top.length - 1, Math.floor(r.rng() * top.length))].spot;
   }
 
+  /* 마주 보는 카페 짝자리에 이미 동료가 앉아 있는지 */
+  _cafePartnerWaiting(key, obj) {
+    let found = false;
+    this.objects.forEach((other) => {
+      if (found || other === obj || !other.routine) return;
+      const o = other.routine;
+      if (o.mode === 'cafe' && o.spot && o.spot.key === key) found = true;
+    });
+    return found;
+  }
+
   /* 일이 있는 비서 (진행 중·검토 대기 / working·review)인지 */
-  _isBusy(obj) {
-    const status = obj && obj.status;
+  _isBusy(obj) {    const status = obj && obj.status;
     return status === '진행 중' || status === '검토 대기' || status === 'working' || status === 'review';
   }
 
@@ -4477,7 +5121,7 @@ export class OfficeScene {
     if (r.reportCooldown > 0) return false;
     // 소장님이 밖에 나가 있거나 걸어가는 중이면 보고 출발 금지 (빈 의자에 보고하지 않도록)
     if (!this._directorSeated()) return false;
-    return r.mode === 'desk' || r.mode === 'idle' || r.mode === 'coffee' || r.mode === 'lounge' || r.mode === 'tea' || r.mode === 'window';
+    return r.mode === 'desk' || r.mode === 'idle' || r.mode === 'coffee' || r.mode === 'lounge' || r.mode === 'tea' || r.mode === 'window' || r.mode === 'cafe';
   }
 
   _goReport(obj) {
@@ -4507,7 +5151,7 @@ export class OfficeScene {
     if (this.focus && this.focus.active) return false;
     if (r.sleepCooldown > 0) return false;
     return r.mode === 'desk' || r.mode === 'idle' || r.mode === 'coffee' || r.mode === 'lounge'
-      || r.mode === 'tea' || r.mode === 'window' || r.mode === 'aisle' || r.mode === 'quiet';
+      || r.mode === 'tea' || r.mode === 'window' || r.mode === 'aisle' || r.mode === 'quiet' || r.mode === 'cafe';
   }
 
   _goSleep(obj, bed) {
@@ -4541,6 +5185,7 @@ export class OfficeScene {
     r.next = 'sleep';
     r.spot = null;
     r.partner = null;
+    r.cafeSeat = null;
     r.x = bed.sleepX;
     r.z = bed.sleepZ;
     r.yaw = bed.yaw;
@@ -4618,7 +5263,7 @@ export class OfficeScene {
       r.next = 'desk';
       r.spot = null;
       r.targetYaw = 0;
-      r.timer = 7 + r.rng() * 8;
+      r.timer = 9 + r.rng() * 9;
     } else {
       r.mode = r.spot.id;
       r.targetYaw = r.spot.yaw;
@@ -4633,8 +5278,266 @@ export class OfficeScene {
     this._applyCharacterTransform(obj);
   }
 
+  /* ── 사람끼리 겹치지 않게: 공용 도우미 ─────────────────────
+   * 캐릭터(비서 전원 + 소장)를 한 목록으로 다룹니다. */
+
+  _otherPeople(obj) {
+    const list = [];
+    this.objects.forEach((other) => {
+      if (other === obj || !other.routine) return;
+      const o = other.routine;
+      list.push({ x: o.x, z: o.z, id: String(other.assistant.id), moving: o.mode === 'walk' || o.mode === 'return' });
+    });
+    const d = this.director && this.director.routine;
+    if (d) list.push({ x: d.x, z: d.z, id: '000', moving: d.mode === 'walk' || d.mode === 'exit' });
+    return list;
+  }
+
+  /* 앞쪽 0.85m 안에 있는 사람 — 우선순위(소장 > id 순)가 낮은 쪽이 완전히 멈춰 섬 */
+  _yieldInfo(obj, x, z, dirX, dirZ) {
+    const myId = String(obj.assistant.id);
+    let best = null;
+    this._otherPeople(obj).forEach((other) => {
+      const ox = other.x - x;
+      const oz = other.z - z;
+      const d = Math.hypot(ox, oz);
+      if (d > 0.85 || d < 1e-4) return;
+      const ahead = (ox * dirX + oz * dirZ) / d;
+      if (ahead < 0.4) return;
+      if (best && d >= best.d) return;
+      best = { d, ox, oz, id: other.id, moving: other.moving };
+    });
+    if (!best) return { stop: false, side: 0, ox: 0, oz: 0, d: 99 };
+    const loser = myId > best.id || (!best.moving && best.d < 0.72);
+    if (!loser) return { stop: false, side: 0, ox: 0, oz: 0, d: best.d };
+    const cross = dirX * best.oz - dirZ * best.ox;   // >0 이면 상대가 내 오른쪽
+    let side = Math.abs(cross) > 0.05 ? (cross > 0 ? 1 : -1) : (myId.length % 2 ? 1 : -1);
+    return { stop: true, side, ox: best.ox, oz: best.oz, d: best.d };
+  }
+
+  /* 이 자리로 한 걸음 옮겨도 다른 사람 몸과 부딪지 않는지 */
+  _gapOk(obj, x, z, min) {
+    const limit = min || 0.44;
+    let ok = true;
+    this._otherPeople(obj).forEach((other) => {
+      if (!ok) return;
+      if (Math.hypot(other.x - x, other.z - z) < limit) ok = false;
+    });
+    return ok;
+  }
+
+  /* 다른 사람 바로 옆에 서 있으면 조금 떨어진 빈 자리로 물러섬 (제자리 대기용) */
+  _stepAway(obj) {
+    const r = obj.routine;
+    let nxPerson = null;
+    let nd = Infinity;
+    this._otherPeople(obj).forEach((o) => {
+      const d = Math.hypot(o.x - r.x, o.z - r.z);
+      if (d < nd) { nd = d; nxPerson = o; }
+    });
+    if (!nxPerson || nd >= 0.72) return;
+    const ux = (r.x - nxPerson.x) / (nd || 1);
+    const uz = (r.z - nxPerson.z) / (nd || 1);
+    const need = 0.72 - nd;
+    const amounts = [need, need * 1.6, 0.35];
+    const angles = [0, 0.5, -0.5, 1.0, -1.0, 1.5, -1.5];
+    for (let a = 0; a < amounts.length; a += 1) {
+      for (let i = 0; i < angles.length; i += 1) {
+        const c = Math.cos(angles[i]);
+        const s = Math.sin(angles[i]);
+        const dx = ux * c - uz * s;
+        const dz = ux * s + uz * c;
+        const tx = r.x + dx * amounts[a];
+        const tz = r.z + dz * amounts[a];
+        if (!this._standOk(obj, tx, tz)) continue;
+        if (!this._gapOk(obj, tx, tz, 0.68)) continue;
+        r.x = tx;
+        r.z = tz;
+        this._applyCharacterTransform(obj);
+        return;
+      }
+    }
+  }
+
+  /* 캐릭터가 그 자리에 설 수 있는지 (비서: 벽·가구, 소장: 벽·가구 + 자기 의자) */
+  _agentCanStand(agent, x, z) {
+    if (agent.director) return this._directorCanStand(x, z);
+    return this._standOk(agent.obj, x, z);
+  }
+
+  /* 밀어내기·비켜서기에 쓰는 엄격한 자리 검사 — 벽·파티션은 절대 침범 금지.
+   * (자기 책상·카페 의자 같은 '앉는 자리'만 가구 예외 */
+  _standOk(obj, x, z) {
+    const rad = BODY_RADIUS;
+    const r2 = rad * rad;
+    if (x < ROOM_BOUNDS.minX + rad || x > ROOM_BOUNDS.maxX - rad
+      || z < ROOM_BOUNDS.minZ + rad || z > ROOM_BOUNDS.maxZ - 0.02) return false;
+    const seat = obj && obj.routine ? this._seatWorld(obj) : null;
+    const cs = obj && obj.routine ? obj.routine.cafeSeat : null;
+    const rects = this._solidRects();
+    for (let i = 0; i < rects.length; i += 1) {
+      const rect = rects[i];
+      if (rect.kind !== 'wall') {
+        if (rect.owner && rect.owner === obj) continue;
+        if (rect.kind === 'cafeChair' && cs && rect.seatKey === cs.key) continue;
+        if (seat) {
+          const sx = x - seat.x;
+          const sz = z - seat.z;
+          if (sx * sx + sz * sz < 0.3025) continue;
+        }
+      } else if (seat) {
+        // 벽은 항상 검사 (좌석 주머니로도 벽을 넘지 못함)
+      }
+      const dx = x < rect.x1 ? rect.x1 - x : (x > rect.x2 ? x - rect.x2 : 0);
+      if (dx * dx >= r2) continue;
+      const dz = z < rect.z1 ? rect.z1 - z : (z > rect.z2 ? z - rect.z2 : 0);
+      if (dx * dx + dz * dz < r2) return false;
+    }
+    return true;
+  }
+
+  _directorCanStand(x, z) {
+    if (this._hitsWall(x, z)) return false;
+    if (x < ROOM_BOUNDS.minX + BODY_RADIUS || x > ROOM_BOUNDS.maxX - BODY_RADIUS
+      || z < ROOM_BOUNDS.minZ + BODY_RADIUS || z > ROOM_BOUNDS.maxZ - BODY_RADIUS) return false;
+    const ds = DIRECTOR_SPOTS.desk;
+    if (Math.hypot(x - ds.x, z - ds.z) < 0.55) return true;   // 자기 의자 자리
+    const rects = this._solidRects();
+    for (let i = 0; i < rects.length; i += 1) {
+      const rect = rects[i];
+      if (rect.kind === 'wall') continue;
+      const dx = x < rect.x1 ? rect.x1 - x : (x > rect.x2 ? x - rect.x2 : 0);
+      const dz = z < rect.z1 ? rect.z1 - z : (z > rect.z2 ? z - rect.z2 : 0);
+      if (dx * dx + dz * dz < BODY_RADIUS * BODY_RADIUS) return false;
+    }
+    return true;
+  }
+
+  /* 매 프레임 위치 적용 뒤 — 0.52m 안으로 가까워진 사람을 벽·가구를 침범하지 않는
+   * 방향으로 부드럽지만 확실하게 밀어냅니다 (몸 겹침 절대 금지). */
+  _separatePeople() {
+    const agents = [];
+    this.objects.forEach((obj) => {
+      if (!obj.routine) return;
+      agents.push({ obj, r: obj.routine, id: String(obj.assistant.id), director: false });
+    });
+    const director = this.director && this.director.routine ? this.director : null;
+    if (director) agents.push({ obj: director, r: director.routine, id: '000', director: true });
+
+    const MIN_GAP = 0.52;
+    const TARGET_GAP = 0.64;
+    const CAP = 0.16;
+
+    const nearest = (agent, x, z) => {
+      let m = Infinity;
+      for (let k = 0; k < agents.length; k += 1) {
+        const o = agents[k];
+        if (o === agent) continue;
+        const d = Math.hypot(o.r.x - x, o.r.z - z);
+        if (d < m) m = d;
+      }
+      return m;
+    };
+    const moveTo = (agent, x, z) => {
+      agent.r.x = x;
+      agent.r.z = z;
+      agent.moved = true;
+    };
+
+    for (let iter = 0; iter < 6; iter += 1) {
+      let acted = false;
+      for (let i = 0; i < agents.length; i += 1) {
+        for (let j = i + 1; j < agents.length; j += 1) {
+          const a = agents[i];
+          const b = agents[j];
+          let dx = b.r.x - a.r.x;
+          let dz = b.r.z - a.r.z;
+          const dist = Math.hypot(dx, dz);
+          if (dist >= MIN_GAP) continue;
+          if (dist < 1e-4) {                       // 완전히 같은 자리 — 결정적으로 갈라놓음
+            const ang = ((i * 5 + j * 11) % 8) * (Math.PI / 4) + 0.6;
+            dx = Math.cos(ang);
+            dz = Math.sin(ang);
+          } else {
+            dx /= dist;
+            dz /= dist;
+          }
+          const need = Math.min(CAP, TARGET_GAP - dist + 0.005);
+          // 밀리는 쪽: 소장님은 안 밀림. 서 있는 사람보다 걷는 사람의 길을 먼저 비켜 줌
+          const aWalking = a.r.mode === 'walk' || a.r.mode === 'return';
+          const bWalking = b.r.mode === 'walk' || b.r.mode === 'return';
+          let first;
+          let second;
+          if (a.director) { first = b; second = a; }
+          else if (b.director) { first = a; second = b; }
+          else if (aWalking !== bWalking) { first = aWalking ? b : a; second = aWalking ? a : b; }
+          else if (a.id > b.id) { first = a; second = b; }
+          else { first = b; second = a; }
+          const awayA = { x: -dx, z: -dz };
+          const awayB = { x: dx, z: dz };
+          // 1) 한 사람을 통째로 밀어냄 → 2) 반대쪽 → 3) 둘 다 절반
+          let res = this._pushCandidate(agents, first, first === a ? awayA.x : awayB.x, first === a ? awayA.z : awayB.z, need, nearest);
+          if (res) {
+            moveTo(first, res.x, res.z);
+            acted = true;
+            continue;
+          }
+          res = this._pushCandidate(agents, second, second === a ? awayA.x : awayB.x, second === a ? awayA.z : awayB.z, need, nearest);
+          if (res) {
+            moveTo(second, res.x, res.z);
+            acted = true;
+            continue;
+          }
+          const ca = this._pushCandidate(agents, a, awayA.x, awayA.z, need * 0.5, nearest);
+          const cb = this._pushCandidate(agents, b, awayB.x, awayB.z, need * 0.5, nearest);
+          if (ca && cb) {
+            moveTo(a, ca.x, ca.z);
+            moveTo(b, cb.x, cb.z);
+            acted = true;
+          }
+        }
+      }
+      if (!acted) break;
+    }
+    agents.forEach((agent) => {
+      if (!agent.moved) return;
+      agent.moved = false;
+      if (agent.director) {
+        const ch = agent.obj.character;
+        if (ch) {
+          ch.root.position.x = agent.r.x;
+          ch.root.position.z = agent.r.z;
+        }
+      } else {
+        this._applyCharacterTransform(agent.obj);
+      }
+    });
+  }
+
+  /* 한 사람을 상대 반대 방향으로 밀되, 벽·가구에 막히면 각도를 비틀어
+   * 옆으로 빠져나갈 자리를 찾습니다. 다른 사람과 더 가까워지는 자리는 피함. */
+  _pushCandidate(agents, agent, awayX, awayZ, amount, nearest) {
+    const before = nearest(agent, agent.r.x, agent.r.z);
+    const angles = [0, 0.55, -0.55, 1.1, -1.1, 1.65, -1.65, 2.2, -2.2];
+    for (let i = 0; i < angles.length; i += 1) {
+      const c = Math.cos(angles[i]);
+      const s = Math.sin(angles[i]);
+      const dx = awayX * c - awayZ * s;
+      const dz = awayX * s + awayZ * c;
+      const nx = agent.r.x + dx * amount;
+      const nz = agent.r.z + dz * amount;
+      if (!this._agentCanStand(agent, nx, nz)) continue;
+      // 벽을 가로질러 건너뛰지 않도록 중간 지점도 확인
+      if (!this._agentCanStand(agent, (agent.r.x + nx) / 2, (agent.r.z + nz) / 2)) continue;
+      if (nearest(agent, nx, nz) < Math.min(before, 1.0) - 0.16) continue;
+      return { x: nx, z: nz };
+    }
+    return null;
+  }
+
   /* 걷기 — 경로 점을 따라가되 매 프레임 벽·가구를 침범하지 않는지 검사.
-   * 가까운 동료(0.65m 이내)에게는 한쪽이 살짝 비켜서고 속도를 늦춥니다. */
+   * 앞쪽 0.85m 안에 사람이 있으면 한쪽이 완전히 멈춰 서서 비켜 주고,
+   * 가까운 사람에게는 살짝 옆으로 비켜서며 속도를 늦춥니다. */
   _moveToward(obj, dt) {
     const r = obj.routine;
     const target = r.path[r.pathIndex] || r.target;
@@ -4655,36 +5558,71 @@ export class OfficeScene {
     const speed = r.mode === 'return' ? RETURN_SPEED : WALK_SPEED;
     let step = Math.min(dist, speed * dt);
 
-    // 서로 겹쳐 걷지 않도록: 가까우면 비켜서고, 한쪽은 미세하게 늦춤
+    // ── 앞쪽 0.85m 안에 다른 사람(비서·소장)이 있으면
+    //    우선순위가 낮은 쪽이 완전히 멈춰 서서 비켜 줍니다 (몸이 겹치지 않도록)
+    const yieldInfo = this._yieldInfo(obj, r.x, r.z, dirX, dirZ);
+    if (yieldInfo.stop && r.mode === 'walk') {
+      r.targetYaw = Math.atan2(yieldInfo.ox, yieldInfo.oz);   // 비켜 주며 상대를 바라봄
+      if ((r.yieldTime || 0) < 0.6) {
+        r.yieldTime = (r.yieldTime || 0) + dt;
+        if (yieldInfo.side) {
+          const sx = -dirZ * yieldInfo.side;
+          const sz = dirX * yieldInfo.side;
+          const shift = Math.min(0.16, dt * 1.3);
+          const ax = r.x + sx * shift;
+          const az = r.z + sz * shift;
+          if (this._standOk(obj, ax, az) && this._gapOk(obj, ax, az)) {
+            r.x = ax;
+            r.z = az;
+          }
+        }
+        return;
+      }
+      // 오래 막혀 있으면 상대를 피해 다른 길로 돌아가고, 길이 없으면 잠시 기다림
+      r.yieldTime = 0;
+      r.yieldTries = (r.yieldTries || 0) + 1;
+      if (r.yieldTries <= 2) {
+        const detour = this._findPath({ x: r.x, z: r.z }, r.target, obj);
+        if (detour && detour.length) {
+          r.path = detour;
+          r.pathIndex = 0;
+          r.target = detour[0];
+        }
+        return;
+      }
+      this._waitInPlace(obj);
+      return;
+    }
+    r.yieldTime = 0;
+    r.yieldTries = 0;
+
+    // 서로 스치지 않도록: 가까우면 살짝 옆으로 비켜서고, 한쪽은 조금 늦춤
     if (r.mode === 'walk' && dist > 0.45) {
       let pushX = 0;
       let pushZ = 0;
       let slow = 1;
       const myId = String(obj.assistant.id);
-      this.objects.forEach((other) => {
-        if (other === obj || !other.routine) return;
-        const ox = other.routine.x - r.x;
-        const oz = other.routine.z - r.z;
+      this._otherPeople(obj).forEach((other) => {
+        const ox = other.x - r.x;
+        const oz = other.z - r.z;
         const d = Math.hypot(ox, oz);
         if (d > 0.95 || d < 0.0001) return;
         const w = (0.95 - d) / 0.95;
         const nx = ox / d;
         const nz = oz / d;
         const toward = -(dirX * nx + dirZ * nz);   // 1에 가까울수록 정면으로 마주 옴
-        const otherId = String(other.assistant.id);
         if (toward > 0.15 && d < 0.8) {
           // 마주 오면 한쪽이 옆으로 살짝 비켜서며 지나감
-          const side = myId > otherId ? 1 : -1;
+          const side = myId > other.id ? 1 : -1;
           pushX += -nz * side * w * 1.6;
           pushZ += nx * side * w * 1.6;
         } else {
           pushX -= nx * w;
           pushZ -= nz * w;
         }
-        const otherMoving = other.routine.mode === 'walk' || other.routine.mode === 'return';
-        if (otherMoving && d < 0.65) {
-          let factor = myId > otherId ? 0.35 : 0.8;
-          if (d < 0.42) factor = myId > otherId ? 0.15 : 0.5;   // 아주 가까우면 한 명이 잠깐 멈칫
+        if (other.moving && d < 0.65) {
+          let factor = myId > other.id ? 0.4 : 0.85;
+          if (d < 0.45) factor = myId > other.id ? 0.2 : 0.55;   // 아주 가까우면 한 명이 잠깐 멈칫
           slow = Math.min(slow, factor);
         }
       });
@@ -4702,6 +5640,22 @@ export class OfficeScene {
     const nx = r.x + dirX * step;
     const nz = r.z + dirZ * step;
     const inside = !this._isFreeFor(obj, r.x, r.z);
+    // 바로 앞에 사람이 있으면 그 프레임은 서 있음 (돌아갈 길을 다시 찾음)
+    if (!inside && !this._gapOk(obj, nx, nz, 0.5)) {
+      r.stuck = (r.stuck || 0) + dt;
+      if (r.stuck > 0.6) {
+        r.stuck = 0;
+        const detour = this._findPath({ x: r.x, z: r.z }, r.target, obj);
+        if (detour && detour.length) {
+          r.path = detour;
+          r.pathIndex = 0;
+          r.target = detour[0];
+        } else {
+          this._waitInPlace(obj);
+        }
+      }
+      return;
+    }
     if (inside || this._isFreeFor(obj, nx, nz)) {
       r.x = nx;
       r.z = nz;
@@ -4768,6 +5722,8 @@ export class OfficeScene {
       if (!r) return;
       if (r.mode === 'coffee' || r.mode === 'lounge' || r.mode === 'tea' || r.mode === 'window'
         || r.mode === 'aisle' || r.mode === 'quiet') {
+        // 좁은 통로 안에서는 이야기를 시작하지 않음 (길을 막지 않게)
+        if (this._inNarrowZone(r.x, r.z)) return;
         if (r.chatCooldown <= 0 && r.timer > 0.6) standing.push({ id, obj });
       }
     });
@@ -4790,16 +5746,24 @@ export class OfficeScene {
     r.chatCooldown = Math.max(0, r.chatCooldown - dt);
     r.chatSeekCooldown = Math.max(0, (r.chatSeekCooldown || 0) - dt);
     // 동료가 곧 내 옆으로 오고 있으면 조금 더 기다려 줌 (마주 보고 이야기하도록)
+    //  — 멀리서 오는 중이거나 오래 기다리지는 않음 (서로 길을 막지 않게)
     if (r.mode !== 'walk' && r.mode !== 'return' && r.mode !== 'desk' && r.mode !== 'sleep' && r.timer < 2) {
       let waited = false;
       this.objects.forEach((other) => {
         if (other === obj || !other.routine) return;
         const o = other.routine;
         if (o.mode !== 'walk' || !o.spot || !o.spot.key) return;
-        if (Math.hypot(o.spot.x - r.x, o.spot.z - r.z) > 1.6) return;
+        const toMe = Math.hypot(o.spot.x - r.x, o.spot.z - r.z);
+        const remaining = Math.hypot(o.spot.x - o.x, o.spot.z - o.z);
+        if (toMe > 1.6 || remaining > 4.5) return;   // 아직 멀리서 오는 중이면 기다리지 않음
         waited = true;
       });
-      if (waited) r.timer = 2.5;
+      if (waited && (r.friendWait || 0) < 6) {
+        r.timer = Math.max(r.timer, 2.2);
+        r.friendWait = (r.friendWait || 0) + dt;
+      } else if (!waited) {
+        r.friendWait = 0;
+      }
     }
     r.reportCooldown = Math.max(0, (r.reportCooldown || 0) - dt);
     r.sleepCooldown = Math.max(0, (r.sleepCooldown || 0) - dt);
@@ -5245,6 +6209,7 @@ export class OfficeScene {
     if (character.zBubble) character.zBubble.visible = false;
     if (character.reportTag) character.reportTag.visible = false;
     if (character.focusTag) character.focusTag.visible = false;
+    if (character.cafeTag) character.cafeTag.visible = false;
     character.legL.rotation.x = 0;
     character.legR.rotation.x = 0;
     if (character.kneeL) character.kneeL.rotation.x = 0;
@@ -5341,6 +6306,28 @@ export class OfficeScene {
       head.rotation.x = drinking ? -0.24 : 0.04;
       head.rotation.y = Math.sin(t * 0.6) * 0.18;
       body.rotation.x = 0.02;
+      character.sparkles.visible = status === '완료';
+    } else if (action === 'cafe') {
+      // 카페 의자에 앉아 마주 앉은 동료와 차/커피를 마시는 티타임
+      character.mug.visible = true;
+      const sip = Math.max(0, Math.sin(t * 0.8 + 0.9));
+      const drinking = sip > 0.55;
+      character.legL.rotation.x = -1.46;
+      character.legR.rotation.x = -1.4;
+      if (character.kneeL) character.kneeL.rotation.x = 1.44;
+      if (character.kneeR) character.kneeR.rotation.x = 1.38;
+      root.position.y = 0.2 + Math.sin(t * 1.2) * 0.004;
+      body.rotation.x = 0.06;
+      character.armR.rotation.x = drinking ? -2.5 + Math.sin(t * 9) * 0.02 : -1.12 + Math.sin(t * 1.5) * 0.07;
+      character.armR.rotation.z = 0.3;
+      character.armL.rotation.x = -0.74 + Math.sin(t * 1.1) * 0.06;
+      character.armL.rotation.z = -0.3;
+      head.rotation.x = drinking ? -0.2 : 0.02;
+      head.rotation.y = Math.sin(t * 0.5) * 0.12;
+      if (character.cafeTag) {
+        character.cafeTag.visible = true;
+        character.cafeTag.position.set(0, 1.36 + Math.sin(t * 1.6) * 0.015, 0.03);
+      }
       character.sparkles.visible = status === '완료';
     } else if (action === 'chat') {
       // 동료와 마주 보며 고개를 끄덕이고 손짓
@@ -5478,6 +6465,8 @@ export class OfficeScene {
       this._updateDirector(dt);
       this._updateFocusState();
       this._updateRestLight(dt);
+      // 모든 위치가 정해진 뒤 — 사람끼리 0.52m 안으로 겹치면 확실하게 밀어냄
+      this._separatePeople();
 
       this.objects.forEach((obj) => {
         if (obj.character) this._animateCharacter(obj.character, obj, time);
