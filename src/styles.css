@@ -1177,6 +1177,22 @@ a { color: var(--teal); }
 .schedule-view.school-calendar .cal-day.today { color: #35608f; }
 .schedule-view.school-calendar .cal-dots i { background: #4f86c6; }
 
+/* 나이스 학사일정 불러오기 (학교행사 비서 화면 맨 위) */
+.neis-import-bar {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 9px;
+  padding: 8px 10px;
+  border-radius: 12px;
+  background: #eef4fd;
+  border: 1px solid #d3e2f6;
+}
+.neis-import-bar .btn { flex: 0 0 auto; }
+.neis-import-bar .btn[disabled] { opacity: 0.65; cursor: progress; }
+.neis-import-hint { font-size: 10.5px; color: #4a6f9e; line-height: 1.4; }
+
 /* 개인 일정과 학교 행사가 같은 날 겹칠 때 */
 .school-overlap-banner {
   display: flex;
@@ -2247,3 +2263,26 @@ a { color: var(--teal); }
 .focus-form .field { flex: 1 1 200px; }
 .focus-form .field.time { flex: 0 1 120px; }
 .focus-form .btn { flex: 0 0 auto; }
+
+.msg-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-top: 4px;
+}
+.msg-copy {
+  border: 1px solid #dfd3c3;
+  background: #fffdf9;
+  color: var(--ink-soft);
+  border-radius: 999px;
+  padding: 2px 8px;
+  font-size: 11px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 0.15s ease, border-color 0.15s ease;
+}
+.msg-copy:hover {
+  background: #f6efe4;
+  border-color: #cbbba6;
+}

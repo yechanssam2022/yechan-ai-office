@@ -11,12 +11,15 @@ function messageHtml(message, assistant) {
   const taskLink = message.task_id
     ? '<button type="button" class="msg-task-link" data-open-task="' + escapeHtml(message.task_id) + '">🗂 업무 카드 보기</button>'
     : '';
+  const copyBtn = !isUser
+    ? '<button type="button" class="msg-copy" data-copy-msg="' + escapeHtml(message.id) + '" title="내용 복사">📋 복사</button>'
+    : '';
   return '<div class="msg-row ' + (isUser ? 'from-user' : 'from-assistant') + '">' +
       (!isUser ? '<div class="msg-avatar" style="background:' + escapeHtml(assistant.color || '#8f9bd4') + '22">' + escapeHtml(assistant.emoji || '🤖') + '</div>' : '') +
       '<div class="msg-bubble">' +
         '<p>' + escapeHtml(message.content).replace(/\n/g, '<br>') + '</p>' +
         (taskLink ? '<div class="msg-task">' + taskLink + '</div>' : '') +
-        '<span class="msg-time">' + escapeHtml(time) + '</span>' +
+        '<div class="msg-foot"><span class="msg-time">' + escapeHtml(time) + '</span>' + copyBtn + '</div>' +
       '</div>' +
     '</div>';
 }
@@ -123,7 +126,35 @@ export function createChatView(app, assistant) {
     });
     container.querySelector('#make-task').addEventListener('click', () => send(true));
 
-    list.addEventListener('click', (event) => {
+    list.addEventListener('click', async (event) => {
+      const copyBtn = event.target.closest('[data-copy-msg]');
+      if (copyBtn) {
+        const id = copyBtn.getAttribute('data-copy-msg');
+        const msg = messages().find((m) => String(m.id) === String(id));
+        if (msg && msg.content) {
+          try {
+            if (navigator.clipboard && navigator.clipboard.writeText) {
+              await navigator.clipboard.writeText(msg.content);
+            } else {
+              const helper = document.createElement('textarea');
+              helper.value = msg.content;
+              helper.style.position = 'fixed';
+              helper.style.opacity = '0';
+              document.body.appendChild(helper);
+              helper.select();
+              document.execCommand('copy');
+              helper.remove();
+            }
+            const prev = copyBtn.textContent;
+            copyBtn.textContent = '✓ 복사됨';
+            setTimeout(() => { if (copyBtn.isConnected) copyBtn.textContent = prev; }, 1400);
+            app.toast('클립보드에 복사했어요!', 'success');
+          } catch (_) {
+            app.toast('복사하지 못했어요. 길게 눌러 복사해 주세요.', 'error');
+          }
+        }
+        return;
+      }
       const target = event.target.closest('[data-open-task]');
       if (target) {
         const task = (app.state.tasks || []).find((t) => String(t.id) === String(target.getAttribute('data-open-task')));

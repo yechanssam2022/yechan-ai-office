@@ -1007,10 +1007,17 @@ const REPORT_SPOTS = [
 
 const REPORT_LINES = ['보고 중', '업무 보고드려요'];
 
+/* 소장님 의자 업무 시간 — 한 번 앉으면 오래 일합니다 (55~85초) */
+const DIRECTOR_DESK_WAIT = [55, 85];
+/* 일어설 때마다 한 번 더 앉아서 업무를 이어 볼 확률 (밖에 나가는 빈도를 더 줄임) */
+const DIRECTOR_STAY_CHANCE = 0.5;
+/* 밖에 나갔을 때는 한 곳만 짧게 (4~7초) 들렀다 곧바로 의자로 복귀 */
+const DIRECTOR_OUTING_WAIT = [4, 7];
+
 /* 소장 자리·산책 자리 */
 const DIRECTOR_SPOTS = {
   // 하이백 의자에 실제로 앉아 듀얼 모니터를 정면으로 보는 자리 (yaw π = 화면 쪽 -z)
-  desk: { id: 'desk', x: 6.18, z: -1.5, yaw: Math.PI, wait: [10, 16] },
+  desk: { id: 'desk', x: 6.18, z: -1.5, yaw: Math.PI, wait: DIRECTOR_DESK_WAIT },
   coffee: { id: 'coffee', x: -3.6, z: 1.4, yaw: -Math.PI / 2, wait: [6, 10] },
   lounge: { id: 'lounge', x: 2.5, z: -1.9, yaw: Math.PI, wait: [6, 10] },
   window: { id: 'window', x: 1.55, z: -2.45, yaw: Math.PI, wait: [5, 8] },
@@ -2622,7 +2629,8 @@ export class OfficeScene {
       path: [{ x: spot.x, z: spot.z }], pathIndex: 0,
       next: 'desk', spot, lastSpot: null,
       manageId: null,
-      timer: 8,
+      timer: 20,          // 처음엔 잠깐 앉아 업무 보는 모습을 보여 주고, 그 뒤로는 55~85초씩
+      walk: null,         // 걷는 중이면 경로, 의자에 앉아 있으면 null
       walkPhase: 0,
       sit: 1,          // 1 = 의자에 앉음, 0 = 일어나 섬
       sitTarget: 1,
@@ -2630,6 +2638,23 @@ export class OfficeScene {
     };
     d.character.root.position.set(spot.x, 0, spot.z);
     d.character.root.rotation.set(0, spot.yaw, 0);
+  }
+
+  /* 소장님 의자에 앉아 있는 시간 (55~85초) */
+  _directorDeskWait() {
+    const r = this.director && this.director.routine;
+    const rng = r ? r.rng : Math.random;
+    return DIRECTOR_DESK_WAIT[0] + rng() * (DIRECTOR_DESK_WAIT[1] - DIRECTOR_DESK_WAIT[0]);
+  }
+
+  /* 소장님이 지금 의자에 앉아 계신지 (걷는 중·일어서는 중·다른 자리면 false) */
+  _directorSeated() {
+    const d = this.director;
+    const r = d && d.routine;
+    if (!r) return false;
+    if (r.walk) return false;
+    if (r.mode !== 'desk') return false;
+    return (r.sit === undefined ? 1 : r.sit) > 0.5;
   }
 
   _beginDirectorWalk(spot, next) {
@@ -2643,6 +2668,7 @@ export class OfficeScene {
       r.path = [{ x: DIRECTOR_EXIT.x, z: DIRECTOR_EXIT.z }];
       r.pathIndex = 0;
       r.target = r.path[0];
+      r.walk = r.path;
       r.sitTarget = 0;
       return;
     }
@@ -2655,6 +2681,7 @@ export class OfficeScene {
       r.spot = spot;
       r.next = 'desk';
       r.target = r.path[0];
+      r.walk = r.path;
       return;
     }
     const path = this._findPath({ x: r.x, z: r.z }, { x: spot.x, z: spot.z });
@@ -2669,12 +2696,15 @@ export class OfficeScene {
     r.spot = spot;
     r.next = next || spot.id;
     r.target = r.path[0];
+    r.walk = r.path;
   }
 
   _updateDirector(dt) {
     const d = this.director;
     if (!d || !d.routine) return;
     const r = d.routine;
+    // 걷는 중이면 경로, 앉아 있으면 null (비서는 이 값으로 보고 가능 여부를 봅니다)
+    r.walk = (r.mode === 'walk' || r.mode === 'exit') ? (r.path || null) : null;
     // 앉기/서기 자세를 부드럽게 섞음
     if (r.sit === undefined) r.sit = 1;
     r.sitTarget = r.mode === 'desk' ? 1 : 0;
@@ -2740,33 +2770,49 @@ export class OfficeScene {
     r.pathIndex = 0;
     r.mode = 'walk';
     r.target = r.path[0];
+    r.walk = r.path;
   }
 
   _arriveDirector() {
     const r = this.director.routine;
     r.x = r.target.x;
     r.z = r.target.z;
+    r.walk = null;
     const spot = r.spot;
-    r.mode = r.next === 'desk' || !spot ? 'desk' : spot.id;
+    const backToDesk = r.next === 'desk' || !spot || spot.id === 'desk';
+    r.mode = backToDesk ? 'desk' : spot.id;
     r.targetYaw = spot ? spot.yaw : 0;
-    r.timer = spot && spot.wait ? spot.wait[0] + r.rng() * (spot.wait[1] - spot.wait[0]) : 8;
+    if (backToDesk) {
+      // 의자에 돌아오면 오래 앉아 업무를 봅니다
+      r.timer = this._directorDeskWait();
+    } else {
+      // 밖에서는 한 곳만 짧게
+      const range = DIRECTOR_OUTING_WAIT;
+      r.timer = range[0] + r.rng() * (range[1] - range[0]);
+    }
     if (spot && spot.id !== 'desk') r.lastSpot = spot;
     r.manageId = spot && spot.assistantId ? spot.assistantId : null;
   }
 
   _decideDirector() {
     const r = this.director.routine;
-    const ids = Array.from(this.objects.keys());
-    const roll = r.rng();
-    if (r.mode === 'manage' && roll < 0.55) {
+    // 볼일을 본 자리(책상 밖)에서는 한 곳만 들렀으니 곧바로 의자로 복귀
+    if (r.mode !== 'desk') {
       this._beginDirectorWalk(DIRECTOR_SPOTS.desk, 'desk');
       return;
     }
-    if (ids.length && roll < 0.46) {
+    const roll = r.rng();
+    // 절반은 자리에서 한 번 더 업무를 봄 (밖에 나가는 빈도를 크게 줄임)
+    if (roll < DIRECTOR_STAY_CHANCE) {
+      r.timer = this._directorDeskWait();
+      return;
+    }
+    const ids = Array.from(this.objects.keys());
+    if (ids.length && roll < DIRECTOR_STAY_CHANCE + 0.2) {
       this._directorVisitAssistant(ids);
       return;
     }
-    if (roll < 0.78) {
+    if (roll < DIRECTOR_STAY_CHANCE + 0.4) {
       this._beginDirectorWalk(DIRECTOR_SPOTS.coffee, 'coffee');
       return;
     }
@@ -2796,7 +2842,7 @@ export class OfficeScene {
       x: free.x,
       z: free.z,
       yaw: Math.atan2(seat.x - free.x, seat.z - free.z),
-      wait: [7, 11],
+      wait: [4, 7],
       assistantId: id,
     };
     this._beginDirectorWalk(spot, 'manage');
@@ -4423,12 +4469,14 @@ export class OfficeScene {
     return null;
   }
 
-  /* 소장실 보고: 일이 없고 주기가 된 비서만 */
+  /* 소장실 보고: 일이 없고 주기가 됐으며, 소장님이 의자에 앉아 계실 때만 */
   _canReport(obj) {
     const r = obj.routine;
     if (!r || this._isBusy(obj)) return false;
     if (this.focus && this.focus.active) return false;
     if (r.reportCooldown > 0) return false;
+    // 소장님이 밖에 나가 있거나 걸어가는 중이면 보고 출발 금지 (빈 의자에 보고하지 않도록)
+    if (!this._directorSeated()) return false;
     return r.mode === 'desk' || r.mode === 'idle' || r.mode === 'coffee' || r.mode === 'lounge' || r.mode === 'tea' || r.mode === 'window';
   }
 
@@ -4755,6 +4803,15 @@ export class OfficeScene {
     }
     r.reportCooldown = Math.max(0, (r.reportCooldown || 0) - dt);
     r.sleepCooldown = Math.max(0, (r.sleepCooldown || 0) - dt);
+    // 보고하러 가던 중에 소장님이 자리를 비우면 보고를 미루고 책상으로 돌아감
+    if (r.mode === 'walk' && r.next === 'report' && !this._directorSeated()) {
+      this._beginReturn(obj);
+      r.reportCooldown = Math.min(r.reportCooldown || Infinity, 12 + r.rng() * 10);
+    }
+    // 빈 의자에 대고 오래 보고하지 않음 — 소장님이 나가시면 곬 마무리
+    if (r.mode === 'report' && !this._directorSeated()) {
+      r.timer = Math.min(r.timer, 1.2);
+    }
     // 집중 근무 중에는 모든 비서가 돌아다니기·탕비실·휴게실 취침을 멈춤
     const focusOn = !!(this.focus && this.focus.active);
     r.focus = focusOn;

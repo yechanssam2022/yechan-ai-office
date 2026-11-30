@@ -23,6 +23,9 @@ import {
   isSchoolEventSchedule, withSchoolEventMarker, stripAllMarkers,
   groupSchoolEventsByDay, findSchoolOverlaps,
 } from '../lib/schedule-utils.js';
+import {
+  fetchSchoolSchedule, findNewEvents, toScheduleRow, monthLabel,
+} from '../lib/school-schedule.js';
 
 const REMIND_OPTIONS = [
   { value: '', label: '알림 없음' },
@@ -216,6 +219,7 @@ export function createScheduleView(app) {
   let cursor = new Date();
   let selectedDay = null;
   let preview = null;
+  let neisBusy = false;
 
   function schedules() {
     return app.state.schedules || [];
@@ -476,6 +480,14 @@ export function createScheduleView(app) {
         '<header class="schedule-head" id="schedule-head">' +
           '<h2 class="schedule-head-title">' + headTitle + '</h2>' +
           '<p class="schedule-head-desc">' + headDesc + '</p>' +
+          (schoolCal
+            ? '<div class="neis-import-bar" id="neis-import-bar">' +
+                '<button type="button" class="btn accent small" id="neis-import"' + (neisBusy ? ' disabled' : '') + '>' +
+                  (neisBusy ? '불러오는 중…' : '🏫 나이스 학사일정 불러오기') + '</button>' +
+                '<span class="neis-import-hint">' + escapeHtml(monthLabel(cursor.getFullYear(), cursor.getMonth() + 1)) +
+                  ' · ' + escapeHtml('충남 당진 송산초') + ' 학사일정을 가져와요</span>' +
+              '</div>'
+            : '') +
         '</header>' +
         (overlaps.length
           ? '<section class="school-overlap-banner" id="school-overlap-banner" role="status">' +
@@ -514,6 +526,9 @@ export function createScheduleView(app) {
       '</div>';
 
     renderPreview();
+
+    const neisButton = container.querySelector('#neis-import');
+    if (neisButton) neisButton.addEventListener('click', () => { importNeisMonth(); });
 
     container.querySelector('#add-schedule').addEventListener('click', () => {
       const start = selectedDay ? toLocalDate(selectedDay, '09:00') : new Date();
@@ -623,6 +638,60 @@ export function createScheduleView(app) {
         if (schedule) openScheduleModal(app, { schedule });
       });
     });
+  }
+
+  /* ── 나이스 학사일정 가져오기 (학교행사 비서 전용) ─────────────── */
+
+  /** 지금 달력에 보이는 달(또는 이번 달)의 송산초 학사일정을 학교행사로 저장 */
+  async function importNeisMonth() {
+    if (neisBusy) return;
+    neisBusy = true;
+    const button = container ? container.querySelector('#neis-import') : null;
+    if (button) {
+      button.disabled = true;
+      button.textContent = '불러오는 중…';
+    }
+    try {
+      const year = cursor.getFullYear();
+      const month = cursor.getMonth() + 1;
+      const result = await fetchSchoolSchedule({ year, month });
+      if (!result.ok) {
+        toast(result.emptyHint || result.message || '학사일정을 불러오지 못했어요', 'error');
+        return;
+      }
+      if (!result.items.length) {
+        app.toast(monthLabel(year, month) + '에는 나이스에 등록된 학사일정이 없어요.');
+        return;
+      }
+      const fresh = findNewEvents(result.items, schedules());
+      const skipped = result.items.length - fresh.length;
+      let added = 0;
+      for (let i = 0; i < fresh.length; i += 1) {
+        const row = toScheduleRow(fresh[i], { id: uuid(), now: new Date() });
+        if (!row) continue;
+        await app.store.save('schedules', row);
+        added += 1;
+      }
+      if (added) {
+        // 가져온 행사가 바로 보이도록 이번 달 보기로 바뀝니다
+        filter = 'month';
+        selectedDay = null;
+        render();
+        app.toast(
+          '나이스 학사일정 ' + added + '건을 학교행사 캘린더에 담았어요.' +
+            (skipped ? ' (이미 있는 ' + skipped + '건은 건너뛰었어요)' : ''),
+          'success'
+        );
+      } else {
+        app.toast('이미 다 받아 두었어요 — 새로 추가할 학사일정이 없어요.');
+      }
+    } catch (err) {
+      toast('학사일정을 불러오지 못했어요: ' + (err && err.message ? err.message : err), 'error');
+    } finally {
+      neisBusy = false;
+      // 버튼을 원래 문구·사용 가능 상태로 되돌림 (불러오는 동안 다시 그려졌을 수 있어 화면을 한 번 freshen)
+      if (container) render();
+    }
   }
 
   function rangeForFilterWeek() {
