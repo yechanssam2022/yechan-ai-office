@@ -254,19 +254,49 @@ export function openDirectorRecommendations(app) {
     /* 📢 전체 업무 지시 (집중 근무 모드) */
     const focusForm = body.querySelector('#focus-form');
     if (focusForm) {
-      focusForm.addEventListener('submit', (event) => {
+      focusForm.addEventListener('submit', async (event) => {
         event.preventDefault();
         const data = new FormData(focusForm);
+        const directive = String(data.get('directive') || '').trim();
         const result = app.startFocusMode({
-          directive: String(data.get('directive') || ''),
+          directive,
           time: String(data.get('until') || ''),
         });
         if (!result || result.ok === false) {
           toast((result && result.message) || '전체 지시를 시작하지 못했어요.', 'error');
           return;
         }
-        toast('전체 업무 지시를 내렸어요. 모든 비서가 책상으로 복귀해 집중 근무 중이에요.', 'success', 4200);
+        toast('전체 업무 지시를 내렸어요. 모든 비서에게 전달하고 집중 근무를 시작합니다.', 'success', 4200);
         render();
+        if (directive && app.store) {
+          const list = activeAssistants(app);
+          Promise.all(list.map(async (assistant) => {
+            try {
+              const now = new Date().toISOString();
+              const task = await app.store.save('tasks', {
+                id: uuid(),
+                assistant_id: assistant.id,
+                title: '📢 [전체 지시] ' + (directive.length > 36 ? directive.slice(0, 36) + '…' : directive),
+                description: directive,
+                status: '대기',
+                result_summary: '',
+                result_data: {},
+                created_at: now,
+                updated_at: now,
+              });
+              await app.store.save('assistant_messages', {
+                id: uuid(),
+                assistant_id: assistant.id,
+                sender: 'user',
+                content: '📢 [전체 지시] ' + directive,
+                task_id: task && task.id ? task.id : null,
+                created_at: now,
+              });
+            } catch (_) {
+              /* 개별 전달 실패 시 나머지 비서 전달 계속 */
+            }
+          }));
+        }
       });
     }
     const focusStop = body.querySelector('[data-focus-stop]');
