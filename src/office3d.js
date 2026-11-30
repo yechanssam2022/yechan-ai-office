@@ -5,7 +5,11 @@
  * 귀여운 비서 캐릭터를 그립니다.
  *
  *  - assistants 목록을 받아 책상과 캐릭터를 자동 배치
+ *  - 뒤쪽 벽 중앙 상단에 회사 현판('느린학습자 배움연구소')을 붙임
+ *  - 왼쪽 앞 코너에 파티션·타일 바닥으로 나뉜 탕비실(팬트리) 존을 둠
  *  - status(대기/진행 중/검토 대기/완료)에 따라 움직임이 달라짐
+ *  - 대기·완료일 때는 책상에만 있지 않고 책상↔탕비실↔라운지를 걷고,
+ *    가까이 마주치면 서로 돌아보며 대화하는 자율 루틴을 돌림
  *  - 책상/캐릭터를 누르면 onSelect(id) 호출
  *  - 말풍선 좌표를 onProject()로 알려 주어 HTML 말풍선을 띄움
  */
@@ -249,6 +253,204 @@ function whiteboardTexture() {
   return texture;
 }
 
+/* 회사 현판: 크림색 판에 또렷한 제목, 가는 괘선과 영문 소제목 */
+function signTexture() {
+  const canvas = makeCanvas(1024, 264);
+  const ctx = canvas.getContext('2d');
+  const gradient = ctx.createLinearGradient(0, 0, 0, 264);
+  gradient.addColorStop(0, '#fffbf2');
+  gradient.addColorStop(0.52, '#f9eeda');
+  gradient.addColorStop(1, '#f1dfc4');
+  ctx.fillStyle = gradient;
+  ctx.fillRect(0, 0, 1024, 264);
+  // 종이 결
+  for (let i = 0; i < 150; i += 1) {
+    ctx.fillStyle = 'rgba(150, 110, 70, ' + (0.02 + Math.random() * 0.03).toFixed(3) + ')';
+    ctx.fillRect(Math.random() * 1024, Math.random() * 264, 6 + Math.random() * 44, 1);
+  }
+  ctx.strokeStyle = 'rgba(176, 132, 88, 0.45)';
+  ctx.lineWidth = 3;
+  ctx.strokeRect(24, 22, 976, 220);
+
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  const title = '느린학습자 배움연구소';
+  const fontOf = (px) => '700 ' + px + 'px "Apple SD Gothic Neo", "Malgun Gothic", "Noto Sans KR", sans-serif';
+  let size = 112;
+  ctx.font = fontOf(size);
+  while (ctx.measureText(title).width > 856 && size > 48) {
+    size -= 4;
+    ctx.font = fontOf(size);
+  }
+  ctx.fillStyle = '#463327';
+  ctx.fillText(title, 512, 110);
+
+  ctx.strokeStyle = 'rgba(190, 142, 92, 0.85)';
+  ctx.lineWidth = 4;
+  ctx.beginPath();
+  ctx.moveTo(324, 176);
+  ctx.lineTo(700, 176);
+  ctx.stroke();
+
+  ctx.fillStyle = 'rgba(126, 94, 66, 0.9)';
+  ctx.font = '600 29px "Helvetica Neue", Arial, sans-serif';
+  ctx.fillText('S L O W   L E A R N E R   L E A R N I N G   L A B', 512, 208);
+
+  const texture = new THREE.CanvasTexture(canvas);
+  texture.colorSpace = THREE.SRGBColorSpace;
+  texture.anisotropy = 4;
+  return texture;
+}
+
+/* 현판 뒤로 번지는 은은한 따뜻한 빛 */
+function glowTexture() {
+  const canvas = makeCanvas(256, 256);
+  const ctx = canvas.getContext('2d');
+  const gradient = ctx.createRadialGradient(128, 128, 8, 128, 128, 128);
+  gradient.addColorStop(0, 'rgba(255, 231, 178, 0.9)');
+  gradient.addColorStop(0.42, 'rgba(255, 216, 152, 0.34)');
+  gradient.addColorStop(1, 'rgba(255, 206, 140, 0)');
+  ctx.fillStyle = gradient;
+  ctx.fillRect(0, 0, 256, 256);
+  const texture = new THREE.CanvasTexture(canvas);
+  texture.colorSpace = THREE.SRGBColorSpace;
+  return texture;
+}
+
+/* 탕비실 바닥 타일 (아이보리·베이지 체크) */
+function pantryTileTexture() {
+  const canvas = makeCanvas(256, 256);
+  const ctx = canvas.getContext('2d');
+  const size = 64;
+  for (let y = 0; y < 256; y += size) {
+    for (let x = 0; x < 256; x += size) {
+      ctx.fillStyle = ((x + y) / size) % 2 === 0 ? '#f8efe2' : '#e6d2ba';
+      ctx.fillRect(x, y, size, size);
+    }
+  }
+  ctx.strokeStyle = 'rgba(186, 154, 121, 0.45)';
+  ctx.lineWidth = 3;
+  for (let i = 0; i <= 256; i += size) {
+    ctx.beginPath();
+    ctx.moveTo(i, 0);
+    ctx.lineTo(i, 256);
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.moveTo(0, i);
+    ctx.lineTo(256, i);
+    ctx.stroke();
+  }
+  const texture = new THREE.CanvasTexture(canvas);
+  texture.wrapS = THREE.RepeatWrapping;
+  texture.wrapT = THREE.RepeatWrapping;
+  texture.repeat.set(2, 4);
+  texture.colorSpace = THREE.SRGBColorSpace;
+  texture.anisotropy = 4;
+  return texture;
+}
+
+/* 탕비실 벽면 메뉴판 (칠판) */
+function pantryMenuTexture() {
+  const canvas = makeCanvas(256, 320);
+  const ctx = canvas.getContext('2d');
+  ctx.fillStyle = '#2f3a36';
+  ctx.fillRect(0, 0, 256, 320);
+  ctx.strokeStyle = 'rgba(226, 214, 190, 0.55)';
+  ctx.lineWidth = 5;
+  ctx.strokeRect(12, 12, 232, 296);
+  ctx.textAlign = 'center';
+  ctx.fillStyle = '#f3e9d5';
+  ctx.font = '600 34px "Helvetica Neue", Arial, sans-serif';
+  ctx.fillText('PANTRY', 128, 62);
+  ctx.strokeStyle = 'rgba(226, 214, 190, 0.5)';
+  ctx.lineWidth = 3;
+  ctx.beginPath();
+  ctx.moveTo(48, 84);
+  ctx.lineTo(208, 84);
+  ctx.stroke();
+  ctx.font = '500 22px "Helvetica Neue", Arial, sans-serif';
+  ctx.fillStyle = 'rgba(240, 231, 213, 0.9)';
+  [['AMERICANO', '3.0'], ['LATTE', '3.5'], ['TEA', '2.5'], ['COOKIE', '1.5']].forEach(([name, price], i) => {
+    const y = 128 + i * 42;
+    ctx.textAlign = 'left';
+    ctx.fillText(name, 36, y);
+    ctx.textAlign = 'right';
+    ctx.fillText(price, 220, y);
+  });
+  ctx.textAlign = 'center';
+  ctx.fillStyle = 'rgba(240, 231, 213, 0.55)';
+  ctx.font = '500 18px "Helvetica Neue", Arial, sans-serif';
+  ctx.fillText('help yourself ☕', 128, 292);
+  const texture = new THREE.CanvasTexture(canvas);
+  texture.colorSpace = THREE.SRGBColorSpace;
+  return texture;
+}
+
+/* 탕비실 입구 명패 */
+function pantryPlateTexture() {
+  const canvas = makeCanvas(256, 96);
+  const ctx = canvas.getContext('2d');
+  ctx.fillStyle = '#8a5f3d';
+  ctx.fillRect(0, 0, 256, 96);
+  ctx.strokeStyle = 'rgba(238, 219, 189, 0.75)';
+  ctx.lineWidth = 4;
+  ctx.strokeRect(8, 8, 240, 80);
+  ctx.fillStyle = '#f7ecd9';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.font = '600 40px "Apple SD Gothic Neo", "Malgun Gothic", sans-serif';
+  ctx.fillText('탕비실', 128, 40);
+  ctx.font = '500 16px "Helvetica Neue", Arial, sans-serif';
+  ctx.fillStyle = 'rgba(247, 236, 217, 0.8)';
+  ctx.fillText('P A N T R Y', 128, 74);
+  const texture = new THREE.CanvasTexture(canvas);
+  texture.colorSpace = THREE.SRGBColorSpace;
+  return texture;
+}
+
+/* 대화 중 표시 (작은 말풍선) */
+let speechMaterialCache = null;
+function speechMaterial() {
+  if (speechMaterialCache) return speechMaterialCache;
+  const canvas = makeCanvas(128, 104);
+  const ctx = canvas.getContext('2d');
+  const x = 12;
+  const y = 8;
+  const w = 104;
+  const h = 58;
+  const r = 20;
+  ctx.beginPath();
+  ctx.moveTo(x + r, y);
+  ctx.lineTo(x + w - r, y);
+  ctx.quadraticCurveTo(x + w, y, x + w, y + r);
+  ctx.lineTo(x + w, y + h - r);
+  ctx.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
+  ctx.lineTo(x + 44, y + h);
+  ctx.lineTo(x + 30, y + h + 22);
+  ctx.lineTo(x + 32, y + h);
+  ctx.lineTo(x + r, y + h);
+  ctx.quadraticCurveTo(x, y + h, x, y + h - r);
+  ctx.lineTo(x, y + r);
+  ctx.quadraticCurveTo(x, y, x + r, y);
+  ctx.closePath();
+  ctx.fillStyle = '#fffdf6';
+  ctx.fill();
+  ctx.strokeStyle = 'rgba(120, 96, 76, 0.55)';
+  ctx.lineWidth = 4;
+  ctx.stroke();
+  ctx.fillStyle = 'rgba(108, 88, 70, 0.95)';
+  [40, 64, 88].forEach((cx) => {
+    ctx.beginPath();
+    ctx.arc(cx, y + 29, 5.5, 0, Math.PI * 2);
+    ctx.fill();
+  });
+  const texture = new THREE.CanvasTexture(canvas);
+  texture.colorSpace = THREE.SRGBColorSpace;
+  speechMaterialCache = new THREE.SpriteMaterial({ map: texture, transparent: true, depthWrite: false });
+  speechMaterialCache.userData.shared = true;
+  return speechMaterialCache;
+}
+
 function box(w, h, d, material, x, y, z) {
   const mesh = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), material);
   mesh.position.set(x || 0, y || 0, z || 0);
@@ -259,6 +461,48 @@ function box(w, h, d, material, x, y, z) {
 
 const HAIR_COLORS = ['#4a3529', '#2f2622', '#5c4033', '#3b2b28', '#6b4c3b'];
 const SKIN_COLORS = ['#ffe1c9', '#ffd9bb', '#f7cfae'];
+
+/* 탕비실 존 (왼쪽 앞 코너) — 파티션·타일로 사무실과 구분 */
+const PANTRY = {
+  minX: -4.45,
+  maxX: -2.95,
+  minZ: 0.15,
+  maxZ: 3.35,
+};
+
+/*
+ * 자율 루틴이 찾아가는 장소들.
+ * wait: 그 자리에서 머무는 시간(초) 범위, yaw: 그 자리에서 바라보는 방향.
+ */
+const ROAM_SPOTS = [
+  { id: 'coffee', x: -3.6, z: 0.95, yaw: -Math.PI / 2, wait: [5, 9] },
+  { id: 'coffee', x: -3.6, z: 1.85, yaw: -Math.PI / 2, wait: [4, 7.5] },
+  { id: 'coffee', x: -3.58, z: 2.72, yaw: -Math.PI / 2, wait: [4, 7] },
+  { id: 'lounge', x: 2.55, z: -1.85, yaw: Math.PI, wait: [6, 10] },
+  { id: 'lounge', x: 3.95, z: -1.5, yaw: Math.PI * 0.78, wait: [5, 8] },
+  { id: 'window', x: 1.6, z: -2.4, yaw: Math.PI, wait: [4, 7] },
+  { id: 'tea', x: 2.3, z: 2.6, yaw: Math.PI * 0.88, wait: [5, 8] },
+  { id: 'tea', x: 3.95, z: 2.62, yaw: -Math.PI * 0.7, wait: [4, 7.5] },
+];
+
+/* 길찾기 격자에 늘 막힘으로 놓는 고정 가구 (x1, z1, x2, z2) */
+const FIXED_OBSTACLES = [
+  [-4.45, 0.3, -3.8, 2.6],     // 탕비실 카운터
+  [-4.45, 2.62, -3.85, 3.35],  // 탕비실 냉장고
+  [-3.06, -0.55, -2.86, 2.7],  // 탕비실 파티션 (입구는 z > 2.7)
+  [-3.96, -0.58, -2.9, -0.46], // 탕비실 남쪽 슬랫
+  [2.3, -3.3, 4.1, -2.5],      // 라운지 소파
+  [1.9, -3.2, 2.5, -2.6],      // 플로어 램프
+  [2.55, 1.3, 3.75, 2.5],      // 티 테이블
+  [3.7, -0.1, 4.3, 0.5],       // 정수기
+  [-4.5, -2.5, -3.85, -0.6],   // 책장
+  [0.85, 2.65, 1.85, 3.55],    // 앞쪽 큰 화분
+  [3.7, 2.6, 4.6, 3.45],       // 오른쪽 앞 화분
+  [-4.45, -3.4, -3.55, -2.65], // 뒤 화분
+];
+
+const WALK_SPEED = 1.05;
+const RETURN_SPEED = 2.2;
 
 export class OfficeScene {
   constructor(container, options = {}) {
@@ -273,6 +517,8 @@ export class OfficeScene {
     this.characters = [];
     this.pickables = [];
     this.selectedId = null;
+    this.roamSpots = ROAM_SPOTS;
+    this._nav = null;
 
     this.azimuth = 0.62;
     this.elevation = 0.72;
@@ -369,9 +615,10 @@ export class OfficeScene {
     room.add(box(9, 0.16, 0.24, trimMat, 0, 0.08, -3.44));
     room.add(box(0.24, 0.16, 7, trimMat, -4.44, 0.08, 0));
 
-    // 창문
+    // 창문 (현판 자리를 비켜 오른쪽으로 이동)
     const windowGroup = new THREE.Group();
-    windowGroup.position.set(1.5, 0, -3.36);
+    windowGroup.name = 'windowGroup';
+    windowGroup.position.set(3.02, 0, -3.36);
     room.add(windowGroup);
 
     const glass = new THREE.Mesh(
@@ -395,9 +642,11 @@ export class OfficeScene {
     const curtainR = box(0.34, 1.75, 0.1, curtainMat, 1.35, 2.05, 0.22);
     windowGroup.add(curtainL, curtainR);
 
-    // 벽시계
+    // 벽시계 (현판과 겹치지 않게 왼쪽 벽으로 옮김)
     const clockGroup = new THREE.Group();
-    clockGroup.position.set(-1.05, 2.35, -3.36);
+    clockGroup.name = 'wallClock';
+    clockGroup.position.set(-4.4, 2.42, -0.18);
+    clockGroup.rotation.y = Math.PI / 2;
     room.add(clockGroup);
     const clockFace = new THREE.Mesh(new THREE.CircleGeometry(0.28, 32), standard('#fffaf0'));
     clockGroup.add(clockFace);
@@ -411,15 +660,19 @@ export class OfficeScene {
     handM.position.set(0.05, 0.05, 0.02);
     clockGroup.add(handH, handM);
 
-    // 액자 (왼쪽 모서리 작은 액자 + 소파 위 큰 액자)
+    // 액자 (왼쪽 모서리 작은 액자 + 책장 위 큰 액자)
     const boardFrameMat = standard(COLORS.trim, { roughness: 0.6 });
     const artColors = ['#c9d9c1', '#e9c3ae'];
-    const artA = box(0.56, 0.7, 0.06, standard(COLORS.woodDark), -4.02, 2.1, -3.38);
-    const artAIn = box(0.44, 0.58, 0.02, standard(artColors[0]), -4.02, 2.1, -3.34);
+    const artA = box(0.56, 0.7, 0.06, standard(COLORS.woodDark), -4.05, 2.1, -3.38);
+    const artAIn = box(0.44, 0.58, 0.02, standard(artColors[0]), -4.05, 2.1, -3.34);
     room.add(artA, artAIn);
-    const artB = box(0.9, 1.02, 0.07, standard(COLORS.woodDark), 3.28, 2.24, -3.38);
-    const artBIn = box(0.74, 0.86, 0.02, standard(artColors[1]), 3.28, 2.24, -3.33);
-    room.add(artB, artBIn);
+    const artBGroup = new THREE.Group();
+    artBGroup.name = 'wallArt';
+    artBGroup.position.set(-4.4, 2.6, -1.55);
+    artBGroup.rotation.y = Math.PI / 2;
+    artBGroup.add(box(0.9, 1.02, 0.07, standard(COLORS.woodDark), 0, 0, 0));
+    artBGroup.add(box(0.74, 0.86, 0.02, standard(artColors[1]), 0, 0, 0.045));
+    room.add(artBGroup);
 
     // 화이트보드 + 작은 스티키 노트
     const boardGroup = new THREE.Group();
@@ -485,12 +738,12 @@ export class OfficeScene {
     // 화분 (책장 위)
     shelf.add(this._makePlant(0.42, 0.42, 0.2));
 
-    // 바닥 화분들
+    // 바닥 화분들 (탕비실 존과 겹치지 않게 배치)
     const plantA = this._makePlant(0.5, 0.95, 0.55);
-    plantA.position.set(-3.9, 0, 2.7);
+    plantA.position.set(1.35, 0, 3.15);
     room.add(plantA);
     const plantB = this._makePlant(0.38, 0.7, 0.4);
-    plantB.position.set(3.95, 0, 2.9);
+    plantB.position.set(4.22, 0, 3.08);
     room.add(plantB);
     const plantC = this._makePlant(0.32, 0.6, 0.35);
     plantC.position.set(-4.02, 0, -3.02);
@@ -651,6 +904,227 @@ export class OfficeScene {
     const cord = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.012, 0.4, 6), standard('#7c6653'));
     cord.position.set(0, 3.45, 0.6);
     room.add(cord);
+
+    this._buildSign(room);
+    this._buildPantry(room);
+  }
+
+  /* ── 뒤쪽 벽 회사 현판 ─────────────────────────────── */
+
+  _buildSign(room) {
+    const sign = new THREE.Group();
+    sign.name = 'officeSign';
+    sign.position.set(0, 2.68, -3.4);
+    room.add(sign);
+
+    // 은은한 빛 번짐
+    const glow = new THREE.Mesh(
+      new THREE.PlaneGeometry(2.66, 0.96),
+      new THREE.MeshBasicMaterial({
+        map: glowTexture(),
+        transparent: true,
+        opacity: 0.6,
+        blending: THREE.AdditiveBlending,
+        depthWrite: false,
+        toneMapped: false,
+      })
+    );
+    glow.name = 'officeSignGlow';
+    glow.position.set(0, -0.02, -0.03);
+    sign.add(glow);
+
+    // 나무 판 + 안쪽 테 + 액자틀
+    const frameMat = standard('#8a5f3d', { roughness: 0.55, metalness: 0.08 });
+    const innerMat = standard('#7a5236', { roughness: 0.6 });
+    const brass = standard('#c9a15f', { roughness: 0.34, metalness: 0.55 });
+    sign.add(box(2.8, 0.84, 0.1, frameMat, 0, 0, -0.05));
+    sign.add(box(2.68, 0.72, 0.08, innerMat, 0, 0, 0));
+    sign.add(box(2.82, 0.08, 0.14, brass, 0, 0.42, 0.01));
+    sign.add(box(2.82, 0.08, 0.14, brass, 0, -0.42, 0.01));
+    sign.add(box(0.08, 0.84, 0.14, brass, -1.36, 0, 0.01));
+    sign.add(box(0.08, 0.84, 0.14, brass, 1.36, 0, 0.01));
+
+    const face = new THREE.Mesh(
+      new THREE.PlaneGeometry(2.58, 0.64),
+      new THREE.MeshStandardMaterial({
+        map: signTexture(),
+        roughness: 0.72,
+        emissive: new THREE.Color('#ffe4bd'),
+        emissiveIntensity: 0.14,
+      })
+    );
+    face.name = 'officeSignFace';
+    face.position.set(0, 0, 0.052);
+    sign.add(face);
+
+    // 위에서 비추는 작은 조명 두 개
+    [-0.96, 0.96].forEach((x) => {
+      const body = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.062, 0.1, 12), standard('#5f4a38', { metalness: 0.3, roughness: 0.5 }));
+      body.position.set(x, 0.54, 0.14);
+      sign.add(body);
+      const lamp = new THREE.Mesh(new THREE.SphereGeometry(0.032, 8, 8), new THREE.MeshBasicMaterial({ color: '#ffe9bd' }));
+      lamp.position.set(x, 0.49, 0.15);
+      sign.add(lamp);
+    });
+  }
+
+  /* ── 탕비실(팬트리) 존 ──────────────────────────────── */
+
+  _buildPantry(room) {
+    const zone = new THREE.Group();
+    zone.name = 'pantryZone';
+    room.add(zone);
+
+    const wood = standard('#b9855a', { roughness: 0.8 });
+    const woodDark = standard(COLORS.woodDark, { roughness: 0.8 });
+    const metal = standard('#b9b2a8', { roughness: 0.3, metalness: 0.6 });
+
+    // 타일 바닥 + 나무 테두리 (남쪽은 책장까지 이어짐)
+    const tile = new THREE.Mesh(
+      new THREE.BoxGeometry(1.5, 0.02, 3.85),
+      standard('#ffffff', { map: pantryTileTexture(), roughness: 0.55 })
+    );
+    tile.name = 'pantryFloor';
+    tile.position.set(-3.68, 0.012, 1.42);
+    tile.receiveShadow = true;
+    zone.add(tile);
+    [-0.48, 3.33].forEach((z) => {
+      zone.add(box(1.54, 0.03, 0.06, woodDark, -3.68, 0.015, z));
+    });
+    zone.add(box(0.06, 0.03, 3.85, woodDark, -2.95, 0.015, 1.42));
+
+    // 우드 슬랫 파티션 (북쪽 입구만 비움)
+    const partition = new THREE.Group();
+    partition.name = 'pantryPartition';
+    partition.position.set(-2.95, 0, 0);
+    zone.add(partition);
+    [-0.42, 2.6].forEach((z) => {
+      partition.add(box(0.12, 1.66, 0.12, woodDark, 0, 0.83, z));
+    });
+    partition.add(box(0.09, 0.1, 3.05, wood, 0, 1.62, 1.09));
+    for (let i = 0; i < 15; i += 1) {
+      partition.add(box(0.055, 1.5, 0.08, wood, 0, 0.79, -0.31 + i * 0.2));
+    }
+
+    // 남쪽(책장 쪽)은 막아 입구를 하나로
+    const southPanel = new THREE.Group();
+    southPanel.name = 'pantrySouth';
+    zone.add(southPanel);
+    for (let i = 0; i < 5; i += 1) {
+      southPanel.add(box(0.08, 1.5, 0.055, wood, -3.88 + i * 0.2, 0.79, -0.52));
+    }
+    southPanel.add(box(0.96, 0.1, 0.09, wood, -3.46, 1.62, -0.52));
+
+    // 입구 명패
+    const plate = new THREE.Mesh(
+      new THREE.PlaneGeometry(0.66, 0.245),
+      new THREE.MeshBasicMaterial({ map: pantryPlateTexture() })
+    );
+    plate.name = 'pantryPlate';
+    plate.position.set(-2.9, 1.86, 1.95);
+    plate.rotation.y = Math.PI / 2;
+    zone.add(plate);
+    [-0.22, 0.22].forEach((dz) => {
+      const rod = new THREE.Mesh(new THREE.CylinderGeometry(0.006, 0.006, 0.2, 6), metal);
+      rod.position.set(-2.93, 1.78, 1.95 + dz);
+      zone.add(rod);
+    });
+
+    // 카운터 끝에 붙박이 스툴 (하이 카운터에 앉아 마시는 자리)
+    const stool = new THREE.Group();
+    stool.name = 'pantryStool';
+    stool.position.set(-3.74, 0, 0.62);
+    zone.add(stool);
+    const seat = new THREE.Mesh(new THREE.CylinderGeometry(0.135, 0.135, 0.05, 16), standard('#e7b58f'));
+    seat.position.y = 0.66;
+    seat.castShadow = true;
+    stool.add(seat);
+    stool.add(box(0.05, 0.64, 0.05, woodDark, 0, 0.32, 0));
+    const stoolBase = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.14, 0.03, 16), woodDark);
+    stoolBase.position.y = 0.015;
+    stool.add(stoolBase);
+
+    // 싱크대 카운터 + 수도꼭지 + 정수기
+    const sink = new THREE.Group();
+    sink.name = 'pantrySink';
+    sink.position.set(-4.1, 0, 2.12);
+    zone.add(sink);
+    sink.add(box(0.5, 0.86, 0.7, wood, 0, 0.43, 0));
+    sink.add(box(0.56, 0.06, 0.76, standard('#e4c39d', { roughness: 0.7 }), 0, 0.89, 0));
+    sink.add(box(0.42, 0.04, 0.6, standard('#e4c39d'), 0, 0.3, 0));
+    sink.add(box(0.32, 0.14, 0.36, standard('#cfd6d4', { metalness: 0.4, roughness: 0.35 }), 0, 0.86, -0.08));
+    sink.add(box(0.25, 0.1, 0.3, standard('#aab4b1'), 0, 0.855, -0.08));
+    const tapPole = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.018, 0.26, 10), metal);
+    tapPole.position.set(0, 1.05, -0.28);
+    sink.add(tapPole);
+    sink.add(box(0.028, 0.028, 0.18, metal, 0, 1.18, -0.2));
+    const nozzle = new THREE.Mesh(new THREE.CylinderGeometry(0.014, 0.014, 0.08, 8), metal);
+    nozzle.position.set(0, 1.14, -0.12);
+    sink.add(nozzle);
+    const soap = new THREE.Mesh(new THREE.CylinderGeometry(0.032, 0.032, 0.13, 10), standard('#e9d9c2'));
+    soap.position.set(0.16, 0.985, -0.02);
+    sink.add(soap);
+    // 정수기
+    const purifier = new THREE.Group();
+    purifier.name = 'pantryPurifier';
+    purifier.position.set(0.02, 0.92, 0.27);
+    sink.add(purifier);
+    purifier.add(box(0.22, 0.44, 0.24, standard('#eef1ee', { roughness: 0.45 }), 0, 0.22, 0));
+    purifier.add(box(0.18, 0.16, 0.02, standard('#bcd9e6', { roughness: 0.3 }), 0, 0.3, 0.125));
+    purifier.add(box(0.05, 0.05, 0.06, metal, -0.05, 0.06, 0.14));
+    purifier.add(box(0.05, 0.05, 0.06, metal, 0.05, 0.06, 0.14));
+
+    // 벽면 메뉴판
+    const menu = new THREE.Mesh(
+      new THREE.PlaneGeometry(0.56, 0.7),
+      new THREE.MeshStandardMaterial({ map: pantryMenuTexture(), roughness: 0.85 })
+    );
+    menu.name = 'pantryMenu';
+    menu.position.set(-4.4, 1.58, 2.25);
+    menu.rotation.y = Math.PI / 2;
+    zone.add(menu);
+    zone.add(box(0.04, 0.78, 0.64, woodDark, -4.42, 1.58, 2.25));
+
+    // 미니 냉장고 (안쪽 끝)
+    const fridge = new THREE.Group();
+    fridge.name = 'pantryFridge';
+    fridge.position.set(-4.16, 0, 3.0);
+    zone.add(fridge);
+    fridge.add(box(0.56, 1.3, 0.58, standard('#f3f1ea', { roughness: 0.45, metalness: 0.15 }), 0, 0.65, 0));
+    fridge.add(box(0.5, 0.025, 0.02, standard('#cfcabf'), 0, 0.92, 0.295));
+    fridge.add(box(0.035, 0.42, 0.035, metal, 0.2, 1.06, 0.3));
+    fridge.add(box(0.09, 0.09, 0.015, standard('#e2a08a'), -0.12, 1.14, 0.3));
+    fridge.add(box(0.09, 0.09, 0.015, standard('#a8c4bb'), 0.02, 1.05, 0.3));
+
+    // 카운터 위 소품 · 허브 화분
+    const herb = this._makePlant(0.09, 0.2, 0.12);
+    herb.position.set(-4.06, 0.92, 1.55);
+    zone.add(herb);
+    ['#fffaf2', '#a8c4bb'].forEach((color, i) => {
+      const mug = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.04, 0.085, 12), standard(color));
+      mug.position.set(-4.02, 0.965, 2.0 + i * 0.14);
+      zone.add(mug);
+    });
+    // 접시 정리대
+    for (let i = 0; i < 3; i += 1) {
+      const plateMesh = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.09, 0.012, 16), standard('#fffdf6'));
+      plateMesh.position.set(-4.12, 0.95 + i * 0.018, 2.3);
+      plateMesh.rotation.z = 0.06;
+      zone.add(plateMesh);
+    }
+
+    // 팬던트 조명 두 개 (따뜻한 전구)
+    [0.85, 2.05].forEach((z) => {
+      const string = new THREE.Mesh(new THREE.CylinderGeometry(0.008, 0.008, 0.62, 6), standard('#7c6653'));
+      string.position.set(-3.7, 2.68, z);
+      zone.add(string);
+      const shade = new THREE.Mesh(new THREE.ConeGeometry(0.15, 0.14, 16, 1, true), standard('#e9c8a1', { side: THREE.DoubleSide, roughness: 0.9 }));
+      shade.position.set(-3.7, 2.3, z);
+      zone.add(shade);
+      const bulb = new THREE.Mesh(new THREE.SphereGeometry(0.05, 10, 10), new THREE.MeshBasicMaterial({ color: '#fff0cc' }));
+      bulb.position.set(-3.7, 2.24, z);
+      zone.add(bulb);
+    });
   }
 
   _makePlant(potRadius, height, potHeight) {
@@ -717,13 +1191,17 @@ export class OfficeScene {
       glass: new THREE.MeshStandardMaterial({ color: '#d5e9f2', transparent: true, opacity: 0.38, roughness: 0.15 }),
     };
 
-    // 다리 · 구두
-    [-0.105, 0.105].forEach((x) => {
+    // 다리 · 구두 (걷기 스윙을 위해 다리마다 피벗을 둠)
+    const legs = [-0.105, 0.105].map((x) => {
+      const pivot = new THREE.Group();
+      pivot.position.set(x, 0.32, 0);
       const leg = new THREE.Mesh(new THREE.CapsuleGeometry(0.062, 0.16, 4, 10), mats.trousers);
-      leg.position.set(x, 0.16, 0.015);
+      leg.position.set(0, -0.16, 0.015);
       leg.castShadow = true;
-      root.add(leg);
-      root.add(box(0.115, 0.07, 0.2, mats.shoes, x, 0.035, 0.05));
+      pivot.add(leg);
+      pivot.add(box(0.115, 0.07, 0.2, mats.shoes, 0, -0.285, 0.05));
+      root.add(pivot);
+      return pivot;
     });
 
     const addTorso = (radius, length, material, y) => {
@@ -931,6 +1409,34 @@ export class OfficeScene {
     const armL = makeArm(-0.238, -1);
     const armR = makeArm(0.238, 1);
 
+    // 탕비실 커피 타임에 손에 드는 머그컵 (평소엦 안보임)
+    const mug = new THREE.Group();
+    mug.name = 'handMug';
+    mug.position.set(0.005, -0.33, 0.075);
+    mug.visible = false;
+    const mugBody = new THREE.Mesh(new THREE.CylinderGeometry(0.052, 0.046, 0.09, 12), standard('#fffaf2', { roughness: 0.6 }));
+    mugBody.castShadow = true;
+    mug.add(mugBody);
+    const mugHandle = new THREE.Mesh(new THREE.TorusGeometry(0.03, 0.009, 6, 10), standard('#fffaf2', { roughness: 0.6 }));
+    mugHandle.position.set(0.055, 0, 0);
+    mugHandle.rotation.y = Math.PI / 2;
+    mug.add(mugHandle);
+    const mugCoffee = new THREE.Mesh(new THREE.CircleGeometry(0.042, 12), standard('#8a5a3b', { roughness: 0.9 }));
+    mugCoffee.rotation.x = -Math.PI / 2;
+    mugCoffee.position.y = 0.046;
+    mug.add(mugCoffee);
+    armR.add(mug);
+
+    // 캐릭터 클릭 영역 (사무실을 걸어다녀도 따라다님)
+    const hit = new THREE.Mesh(
+      new THREE.BoxGeometry(0.66, 1.3, 0.62),
+      new THREE.MeshBasicMaterial({ transparent: true, opacity: 0, depthWrite: false })
+    );
+    hit.position.set(0, 0.65, 0.02);
+    hit.userData.assistantId = String(assistant.id || '');
+    root.add(hit);
+    this.pickables.push(hit);
+
     // 완료 반짝이
     const sparkles = new THREE.Group();
     sparkles.position.y = 1.15;
@@ -944,12 +1450,25 @@ export class OfficeScene {
     }
     root.add(sparkles);
 
+    // 대화 중 머리 위에 뜨는 작은 말풍선
+    const speech = new THREE.Sprite(speechMaterial());
+    speech.name = 'chatBubble';
+    speech.scale.set(0.4, 0.33, 1);
+    speech.position.set(0.2, 1.46, 0.04);
+    speech.visible = false;
+    root.add(speech);
+
     return {
       root,
       bodyGroup,
       head,
       armL,
       armR,
+      legL: legs[0],
+      legR: legs[1],
+      mug,
+      speech,
+      hit,
       sparkles,
       hairTail: hairParts.tail,
       hairTailBase: hairParts.tailBase || 0,
@@ -1306,15 +1825,505 @@ export class OfficeScene {
     return { group, character, ring, screenMat, screenGlow, accent, lookKey: this._lookKey(assistant) };
   }
 
+  /* ── 자율 루틴 (책상 · 탕비실 · 라운지 · 동료와 대화) ──────── */
+
+  /* 캐릭터마다 고정된 작은 난수기 (아이폰에서도 가벼운 정수 연산) */
+  _rng(seed) {
+    let s = seed % 2147483647;
+    if (s <= 0) s += 2147483646;
+    return () => {
+      s = (s * 16807) % 2147483647;
+      return (s - 1) / 2147483646;
+    };
+  }
+
+  /* 책상 앞 의자 자리(월드 좌표) */
+  _seatWorld(obj) {
+    const rot = obj.group.rotation.y || 0;
+    const lz = -0.52;
+    return {
+      x: obj.group.position.x + lz * Math.sin(rot),
+      z: obj.group.position.z + lz * Math.cos(rot),
+    };
+  }
+
+  _initRoutine(obj, assistant) {
+    const seed = String(assistant.id || 'a').split('').reduce((acc, ch) => acc + ch.charCodeAt(0), 0);
+    const seat = this._seatWorld(obj);
+    obj.routine = {
+      mode: 'desk',
+      x: seat.x,
+      z: seat.z,
+      yaw: 0,
+      targetYaw: 0,
+      target: { x: seat.x, z: seat.z },
+      path: [{ x: seat.x, z: seat.z }],
+      pathIndex: 0,
+      next: 'desk',
+      spot: null,
+      lastSpot: null,
+      partner: null,
+      timer: 3 + (seed % 8) + (seed % 10) / 10,
+      walkPhase: 0,
+      returnTime: 0,
+      chatCooldown: 5,
+      rng: this._rng(seed || 11),
+    };
+    this._applyCharacterTransform(obj);
+  }
+
+  /* 루틴의 월드 좌표를 책상 그룹 기준 로컬 좌표로 바꿔 캐릭터를 움직임 */
+  _applyCharacterTransform(obj) {
+    const r = obj.routine;
+    if (!r || !obj.character) return;
+    const rot = obj.group.rotation.y || 0;
+    const dx = r.x - obj.group.position.x;
+    const dz = r.z - obj.group.position.z;
+    obj.character.root.position.x = dx * Math.cos(rot) - dz * Math.sin(rot);
+    obj.character.root.position.z = dx * Math.sin(rot) + dz * Math.cos(rot);
+    obj.character.root.rotation.y = r.yaw - rot;
+  }
+
+  _towardAngle(current, target, t) {
+    let diff = target - current;
+    while (diff > Math.PI) diff -= Math.PI * 2;
+    while (diff < -Math.PI) diff += Math.PI * 2;
+    return current + diff * Math.min(1, Math.max(0, t));
+  }
+
+  /* 책상·가구를 피해 걷는 길을 찾는 작은 격자 길찾기 (요청할 때만 계산) */
+  _navGrid() {
+    if (this._nav) return this._nav;
+    const cell = 0.2;
+    const minX = -4.35;
+    const minZ = -3.35;
+    const cols = Math.round(8.7 / cell) + 1;
+    const rows = Math.round(6.7 / cell) + 1;
+    const blocked = new Uint8Array(cols * rows);
+    const pad = 0.17;
+    const mark = (x1, z1, x2, z2) => {
+      const c0 = Math.max(0, Math.ceil((x1 - pad - minX) / cell));
+      const c1 = Math.min(cols - 1, Math.floor((x2 + pad - minX) / cell));
+      const r0 = Math.max(0, Math.ceil((z1 - pad - minZ) / cell));
+      const r1 = Math.min(rows - 1, Math.floor((z2 + pad - minZ) / cell));
+      for (let r = r0; r <= r1; r += 1) {
+        for (let c = c0; c <= c1; c += 1) blocked[r * cols + c] = 1;
+      }
+    };
+    FIXED_OBSTACLES.forEach((rect) => mark(rect[0], rect[1], rect[2], rect[3]));
+    this.objects.forEach((obj) => {
+      const x = obj.group.position.x;
+      const z = obj.group.position.z;
+      mark(x - 0.82, z - 0.98, x + 0.82, z + 0.45);
+    });
+    this._nav = { cell, minX, minZ, cols, rows, blocked };
+    return this._nav;
+  }
+
+  _navCell(nav, x, z) {
+    return [
+      Math.min(nav.cols - 1, Math.max(0, Math.round((x - nav.minX) / nav.cell))),
+      Math.min(nav.rows - 1, Math.max(0, Math.round((z - nav.minZ) / nav.cell))),
+    ];
+  }
+
+  _lineClear(nav, x1, z1, x2, z2, block) {
+    const steps = Math.max(1, Math.ceil(Math.hypot(x2 - x1, z2 - z1) / 0.12));
+    for (let i = 1; i <= steps; i += 1) {
+      const t = i / steps;
+      const [c, r] = this._navCell(nav, x1 + (x2 - x1) * t, z1 + (z2 - z1) * t);
+      if (block[r * nav.cols + c]) return false;
+    }
+    return true;
+  }
+
+  _nearestFree(nav, block, x, z, maxR) {
+    const [c0, r0] = this._navCell(nav, x, z);
+    const maxCells = Math.ceil(maxR / nav.cell);
+    let best = -1;
+    let bestD = Infinity;
+    for (let dr = -maxCells; dr <= maxCells; dr += 1) {
+      for (let dc = -maxCells; dc <= maxCells; dc += 1) {
+        const c = c0 + dc;
+        const r = r0 + dr;
+        if (c < 0 || c >= nav.cols || r < 0 || r >= nav.rows) continue;
+        const idx = r * nav.cols + c;
+        if (block[idx]) continue;
+        const d = dc * dc + dr * dr;
+        if (d < bestD) { bestD = d; best = idx; }
+      }
+    }
+    return best;
+  }
+
+  /* 시작·끝을 잊는 A* (계산은 걷기 시작할 때 한 번만) */
+  _findPath(from, to) {
+    const nav = this._navGrid();
+    const straight = [{ x: to.x, z: to.z }];
+    if (this._lineClear(nav, from.x, from.z, to.x, to.z, nav.blocked)) return straight;
+
+    const { cols, rows, cell, minX, minZ } = nav;
+    const block = nav.blocked;
+    const startCell = this._navCell(nav, from.x, from.z);
+    const goalCell = this._navCell(nav, to.x, to.z);
+    let start = startCell[1] * cols + startCell[0];
+    let goal = goalCell[1] * cols + goalCell[0];
+    // 책상 앞 의자 자리처럼 막힘 구역 안에서 시작·종료해도 가까운 빈 칸으로
+    if (block[start]) start = this._nearestFree(nav, block, from.x, from.z, 1.4);
+    if (block[goal]) goal = this._nearestFree(nav, block, to.x, to.z, 1.4);
+    if (start < 0 || goal < 0 || start === goal) return straight;
+
+    const size = cols * rows;
+    const cost = new Float32Array(size).fill(Infinity);
+    const prev = new Int32Array(size).fill(-1);
+    const closed = new Uint8Array(size);
+    cost[start] = 0;
+
+    // 이진 힘
+    const heapIdx = [];
+    const heapF = [];
+    const push = (idx, f) => {
+      heapIdx.push(idx);
+      heapF.push(f);
+      let i = heapIdx.length - 1;
+      while (i > 0) {
+        const p = (i - 1) >> 1;
+        if (heapF[p] <= heapF[i]) break;
+        [heapF[p], heapF[i]] = [heapF[i], heapF[p]];
+        [heapIdx[p], heapIdx[i]] = [heapIdx[i], heapIdx[p]];
+        i = p;
+      }
+    };
+    const pop = () => {
+      const top = heapIdx[0];
+      const lastIdx = heapIdx.pop();
+      const lastF = heapF.pop();
+      if (heapIdx.length) {
+        heapIdx[0] = lastIdx;
+        heapF[0] = lastF;
+        let i = 0;
+        for (;;) {
+          const l = i * 2 + 1;
+          const r = l + 1;
+          let m = i;
+          if (l < heapF.length && heapF[l] < heapF[m]) m = l;
+          if (r < heapF.length && heapF[r] < heapF[m]) m = r;
+          if (m === i) break;
+          [heapF[m], heapF[i]] = [heapF[i], heapF[m]];
+          [heapIdx[m], heapIdx[i]] = [heapIdx[i], heapIdx[m]];
+          i = m;
+        }
+      }
+      return top;
+    };
+
+    const heuristic = (idx) => {
+      const c = idx % cols;
+      const r = (idx - c) / cols;
+      const dx = Math.abs(c - goalCell[0]);
+      const dz = Math.abs(r - goalCell[1]);
+      return (dx + dz) + (Math.SQRT2 - 2) * Math.min(dx, dz);
+    };
+    push(start, heuristic(start));
+
+    const dirs = [[1, 0, 1], [-1, 0, 1], [0, 1, 1], [0, -1, 1], [1, 1, Math.SQRT2], [1, -1, Math.SQRT2], [-1, 1, Math.SQRT2], [-1, -1, Math.SQRT2]];
+    let found = false;
+    let guard = 0;
+    while (heapIdx.length && guard < size * 4) {
+      guard += 1;
+      const current = pop();
+      if (current === goal) { found = true; break; }
+      if (closed[current]) continue;
+      closed[current] = 1;
+      const c = current % cols;
+      const r = (current - c) / cols;
+      for (let d = 0; d < dirs.length; d += 1) {
+        const nc = c + dirs[d][0];
+        const nr = r + dirs[d][1];
+        if (nc < 0 || nc >= cols || nr < 0 || nr >= rows) continue;
+        const next = nr * cols + nc;
+        if (block[next] || closed[next]) continue;
+        if (dirs[d][0] && dirs[d][1]) {
+          if (block[r * cols + nc] || block[nr * cols + c]) continue;
+        }
+        const nextCost = cost[current] + dirs[d][2];
+        if (nextCost < cost[next]) {
+          cost[next] = nextCost;
+          prev[next] = current;
+          push(next, nextCost + heuristic(next));
+        }
+      }
+    }
+    if (!found) return straight;
+
+    const cells = [];
+    let cursor = goal;
+    while (cursor !== -1 && cursor !== start) {
+      cells.push(cursor);
+      cursor = prev[cursor];
+    }
+    cells.reverse();
+    const points = cells.map((idx) => {
+      const c = idx % cols;
+      const r = (idx - c) / cols;
+      return { x: minX + c * cell, z: minZ + r * cell };
+    });
+    points.unshift({ x: from.x, z: from.z });
+    points.push({ x: to.x, z: to.z });
+
+    // 직선으로 지날 수 있는 곳은 건너뛰어 부드럽게
+    const smooth = [];
+    let anchorX = from.x;
+    let anchorZ = from.z;
+    let i = 0;
+    while (i < points.length) {
+      let far = i;
+      for (let j = points.length - 1; j >= i; j -= 1) {
+        if (this._lineClear(nav, anchorX, anchorZ, points[j].x, points[j].z, block)) {
+          far = j;
+          break;
+        }
+      }
+      smooth.push(points[far]);
+      anchorX = points[far].x;
+      anchorZ = points[far].z;
+      i = far + 1;
+    }
+    return smooth.length ? smooth : straight;
+  }
+
+  _buildPath(from, to) {
+    return this._findPath(from, to);
+  }
+
+  _beginWalk(obj, spot, next) {
+    const r = obj.routine;
+    r.path = this._findPath({ x: r.x, z: r.z }, spot);
+    r.pathIndex = 0;
+    r.mode = 'walk';
+    r.spot = spot;
+    r.next = next;
+    r.target = r.path[0];
+    r.returnTime = 0;
+  }
+
+  _beginReturn(obj) {
+    const r = obj.routine;
+    const seat = this._seatWorld(obj);
+    r.path = this._findPath({ x: r.x, z: r.z }, seat);
+    r.pathIndex = 0;
+    r.mode = 'return';
+    r.next = 'desk';
+    r.spot = null;
+    r.partner = null;
+    r.target = r.path[0];
+    r.returnTime = 0;
+  }
+
+  _snapToSeat(obj) {
+    const r = obj.routine;
+    if (!r) return;
+    const seat = this._seatWorld(obj);
+    r.x = seat.x;
+    r.z = seat.z;
+    r.mode = 'desk';
+    r.next = 'desk';
+    r.spot = null;
+    r.partner = null;
+    r.path = [{ x: seat.x, z: seat.z }];
+    r.pathIndex = 0;
+    r.target = { x: seat.x, z: seat.z };
+    r.yaw = 0;
+    r.targetYaw = 0;
+    r.timer = 6 + r.rng() * 8;
+    this._applyCharacterTransform(obj);
+  }
+
+  _deskSpot(obj) {
+    const seat = this._seatWorld(obj);
+    return { id: 'desk', x: seat.x, z: seat.z, yaw: 0, wait: [6, 12] };
+  }
+
+  /* 지난번에 갔던 곳은 피해 다음 장소를 고름 (탕비실·라운지 쪽을 조금 더 자주) */
+  _pickSpot(obj) {
+    const r = obj.routine;
+    const pool = ROAM_SPOTS.filter((spot) => spot !== r.lastSpot);
+    const list = pool.length ? pool : ROAM_SPOTS;
+    let roll = r.rng() * list.length;
+    for (let i = 0; i < list.length; i += 1) {
+      const spot = list[i];
+      const weight = spot.id === 'coffee' ? 1.35 : spot.id === 'lounge' ? 1.15 : 1;
+      roll -= weight;
+      if (roll <= 0) return spot;
+    }
+    return list[list.length - 1];
+  }
+
+  _decideRoutine(obj) {
+    const r = obj.routine;
+    const roll = r.rng();
+    if (r.mode === 'desk') {
+      const spot = this._pickSpot(obj);
+      this._beginWalk(obj, spot, spot.id);
+      return;
+    }
+    if (roll < 0.42) {
+      this._beginWalk(obj, this._deskSpot(obj), 'desk');
+    } else {
+      const spot = this._pickSpot(obj);
+      this._beginWalk(obj, spot, spot.id);
+    }
+  }
+
+  _arrive(obj) {
+    const r = obj.routine;
+    r.x = r.target.x;
+    r.z = r.target.z;
+    if (r.next === 'desk' || !r.spot) {
+      r.mode = 'desk';
+      r.next = 'desk';
+      r.spot = null;
+      r.targetYaw = 0;
+      r.timer = 7 + r.rng() * 8;
+    } else {
+      r.mode = r.spot.id;
+      r.targetYaw = r.spot.yaw;
+      r.timer = r.spot.wait[0] + r.rng() * (r.spot.wait[1] - r.spot.wait[0]);
+      r.lastSpot = r.spot;
+    }
+    this._applyCharacterTransform(obj);
+  }
+
+  _moveToward(obj, dt) {
+    const r = obj.routine;
+    const target = r.path[r.pathIndex] || r.target;
+    r.target = target;
+    const dx = target.x - r.x;
+    const dz = target.z - r.z;
+    const dist = Math.hypot(dx, dz);
+    if (dist < 0.05) {
+      if (r.pathIndex < r.path.length - 1) {
+        r.pathIndex += 1;
+        return;
+      }
+      this._arrive(obj);
+      return;
+    }
+    const speed = r.mode === 'return' ? RETURN_SPEED : WALK_SPEED;
+    const step = Math.min(dist, speed * dt);
+    r.x += (dx / dist) * step;
+    r.z += (dz / dist) * step;
+    r.walkPhase += step * 4.6;
+    r.targetYaw = Math.atan2(dx, dz);
+    if (r.mode === 'return') {
+      r.returnTime += dt;
+      if (r.returnTime > 4) this._snapToSeat(obj);
+    }
+  }
+
+  _startChat(idA, a, idB, b) {
+    const ra = a.routine;
+    const rb = b.routine;
+    const dx = rb.x - ra.x;
+    const dz = rb.z - ra.z;
+    ra.mode = 'chat';
+    rb.mode = 'chat';
+    ra.partner = idB;
+    rb.partner = idA;
+    ra.spot = null;
+    rb.spot = null;
+    ra.targetYaw = Math.atan2(dx, dz);
+    rb.targetYaw = Math.atan2(-dx, -dz);
+    ra.timer = 6 + ra.rng() * 3;
+    rb.timer = ra.timer + 0.8 + rb.rng() * 1.4;
+  }
+
+  _endChat(obj) {
+    const r = obj.routine;
+    r.mode = 'idle';
+    r.partner = null;
+    r.chatCooldown = 16 + r.rng() * 10;
+    r.timer = 1 + r.rng() * 2;
+    r.targetYaw = r.yaw;
+  }
+
+  /* 서로 가까이 선 두 비서가 마주 보며 대화를 시작 */
+  _updateChats() {
+    const standing = [];
+    this.objects.forEach((obj, id) => {
+      const r = obj.routine;
+      if (!r) return;
+      if (r.mode === 'coffee' || r.mode === 'lounge' || r.mode === 'tea' || r.mode === 'window') {
+        if (r.chatCooldown <= 0 && r.timer > 2.5) standing.push({ id, obj });
+      }
+    });
+    for (let i = 0; i < standing.length; i += 1) {
+      for (let j = i + 1; j < standing.length; j += 1) {
+        const a = standing[i].obj.routine;
+        const b = standing[j].obj.routine;
+        if (a.mode === 'chat' || b.mode === 'chat') continue;
+        const distance = Math.hypot(b.x - a.x, b.z - a.z);
+        if (distance > 1.55 || distance < 0.4) continue;
+        this._startChat(standing[i].id, standing[i].obj, standing[j].id, standing[j].obj);
+        return;
+      }
+    }
+  }
+
+  _updateRoutine(obj, dt) {
+    const r = obj.routine;
+    if (!r) return;
+    r.chatCooldown = Math.max(0, r.chatCooldown - dt);
+    const locked = obj.status === '진행 중' || obj.status === '검토 대기';
+
+    if (locked && r.mode !== 'desk' && r.mode !== 'return') this._beginReturn(obj);
+
+    if (r.mode === 'walk' || r.mode === 'return') {
+      this._moveToward(obj, dt);
+    } else if (r.mode === 'chat') {
+      const partner = r.partner ? this.objects.get(r.partner) : null;
+      if (!partner || !partner.routine || partner.routine.mode !== 'chat') {
+        this._endChat(obj);
+      } else {
+        r.timer -= dt;
+        if (r.timer <= 0) this._endChat(obj);
+      }
+    } else {
+      r.timer -= dt;
+      if (r.timer <= 0 && !locked) this._decideRoutine(obj);
+    }
+
+    r.yaw = this._towardAngle(r.yaw, r.targetYaw, dt * 8);
+    this._applyCharacterTransform(obj);
+  }
+
+  /* 업무 상태가 바뀌었을 때: 진행 중·검토 대기는 곧 책상으로 복귀 */
+  _onStatusChange(obj, status) {
+    const r = obj.routine;
+    if (!r) return;
+    if (status === '진행 중' || status === '검토 대기') {
+      if (r.mode !== 'desk') this._beginReturn(obj);
+      r.next = 'desk';
+    } else if (r.mode === 'desk') {
+      r.timer = Math.max(r.timer, 1.2 + r.rng() * 2);
+    }
+  }
+
   /* ── 공개 API ──────────────────────────────────────────── */
 
   setAssistants(list) {
     const active = (list || []).filter((a) => a && a.is_active !== false);
     const activeIds = new Set(active.map((a) => String(a.id)));
+    this._nav = null;
 
     this.objects.forEach((obj, id) => {
       if (!activeIds.has(String(id))) {
         this.room.remove(obj.group);
+        if (obj.character && obj.character.hit) {
+          this.pickables = this.pickables.filter((p) => p !== obj.character.hit);
+        }
+        const index = this.characters.indexOf(obj.character);
+        if (index >= 0) this.characters.splice(index, 1);
         this._disposeGroup(obj.group);
         this.pickables = this.pickables.filter((p) => p.userData.assistantId !== id);
         this.objects.delete(id);
@@ -1324,6 +2333,7 @@ export class OfficeScene {
     active.forEach((assistant, index) => {
       const id = String(assistant.id);
       let obj = this.objects.get(id);
+      let seatMoved = false;
       if (!obj) {
         obj = this._makeDesk(assistant);
         const position = this._deskPosition(assistant, index, active.length);
@@ -1333,10 +2343,18 @@ export class OfficeScene {
         this.room.add(obj.group);
         this.characters.push(obj.character);
         this.objects.set(id, obj);
+        this._initRoutine(obj, assistant);
       } else {
-        obj.group.position.set(Number(assistant.desk_x) || 0, 0, Number(assistant.desk_z) || 0);
+        const px = Number(assistant.desk_x) || 0;
+        const pz = Number(assistant.desk_z) || 0;
+        if (obj.group.position.x !== px || obj.group.position.z !== pz) {
+          obj.group.position.set(px, 0, pz);
+          seatMoved = true;
+        }
       }
-      obj.status = assistant.status || '대기';
+      const nextStatus = assistant.status || '대기';
+      const statusChanged = obj.status !== nextStatus;
+      obj.status = nextStatus;
       obj.assistant = assistant;
       const lookKey = this._lookKey(assistant);
       if (obj.lookKey !== lookKey) {
@@ -1358,6 +2376,13 @@ export class OfficeScene {
         }
       }
       if (obj.ring) obj.ring.visible = this.selectedId === id;
+
+      if (statusChanged) this._onStatusChange(obj, nextStatus);
+      if (seatMoved) {
+        if (obj.routine && (obj.routine.mode === 'desk' || obj.routine.mode === 'return')) {
+          this._snapToSeat(obj);
+        }
+      }
     });
 
     this.assistants = active;
@@ -1372,7 +2397,7 @@ export class OfficeScene {
     }
     const spots = [
       { x: -1.65, z: 0.35 }, { x: 1.65, z: 0.35 },
-      { x: -2.2, z: 1.9 }, { x: 2.2, z: 1.9 },
+      { x: -2.0, z: 1.9 }, { x: 2.2, z: 1.9 },
       { x: 0, z: 2.3 },
     ];
     const spot = spots[index % spots.length];
@@ -1388,17 +2413,18 @@ export class OfficeScene {
   /* 스타일을 바꾸면 그 자리에서 캐릭터만 다시 만듭니다. */
   _rebuildCharacter(obj, assistant) {
     if (obj.character) {
+      if (obj.character.hit) this.pickables = this.pickables.filter((p) => p !== obj.character.hit);
       obj.group.remove(obj.character.root);
       this._disposeGroup(obj.character.root);
       const index = this.characters.indexOf(obj.character);
       if (index >= 0) this.characters.splice(index, 1);
     }
     const character = this._makeCharacter(assistant);
-    character.root.position.set(0, 0, -0.52);
     character.root.userData.assistantId = String(assistant.id);
     obj.group.add(character.root);
     obj.character = character;
     this.characters.push(character);
+    if (obj.routine) this._applyCharacterTransform(obj);
   }
 
   select(id) {
@@ -1543,9 +2569,78 @@ export class OfficeScene {
     const root = character.root;
     const body = character.bodyGroup;
     const head = character.head;
+    const routine = obj.routine;
+    const action = routine ? routine.mode : 'desk';
     let monitorPulse = 0;
 
-    if (status === '진행 중') {
+    // 앞 프레임의 자세가 남지 않게 초기화
+    character.mug.visible = false;
+    character.speech.visible = false;
+    character.sparkles.visible = false;
+    character.legL.rotation.x = 0;
+    character.legR.rotation.x = 0;
+    body.rotation.x = 0;
+    body.rotation.z = 0;
+    body.scale.y = 1;
+    head.rotation.x = 0;
+    head.rotation.z = 0;
+    root.position.y = 0;
+
+    if (action === 'walk' || action === 'return') {
+      // 걷기: 팔다리를 번갈아 흔들고, 이동 방향은 루틴이 회전시켜 둠
+      const swing = Math.sin(routine.walkPhase);
+      character.legL.rotation.x = swing * 0.58;
+      character.legR.rotation.x = -swing * 0.58;
+      character.armL.rotation.x = -swing * 0.52;
+      character.armR.rotation.x = swing * 0.52;
+      character.armL.rotation.z = -0.12;
+      character.armR.rotation.z = 0.12;
+      head.rotation.x = 0.02;
+      head.rotation.y = Math.sin(t * 0.7) * 0.12;
+      body.rotation.x = 0.03;
+      root.position.y = Math.abs(Math.sin(routine.walkPhase)) * 0.03;
+      character.sparkles.visible = status === '완료';
+    } else if (action === 'coffee') {
+      // 탕비실에서 머그컵을 들고 한 모금
+      character.mug.visible = true;
+      const sip = Math.max(0, Math.sin(t * 0.85 + 1.1));
+      const drinking = sip > 0.58;
+      character.armR.rotation.x = drinking ? -2.5 + Math.sin(t * 9) * 0.015 : -0.98 + Math.sin(t * 1.6) * 0.07;
+      character.armR.rotation.z = 0.34;
+      character.armL.rotation.x = -0.16 + Math.sin(t * 1.3) * 0.08;
+      character.armL.rotation.z = -0.26;
+      head.rotation.x = drinking ? -0.24 : 0.04;
+      head.rotation.y = Math.sin(t * 0.6) * 0.18;
+      body.rotation.x = 0.02;
+      character.sparkles.visible = status === '완료';
+    } else if (action === 'chat') {
+      // 동료와 마주 보며 고개를 끄덕이고 손짓
+      character.speech.visible = true;
+      const nod = Math.sin(t * 3.4);
+      character.armR.rotation.x = -0.52 + Math.sin(t * 2.4) * 0.36;
+      character.armR.rotation.z = 0.52 + Math.sin(t * 2.4) * 0.18;
+      character.armL.rotation.x = -0.2 + Math.sin(t * 1.9 + 1.3) * 0.16;
+      character.armL.rotation.z = -0.3;
+      head.rotation.x = nod * 0.1;
+      head.rotation.y = Math.sin(t * 1.1) * 0.1;
+      body.rotation.x = 0.02;
+      body.rotation.z = Math.sin(t * 1.6) * 0.02;
+      character.sparkles.visible = status === '완료';
+    } else if (action === 'lounge' || action === 'tea' || action === 'window' || action === 'idle') {
+      // 라운지·창가에서 잠깐 서성이며 쉬기
+      const stretch = action === 'lounge' ? Math.max(0, (Math.sin(t * 0.37 + 0.6) - 0.72) / 0.28) : 0;
+      const sway = Math.sin(t * 0.8);
+      character.armL.rotation.x = stretch > 0 ? -2.45 * stretch : -0.1 + sway * 0.07;
+      character.armR.rotation.x = stretch > 0 ? -2.45 * stretch : -0.1 - sway * 0.07;
+      character.armL.rotation.z = -0.2 - stretch * 0.5;
+      character.armR.rotation.z = 0.2 + stretch * 0.5;
+      const lookUp = action === 'window' ? -0.16 : 0;
+      head.rotation.x = stretch > 0 ? -0.22 * stretch : lookUp + Math.sin(t * 0.9) * 0.03;
+      head.rotation.y = action === 'window' ? Math.sin(t * 0.45) * 0.18 : Math.sin(t * 0.5) * 0.34;
+      body.rotation.x = Math.sin(t * 1.2) * 0.018;
+      root.position.y = Math.sin(t * 1.2) * 0.006;
+      character.sparkles.visible = status === '완료';
+    } else if (status === '진행 중') {
       character.armL.rotation.x = -0.55 + Math.sin(t * 13) * 0.38;
       character.armR.rotation.x = -0.55 + Math.cos(t * 13) * 0.38;
       character.armL.rotation.z = -0.1;
@@ -1555,7 +2650,6 @@ export class OfficeScene {
       body.rotation.x = 0.05;
       root.position.y = Math.sin(t * 2.2) * 0.012;
       monitorPulse = 0.12;
-      character.sparkles.visible = false;
     } else if (status === '검토 대기') {
       character.armR.rotation.x = -2.15 + Math.sin(t * 2.6) * 0.22;
       character.armR.rotation.z = 0.55;
@@ -1565,7 +2659,6 @@ export class OfficeScene {
       head.rotation.y = Math.sin(t * 0.8) * 0.18;
       body.rotation.x = -0.02 + Math.sin(t * 1.8) * 0.02;
       root.position.y = 0;
-      character.sparkles.visible = false;
       monitorPulse = 0.06;
     } else if (status === '완료') {
       const hop = Math.abs(Math.sin(t * 2.6));
@@ -1592,7 +2685,6 @@ export class OfficeScene {
       body.rotation.x = Math.sin(t * 1.6) * 0.012;
       body.scale.y = 1 + Math.sin(t * 1.8) * 0.008;
       root.position.y = 0;
-      character.sparkles.visible = false;
     }
 
     if (obj.screenMat) {
@@ -1621,6 +2713,15 @@ export class OfficeScene {
     const loop = () => {
       if (this.disposed) return;
       const time = this.clock.getElapsedTime();
+      let dt = this._lastTime === undefined ? 0 : time - this._lastTime;
+      this._lastTime = time;
+      if (!(dt > 0)) dt = 0;
+      if (dt > 0.1) dt = 0.1;
+
+      // 자율 루틴(위치·방향) 먼저, 그 다음 모션 · 대화
+      this.objects.forEach((obj) => this._updateRoutine(obj, dt));
+      this._updateChats();
+
       this.objects.forEach((obj) => {
         if (obj.character) this._animateCharacter(obj.character, obj, time);
       });
@@ -1632,7 +2733,12 @@ export class OfficeScene {
           const obj = this.objects.get(String(assistant.id));
           if (!obj) return null;
           const world = new THREE.Vector3();
-          obj.group.localToWorld(world.set(0, 1.95, -0.5));
+          if (obj.character && obj.character.head) {
+            obj.character.head.getWorldPosition(world);
+            world.y += 0.42;
+          } else {
+            obj.group.localToWorld(world.set(0, 1.95, -0.5));
+          }
           const point = this.project(world.x, world.y, world.z);
           return point ? { id: String(assistant.id), x: point.x, y: point.y, visible: point.visible } : null;
         }).filter(Boolean);
@@ -1650,8 +2756,12 @@ export class OfficeScene {
     group.traverse((child) => {
       if (child.geometry) child.geometry.dispose();
       if (child.material) {
-        if (Array.isArray(child.material)) child.material.forEach((m) => m.dispose && m.dispose());
-        else if (child.material.dispose) child.material.dispose();
+        const materials = Array.isArray(child.material) ? child.material : [child.material];
+        materials.forEach((mat) => {
+          if (!mat || typeof mat.dispose !== 'function') return;
+          if (mat.userData && mat.userData.shared) return; // 여러 캐릭터가 함께 쓰는 재질은 남겨 둠
+          mat.dispose();
+        });
       }
     });
   }

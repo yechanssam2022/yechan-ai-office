@@ -10,7 +10,7 @@ ctx.eval(src)
 ctx.eval("""
 var now = new Date(2026, 10, 30, 3, 45, 0); // 2026-11-30 03:45 KST
 function iso(d){ return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')+' '+String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0'); }
-function run(text){ var r = parseScheduleText(text, now); return JSON.stringify({text:text, ok:r.ok, title:r.title, start:r.start?iso(r.start):null, end:r.end?iso(r.end):null, recurrence:r.recurrence, priority:r.priority, remind:r.remindMinutes, location:r.location, warnings:r.warnings}); }
+function run(text){ var r = parseScheduleText(text, now); return JSON.stringify({text:text, ok:r.ok, title:r.title, start:r.start?iso(r.start):null, end:r.end?iso(r.end):null, spanEnd:r.spanEnd?iso(r.spanEnd):null, spanDays:r.spanDays, recurrence:r.recurrence, priority:r.priority, remind:r.remindMinutes, location:r.location, warnings:r.warnings}); }
 """)
 
 cases = [
@@ -26,6 +26,13 @@ cases = [
     "30분 전 알림으로 내일 2시 통화",
     "수요일 7시 저녁 식사",
     "중요! 모레 오전 11시 장소: 3층 회의실 기획 회의",
+    # 기간 일정
+    "월요일부터 일요일까지 기초학력 연수 오전 9시부터 12시까지",
+    "12/1~12/7 겨울 집중 연수",
+    "12월 1일부터 12월 7일까지 연수",
+    "12월 1일부터 7일까지 워크숍",
+    "월~금 워크숍",
+    "오늘부터 모레까지 집중 점검",
 ]
 for c in cases:
     res = json.loads(ctx.eval("run(%s)" % json.dumps(c)))

@@ -13,7 +13,7 @@ const DESK_SPOTS = [
   { value: 'auto', label: '자동 배치', x: null, z: null },
   { value: 'left', label: '왼쪽 책상', x: -1.65, z: 0.35 },
   { value: 'right', label: '오른쪽 책상', x: 1.65, z: 0.35 },
-  { value: 'front-left', label: '앞쪽 왼편', x: -2.1, z: 1.75 },
+  { value: 'front-left', label: '앞쪽 왼편', x: -1.95, z: 1.75 },
   { value: 'front-right', label: '앞쪽 오른편', x: 2.1, z: 1.75 },
 ];
 

@@ -82,6 +82,99 @@ function applyMeridiem(hour, meridiem) {
 const MERIDIEM = '(오전|오후|아침|점심|저녁|밤|새벽)';
 
 /**
+ * "월요일부터 일요일까지", "12/1~12/7", "12월 1일부터 12월 7일까지"처럼
+ * 두 날짜 사이의 기간을 찾습니다. 찾으면 { start, end, matched } 를 돌려줍니다.
+ */
+function parseSpanRange(text, now) {
+  const today = startOfDay(now);
+  const WD = '(월|화|수|목|금|토|일)';
+  const SEP = '(?:부터|~|∼|에서|-|에서부터)';
+  const UNTIL = '(?:까지)?';
+  let m;
+
+  // 0) 상대 날짜 ~ 상대 날짜 (예: "오늘부터 모레까지")
+  const RELATIVE = { '오늘': 0, '금일': 0, '내일': 1, '명일': 1, '모레': 2, '글피': 3 };
+  m = text.match(/(오늘|금일|내일|명일|모레|글피)\s*부터\s*(오늘|금일|내일|명일|모레|글피)\s*(?:까지)?/);
+  if (m) {
+    const startOffset = RELATIVE[m[1]];
+    const endOffset = RELATIVE[m[2]];
+    if (endOffset >= startOffset) {
+      return { start: addDays(today, startOffset), end: addDays(today, endOffset), matched: m[0] };
+    }
+  }
+
+  // 1) 요일 ~ 요일 (예: "월요일부터 일요일까지", "이번 주 금요일~일요일")
+  m = text.match(new RegExp('(이번\\s*주\\s*)?' + WD + '\\s*요일\\s*' + SEP + '\\s*' + WD + '\\s*요일\\s*' + UNTIL));
+  if (m) {
+    const startIdx = weekdayIndex(m[2]);
+    const endIdx = weekdayIndex(m[3]);
+    if (startIdx >= 0 && endIdx >= 0) {
+      const start = m[1] ? weekdayInWeek(now, 0, startIdx) : upcomingWeekday(now, startIdx);
+      let delta = (endIdx - startIdx + 7) % 7;
+      if (delta === 0) delta = 7;
+      if (delta > 6) delta = 6;
+      return { start, end: addDays(start, delta), matched: m[0] };
+    }
+  }
+
+  // 1-2) 줄임 요일 (예: "월~금 워크숍")
+  m = text.match(new RegExp('(?:^|\\s)' + WD + '\\s*[~∼]\\s*' + WD + '(?=\\s|$)'));
+  if (m) {
+    const startIdx = weekdayIndex(m[1]);
+    const endIdx = weekdayIndex(m[2]);
+    if (startIdx >= 0 && endIdx >= 0) {
+      const start = upcomingWeekday(now, startIdx);
+      let delta = (endIdx - startIdx + 7) % 7;
+      if (delta === 0) delta = 7;
+      if (delta > 6) delta = 6;
+      return { start, end: addDays(start, delta), matched: m[0].trim() };
+    }
+  }
+
+  // 2) 월/일 ~ 월/일 (예: "12월 1일부터 12월 7일까지")
+  m = text.match(new RegExp('(\\d{1,2})\\s*월\\s*(\\d{1,2})\\s*일?\\s*' + SEP + '\\s*(\\d{1,2})\\s*월\\s*(\\d{1,2})\\s*일\\s*' + UNTIL));
+  if (m) {
+    const startMonth = Number(m[1]);
+    const startDay = Number(m[2]);
+    let start = safeDate(today.getFullYear(), startMonth, startDay);
+    if (start && start < today) start = safeDate(today.getFullYear() + 1, startMonth, startDay);
+    let end = safeDate(start ? start.getFullYear() : today.getFullYear(), Number(m[3]), Number(m[4]));
+    if (start && end && end < start) end = safeDate(start.getFullYear() + 1, Number(m[3]), Number(m[4]));
+    if (start && end) return { start, end, matched: m[0] };
+  }
+
+  // 3) 월/일 ~ 일 (같은 달 안에서, 예: "12월 1일부터 7일까지")
+  m = text.match(new RegExp('(\\d{1,2})\\s*월\\s*(\\d{1,2})\\s*일\\s*' + SEP + '\\s*(\\d{1,2})\\s*일\\s*' + UNTIL));
+  if (m) {
+    let start = safeDate(today.getFullYear(), Number(m[1]), Number(m[2]));
+    if (start && start < today) start = safeDate(today.getFullYear() + 1, Number(m[1]), Number(m[2]));
+    if (start) {
+      let end = safeDate(start.getFullYear(), Number(m[1]), Number(m[3]));
+      if (end && end < start) end = safeDate(start.getFullYear(), Number(m[1]) + 1, Number(m[3]));
+      if (end) return { start, end, matched: m[0] };
+    }
+  }
+
+  // 4) m/d ~ m/d (예: "12/1~12/7", "12.1 - 12.7")
+  m = text.match(new RegExp('(\\d{1,2})\\s*[\\/.]\\s*(\\d{1,2})\\s*' + SEP + '\\s*(\\d{1,2})\\s*[\\/.]\\s*(\\d{1,2})\\s*' + UNTIL));
+  if (m) {
+    const startMonth = Number(m[1]);
+    const startDay = Number(m[2]);
+    const endMonth = Number(m[3]);
+    const endDay = Number(m[4]);
+    if (startMonth <= 12 && startDay <= 31 && endMonth <= 12 && endDay <= 31) {
+      let start = safeDate(today.getFullYear(), startMonth, startDay);
+      if (start && start < today) start = safeDate(today.getFullYear() + 1, startMonth, startDay);
+      let end = safeDate(start ? start.getFullYear() : today.getFullYear(), endMonth, endDay);
+      if (start && end && end < start) end = safeDate(start.getFullYear() + 1, endMonth, endDay);
+      if (start && end) return { start, end, matched: m[0] };
+    }
+  }
+
+  return null;
+}
+
+/**
  * @param {string} raw 사용자가 입력한 문장
  * @param {Date} now 기준 시각
  * @returns {object} 파싱 결과
@@ -140,6 +233,16 @@ export function parseScheduleText(raw, now = new Date()) {
       remindMinutes = Number(m[1]) * 60;
       rest = rest.replace(m[0], ' ').replace(/(으로|로)?\s*알림(으로|은|을|이)?/g, ' ');
     }
+  }
+
+  // ── 기간 일정: "월요일부터 일요일까지", "12/1~12/7" ─────────
+  let spanEnd = null;
+  const spanRange = parseSpanRange(rest, now);
+  if (spanRange) {
+    baseDate = spanRange.start;
+    spanEnd = spanRange.end;
+    matched.span = spanRange.matched;
+    rest = rest.replace(spanRange.matched, ' ');
   }
 
   // ── 반복 ────────────────────────────────────────────────────
@@ -345,6 +448,8 @@ export function parseScheduleText(raw, now = new Date()) {
     startISO: start.toISOString(),
     endISO: end.toISOString(),
     allDay: !matched.time,
+    spanEnd,
+    spanDays: spanEnd ? Math.round((startOfDay(spanEnd) - baseDate) / 86400000) + 1 : 1,
     recurrence,
     recurrenceDay,
     priority,

@@ -299,6 +299,15 @@ function demoData(now) {
         location: '', priority: 'low', memo: '[데모 예시]', recurrence: 'none',
         remind_minutes_before: null, is_completed: true, notified_at: null, created_at: iso,
       },
+      {
+        // 여러 날에 걸친 기간 일정 예시 (메모 끝의 [[span:날짜]] 로 종료일을 기억해요)
+        id: 'sch-005', title: '기초학력 지도 연수 (5일)',
+        start_at: at(new Date(today.getTime() + 4 * 86400000), 9, 0),
+        end_at: at(new Date(today.getTime() + 4 * 86400000), 12, 0),
+        location: '느린학습자 배움연구소', priority: 'high',
+        memo: '[데모 예시] 5일 과정 [[span:' + key(new Date(today.getTime() + 8 * 86400000)) + ']]',
+        recurrence: 'none', remind_minutes_before: 30, is_completed: false, notified_at: null, created_at: iso,
+      },
     ],
     blog_daily_stats: demoStats(now),
     blog_posts: demoPosts(),

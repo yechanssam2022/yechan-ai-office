@@ -1,12 +1,64 @@
 /**
- * 반복 일정 전개 도우미
+ * 반복·기간 일정 전개 도우미
  * ------------------------------------------------------------
- * schedules의 반복 규칙(none/daily/weekly/monthly)을 기간 안의
- * 실제 발생 일정으로 펼칩니다. 일정 뷰와 알림 검사에서 함께 씁니다.
+ * schedules의 반복 규칙(none/daily/weekly/monthly)과 기간(여러 날)
+ * 일정을 기간 안의 실제 발생 일정으로 펼칩니다.
+ *
+ * 기간 일정 저장 방법
+ *  - schedules 표에는 별도 컬럼(span_end_date, metadata)이 없고
+ *    end_at 은 그날의 종료 시각으로 씁니다.
+ *  - 그래서 기간 종료일은 memo 끝에 [[span:YYYY-MM-DD]] 표시로 함께 넣고,
+ *    화면에 보여 줄 때는 표시를 지웁니다. (스키마 변경 없이 안전하게 보관)
  */
-import { addDays, addMonths } from './date-parser.js';
+import { addDays, addMonths, startOfDay, pad2, dateKey } from './date-parser.js';
 
-/** 반복 일정을 기간 안의 실제 발생 일정으로 펼칩니다. */
+const SPAN_PATTERN = /\[\[span:(\d{4})-(\d{2})-(\d{2})\]\]/;
+
+/** 일정의 기간 종료일(그날 00:00). 기간 일정이 아니면 null. */
+export function readSpanEndDate(schedule) {
+  if (!schedule) return null;
+  const match = SPAN_PATTERN.exec(String(schedule.memo || ''));
+  if (!match) return null;
+  const date = new Date(Number(match[1]), Number(match[2]) - 1, Number(match[3]), 0, 0, 0, 0);
+  if (Number.isNaN(date.getTime())) return null;
+  return date;
+}
+
+/** 메모에서 기간 표시를 지운, 사용자에게 보여 줄 메모 */
+export function stripSpanMarker(memo) {
+  return String(memo || '').replace(SPAN_PATTERN, ' ').replace(/[ \t]{2,}/g, ' ').trim();
+}
+
+/** 메모 끝에 기간 종료일 표시를 넣습니다. */
+export function withSpanMarker(memo, spanEnd) {
+  const clean = stripSpanMarker(memo);
+  if (!spanEnd) return clean;
+  const date = startOfDay(spanEnd);
+  const endKey = date.getFullYear() + '-' + pad2(date.getMonth() + 1) + '-' + pad2(date.getDate());
+  return (clean ? clean + ' ' : '') + '[[span:' + endKey + ']]';
+}
+
+/** 시작일~기간 종료일까지 며칠인지 (1일 일정이면 1) */
+export function spanDayCount(schedule) {
+  const spanEnd = readSpanEndDate(schedule);
+  if (!spanEnd) return 1;
+  const start = startOfDay(new Date(schedule.start_at));
+  if (Number.isNaN(start.getTime())) return 1;
+  return Math.min(400, Math.max(1, Math.round((spanEnd.getTime() - start.getTime()) / 86400000) + 1));
+}
+
+/** 기간 일정의 각 날짜(0일차…)를 돌려 줍니다. */
+export function spanDays(schedule) {
+  const spanEnd = readSpanEndDate(schedule);
+  const start = startOfDay(new Date(schedule.start_at));
+  if (!spanEnd || Number.isNaN(start.getTime())) return [start];
+  const total = spanDayCount(schedule);
+  const days = [];
+  for (let i = 0; i < total; i += 1) days.push(addDays(start, i));
+  return days;
+}
+
+/** 반복·기간 일정을 기간 안의 실제 발생 일정으로 펼칩니다. */
 export function expandSchedules(schedules, rangeStart, rangeEnd) {
   const results = [];
   (schedules || []).forEach((schedule) => {
@@ -15,15 +67,46 @@ export function expandSchedules(schedules, rangeStart, rangeEnd) {
     if (Number.isNaN(baseStart.getTime())) return;
     const duration = Math.max(0, baseEnd.getTime() - baseStart.getTime());
     const recurrence = schedule.recurrence || 'none';
+    const spanEnd = readSpanEndDate(schedule);
+    const dayTotal = spanDayCount(schedule);
+    const memo = stripSpanMarker(schedule.memo);
+
+    /* 첫 회차의 시작일로부터 dayIndex일째 되는 날의 시작·종료 */
+    const makeOccurrence = (base, dayIndex) => {
+      const dayStart = addDays(startOfDay(base), dayIndex);
+      const start = new Date(dayStart);
+      start.setHours(base.getHours(), base.getMinutes(), 0, 0);
+      let end;
+      if (dayIndex === 0) {
+        end = new Date(start.getTime() + duration);
+      } else {
+        end = new Date(dayStart);
+        end.setHours(baseEnd.getHours(), baseEnd.getMinutes(), 0, 0);
+        if (end <= start) end = new Date(start.getTime() + Math.max(duration, 30 * 60000));
+      }
+      return { start, end };
+    };
+
+    const push = (base, dayIndex, isRecurring) => {
+      const occurrence = makeOccurrence(base, dayIndex);
+      if (occurrence.end < rangeStart || occurrence.start > rangeEnd) return;
+      results.push(Object.assign({}, schedule, {
+        memo,
+        occurrenceStart: occurrence.start,
+        occurrenceEnd: occurrence.end,
+        occurrenceKey: schedule.id + '@' + occurrence.start.toISOString(),
+        isRecurring,
+        isSpan: dayTotal > 1,
+        spanDay: dayIndex + 1,
+        spanTotal: dayTotal,
+        spanStartDate: addDays(startOfDay(base), 0),
+        spanEndDate: addDays(startOfDay(base), dayTotal - 1),
+      }));
+    };
 
     if (recurrence === 'none') {
-      if (baseEnd >= rangeStart && baseStart <= rangeEnd) {
-        results.push(Object.assign({}, schedule, {
-          occurrenceStart: baseStart,
-          occurrenceEnd: baseEnd,
-          occurrenceKey: schedule.id + '@' + baseStart.toISOString(),
-          isRecurring: false,
-        }));
+      if (baseEnd >= rangeStart || spanEnd) {
+        for (let day = 0; day < dayTotal; day += 1) push(baseStart, day, false);
       }
       return;
     }
@@ -43,18 +126,12 @@ export function expandSchedules(schedules, rangeStart, rangeEnd) {
       if (recurrence === 'daily') jump = Math.floor((rangeStart - baseStart) / 86400000);
       else if (recurrence === 'weekly') jump = Math.floor((rangeStart - baseStart) / (7 * 86400000));
       else jump = Math.max(0, (rangeStart.getFullYear() - baseStart.getFullYear()) * 12 + (rangeStart.getMonth() - baseStart.getMonth()));
-      advance(Math.max(0, jump));
+      advance(Math.max(0, jump - dayTotal));
     }
     while (cursor < rangeStart && count < 4000) advance(1);
 
     while (cursor <= rangeEnd && count < 4000) {
-      const end = new Date(cursor.getTime() + duration);
-      results.push(Object.assign({}, schedule, {
-        occurrenceStart: new Date(cursor),
-        occurrenceEnd: end,
-        occurrenceKey: schedule.id + '@' + cursor.toISOString(),
-        isRecurring: true,
-      }));
+      for (let day = 0; day < dayTotal && count < 4000; day += 1) push(cursor, day, true);
       advance(1);
     }
   });
@@ -62,3 +139,10 @@ export function expandSchedules(schedules, rangeStart, rangeEnd) {
   return results.sort((a, b) => a.occurrenceStart - b.occurrenceStart);
 }
 
+/** 기간 일정을 사람이 읽기 쉬운 한 줄로 */
+export function spanLabel(schedule) {
+  const end = readSpanEndDate(schedule);
+  if (!end) return '';
+  const start = startOfDay(new Date(schedule.start_at));
+  return dateKey(start) + ' ~ ' + dateKey(end);
+}

@@ -2,6 +2,7 @@
  * 일정관리 비서 전용 뷰
  *  - 오늘 / 이번 주 / 이번 달 필터, 미니 달력
  *  - 일정 추가·수정·삭제·완료·반복·알림 설정
+ *  - 기간(여러 날) 일정: 기간 종료일을 정하면 그 사이 모든 날짜에 표시
  *  - 한국어 자연어 빠른 입력 (브라우저에서 즉시 해석 후 저장)
  */
 import { PRIORITIES, RECURRENCES } from '../config.js';
@@ -11,7 +12,9 @@ import {
   formatTimeHM, formatKoreanDate, relativeDayLabel, weekdayName, pad2,
 } from '../lib/date-parser.js';
 import { escapeHtml, openModal, confirmModal, emptyState, toast } from '../lib/ui.js';
-import { expandSchedules } from '../lib/schedule-utils.js';
+import {
+  expandSchedules, readSpanEndDate, stripSpanMarker, withSpanMarker,
+} from '../lib/schedule-utils.js';
 
 const REMIND_OPTIONS = [
   { value: '', label: '알림 없음' },
@@ -50,26 +53,32 @@ export function openScheduleModal(app, options = {}) {
   const defaults = options.defaults || null;
   const baseStart = schedule ? new Date(schedule.start_at) : (defaults && defaults.start) || new Date();
   const baseEnd = schedule ? new Date(schedule.end_at) : (defaults && defaults.end) || new Date(baseStart.getTime() + 3600000);
+  const baseSpanEnd = schedule ? readSpanEndDate(schedule) : (defaults && defaults.spanEnd) || null;
+  const baseMemo = stripSpanMarker(schedule ? schedule.memo || '' : '');
 
   const modal = openModal({
     title: schedule ? '일정 수정' : '새 일정',
     subtitle: schedule && schedule.recurrence && schedule.recurrence !== 'none'
       ? '반복 일정은 이 시리즈 전체에 적용돼요.'
-      : '알림 시간을 정하면 앱을 열어 둔 동안 알려 드려요.',
+      : '종료일을 채우면 여러 날에 걸친 기간 일정으로 저장돼요.',
     wide: true,
     content:
       '<form class="form" id="schedule-form">' +
         '<label class="field"><span>일정 제목</span><input name="title" required maxlength="120" value="' +
           escapeHtml(schedule ? schedule.title : (defaults && defaults.title) || '') + '" placeholder="예: 학부모 상담"></label>' +
         '<div class="field-row">' +
-          '<label class="field"><span>날짜</span><input type="date" name="date" required value="' + inputDateValue(baseStart) + '"></label>' +
-          '<label class="field"><span>시작</span><input type="time" name="start_time" required value="' + formatTimeHM(baseStart) + '"></label>' +
-          '<label class="field"><span>종료</span><input type="time" name="end_time" value="' + formatTimeHM(baseEnd) + '"></label>' +
+          '<label class="field"><span>시작일</span><input type="date" name="date" required value="' + inputDateValue(baseStart) + '"></label>' +
+          '<label class="field"><span>기간 종료일 <small class="field-optional">(여러 날)</small></span><input type="date" name="span_end" value="' +
+            (baseSpanEnd ? inputDateValue(baseSpanEnd) : '') + '"></label>' +
         '</div>' +
         '<div class="field-row">' +
+          '<label class="field"><span>시작 시각</span><input type="time" name="start_time" required value="' + formatTimeHM(baseStart) + '"></label>' +
+          '<label class="field"><span>종료 시각</span><input type="time" name="end_time" value="' + formatTimeHM(baseEnd) + '"></label>' +
           '<label class="field"><span>중요도</span><select name="priority">' +
             Object.keys(PRIORITIES).map((p) => '<option value="' + p + '"' + (p === (schedule ? schedule.priority : (defaults && defaults.priority) || 'medium') ? ' selected' : '') + '>' + PRIORITIES[p].label + '</option>').join('') +
           '</select></label>' +
+        '</div>' +
+        '<div class="field-row">' +
           '<label class="field"><span>반복</span><select name="recurrence">' +
             Object.keys(RECURRENCES).map((r) => '<option value="' + r + '"' + (r === (schedule ? schedule.recurrence : 'none') ? ' selected' : '') + '>' + RECURRENCES[r] + '</option>').join('') +
           '</select></label>' +
@@ -84,7 +93,7 @@ export function openScheduleModal(app, options = {}) {
           '</select></label>' +
         '</div>' +
         '<label class="field"><span>장소</span><input name="location" maxlength="80" value="' + escapeHtml(schedule ? schedule.location || '' : (defaults && defaults.location) || '') + '" placeholder="예: 3층 상담실"></label>' +
-        '<label class="field"><span>메모</span><textarea name="memo" rows="2" placeholder="필요한 준비물이나 참고 사항">' + escapeHtml(schedule ? schedule.memo || '' : '') + '</textarea></label>' +
+        '<label class="field"><span>메모</span><textarea name="memo" rows="2" placeholder="필요한 준비물이나 참고 사항">' + escapeHtml(baseMemo) + '</textarea></label>' +
         (schedule ? '<label class="check-line"><input type="checkbox" name="is_completed"' + (schedule.is_completed ? ' checked' : '') + '> 완료한 일정이에요</label>' : '') +
       '</form>',
     footer:
@@ -134,6 +143,20 @@ export function openScheduleModal(app, options = {}) {
     if (data.get('end_time') && end <= start) end = new Date(end.getTime() + 86400000);
     if (end <= start) end = new Date(start.getTime() + 3600000);
 
+    // 기간 종료일(여러 날) — 시작일보다 뒤일 때만 기간 일정으로 저장
+    const startDateRaw = String(data.get('date') || '');
+    const spanRaw = String(data.get('span_end') || '');
+    let spanEndDate = null;
+    if (spanRaw && spanRaw !== startDateRaw) {
+      const [spanY, spanM, spanD] = spanRaw.split('-').map(Number);
+      const candidate = new Date(spanY, (spanM || 1) - 1, spanD || 1, 0, 0, 0, 0);
+      const startDay = startOfDay(start);
+      if (!Number.isNaN(candidate.getTime()) && candidate > startDay) {
+        if (candidate.getTime() - startDay.getTime() <= 366 * 86400000) spanEndDate = candidate;
+        else toast('기간은 1년 안으로 정해 주세요.');
+      }
+    }
+
     const remindRaw = String(data.get('remind') || '');
     const startChanged = schedule ? new Date(schedule.start_at).getTime() !== start.getTime() : false;
     const row = {
@@ -143,7 +166,7 @@ export function openScheduleModal(app, options = {}) {
       end_at: end.toISOString(),
       location: String(data.get('location') || '').trim(),
       priority: data.get('priority'),
-      memo: String(data.get('memo') || '').trim(),
+      memo: withSpanMarker(String(data.get('memo') || '').trim(), spanEndDate),
       recurrence: data.get('recurrence'),
       remind_minutes_before: remindRaw ? Number(remindRaw) : null,
       is_completed: schedule ? Boolean(data.get('is_completed')) : false,
@@ -153,7 +176,7 @@ export function openScheduleModal(app, options = {}) {
     try {
       await app.store.save('schedules', row);
       modal.close();
-      app.toast(schedule ? '일정을 수정했어요.' : '일정을 저장했어요.', 'success');
+      app.toast(schedule ? '일정을 수정했어요.' : (spanEndDate ? '기간 일정을 저장했어요.' : '일정을 저장했어요.'), 'success');
     } catch (err) {
       toast('저장하지 못했어요: ' + err.message, 'error');
     }
@@ -255,9 +278,11 @@ export function createScheduleView(app) {
             '<strong class="schedule-title">' + escapeHtml(occ.title) + '</strong>' +
             (occ.priority !== 'medium' ? '<span class="badge" style="color:' + priority.color + ';background:' + priority.bg + '">' + priority.label + '</span>' : '') +
             (occ.recurrence !== 'none' ? '<span class="badge badge-muted">' + RECURRENCES[occ.recurrence] + '</span>' : '') +
+            (occ.isSpan ? '<span class="badge badge-muted">기간 ' + occ.spanTotal + '일</span>' : '') +
           '</div>' +
           '<div class="schedule-sub">' +
             '<span>' + formatTimeHM(start) + ' ~ ' + formatTimeHM(end) + '</span>' +
+            (occ.isSpan ? '<span>🗓 ' + formatKoreanDate(occ.spanStartDate) + ' ~ ' + formatKoreanDate(occ.spanEndDate) + ' · ' + occ.spanDay + '/' + occ.spanTotal + '일차</span>' : '') +
             (occ.location ? '<span>📍 ' + escapeHtml(occ.location) + '</span>' : '') +
             (occ.remind_minutes_before !== null && occ.remind_minutes_before !== undefined ? '<span>🔔 ' + reminderLabel(occ.remind_minutes_before) + '</span>' : '') +
           '</div>' +
@@ -306,8 +331,9 @@ export function createScheduleView(app) {
       '<div class="preview-card">' +
         '<div class="preview-head"><span class="badge badge-actual">해석 결과</span><button type="button" class="icon-btn small" data-preview="close">✕</button></div>' +
         '<p class="preview-title">' + escapeHtml(preview.title) + '</p>' +
-        '<p class="preview-line">🗓 ' + escapeHtml(formatKoreanDate(preview.start, { weekday: true })) + ' ' +
-          formatTimeHM(preview.start) + ' ~ ' + formatTimeHM(preview.end) + '</p>' +
+        '<p class="preview-line">🗓 ' + escapeHtml(formatKoreanDate(preview.start, { weekday: true })) +
+          (preview.spanEnd ? ' ~ ' + escapeHtml(formatKoreanDate(preview.spanEnd, { weekday: true })) + ' (' + (Math.round((new Date(preview.spanEnd) - new Date(preview.start)) / 86400000) + 1) + '일)' : '') +
+          ' ' + formatTimeHM(preview.start) + ' ~ ' + formatTimeHM(preview.end) + '</p>' +
         (preview.location ? '<p class="preview-line">📍 ' + escapeHtml(preview.location) + '</p>' : '') +
         '<p class="preview-line">🔔 ' + (preview.remindMinutes === null ? '알림 없음' : reminderLabel(preview.remindMinutes)) +
           (preview.recurrence !== 'none' ? ' · ' + RECURRENCES[preview.recurrence] : '') + '</p>' +
@@ -329,7 +355,7 @@ export function createScheduleView(app) {
         end_at: preview.end.toISOString(),
         location: preview.location || '',
         priority: preview.priority,
-        memo: '',
+        memo: withSpanMarker('', preview.spanEnd),
         recurrence: preview.recurrence,
         remind_minutes_before: preview.remindMinutes,
         is_completed: false,
@@ -355,7 +381,11 @@ export function createScheduleView(app) {
       new Date(cursor.getFullYear(), cursor.getMonth(), 1),
       new Date(cursor.getFullYear(), cursor.getMonth() + 1, 0, 23, 59, 59)
     );
-    const weekCount = expandSchedules(schedules(), rangeForFilterWeek().start, rangeForFilterWeek().end).filter((o) => !o.is_completed).length;
+    const weekCount = new Set(
+      expandSchedules(schedules(), rangeForFilterWeek().start, rangeForFilterWeek().end)
+        .filter((o) => !o.is_completed)
+        .map((o) => String(o.id))
+    ).size;
 
     container.innerHTML =
       '<div class="schedule-view">' +
@@ -418,6 +448,7 @@ export function createScheduleView(app) {
             title: preview.title,
             start: preview.start,
             end: preview.end,
+            spanEnd: preview.spanEnd || null,
             location: preview.location,
             priority: preview.priority,
             remind: preview.remindMinutes,

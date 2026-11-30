@@ -519,8 +519,8 @@ async function checkReminders() {
       id: occ.id,
     });
 
-    // 반복 일정은 다음 회차에도 알림이 가야 하므로 notified_at을 남기지 않습니다.
-    if (!occ.isRecurring) {
+    // 반복·기간 일정은 다음 회차에도 알림이 가야 하므로 notified_at을 남기지 않습니다.
+    if (!occ.isRecurring && !occ.isSpan) {
       try {
         await app.store.patch('schedules', occ.id, { notified_at: new Date().toISOString() });
       } catch (err) {
