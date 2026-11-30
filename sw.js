@@ -3,7 +3,7 @@
  * - 웹 푸시 수신/표시
  * CDN(Three.js, Supabase)은 캐시 우선 + 백그라운드 갱신으로 처리합니다.
  */
-const VERSION = 'ai-office-v1.2.1';
+const VERSION = 'ai-office-v1.2.2';
 const CORE_CACHE = VERSION + '-core';
 const RUNTIME_CACHE = VERSION + '-runtime';
 
@@ -92,17 +92,18 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
-  // 같은 출처 정적 파일: 캐시 우선 + 백그라운드 갱신
+  // 같은 출처 정적 파일: 네트워크 우선(최신 배포 즉시 반영) + 실패 시 캐시 fallback
   event.respondWith((async () => {
-    const cached = await caches.match(request);
-    const network = fetch(request).then(async (response) => {
+    try {
+      const response = await fetch(request, { cache: 'no-cache' });
       if (response && response.ok) {
         const cache = await caches.open(CORE_CACHE);
         cache.put(request, response.clone());
       }
       return response;
-    }).catch(() => cached);
-    return cached || network;
+    } catch (err) {
+      return (await caches.match(request)) || Response.error();
+    }
   })());
 });
 
