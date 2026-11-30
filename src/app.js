@@ -415,7 +415,12 @@ async function initOffice() {
   try {
     const module = await import('./office3d.js');
     app.office = new module.OfficeScene(els.office, {
-      onSelect: (id) => selectAssistant(id),
+      onSelect: (id) => {
+        const key = id ? String(id) : null;
+        app.bubbleVisibleId = key && app.bubbleVisibleId === key ? null : key;
+        if (key) selectAssistant(key);
+        renderBubbles();
+      },
       onProject: (points) => positionBubbles(points),
       onMeal: () => openMealModal(),
       onDirector: () => openDirector(),
@@ -503,7 +508,7 @@ function positionBubbles(points) {
   (points || []).forEach((point) => {
     const el = els.bubbles.querySelector('[data-bubble-id="' + CSS.escape(point.id) + '"]');
     if (!el) return;
-    if (!point.visible || point.y < 0) {
+    if (!point.visible || point.y < 0 || String(point.id) !== String(app.bubbleVisibleId)) {
       el.style.opacity = '0';
       el.style.pointerEvents = 'none';
       return;
