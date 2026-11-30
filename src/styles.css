@@ -305,6 +305,102 @@ a { color: var(--teal); }
   pointer-events: none;
 }
 
+/* ── 오늘의 급식 배지 (3D 화면 위) ─────────────────────────── */
+.meal-badge {
+  position: absolute;
+  left: 14px;
+  top: 12px;
+  z-index: 3;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  max-width: min(56%, 290px);
+  padding: 6px 11px 6px 9px;
+  border-radius: 999px;
+  background: rgba(255, 250, 243, 0.9);
+  border: 1px solid var(--line);
+  box-shadow: var(--shadow-sm);
+  color: var(--ink-soft);
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 1.2;
+  text-align: left;
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  transition: transform 0.15s ease, background 0.15s ease, border-color 0.15s ease;
+}
+
+.meal-badge:hover,
+.meal-badge:focus-visible {
+  background: rgba(255, 252, 246, 0.98);
+  border-color: #efcbb6;
+  transform: translateY(-1px);
+  outline: none;
+}
+
+.meal-badge:active { transform: translateY(0); }
+
+.meal-badge-icon {
+  flex: 0 0 auto;
+  font-size: 14px;
+  line-height: 1;
+}
+
+.meal-badge-text {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.meal-badge.is-empty { color: var(--muted); font-weight: 500; }
+.meal-badge.is-error { color: var(--danger); border-color: #f0c8bd; }
+.meal-badge.is-loading { color: var(--muted); font-weight: 500; }
+
+/* ── 급식 모달 ─────────────────────────────────────────────── */
+.meal-summary { margin-bottom: 10px; }
+
+.meal-list {
+  list-style: none;
+  margin: 0 0 10px;
+  padding: 4px 2px;
+  display: grid;
+  gap: 1px;
+}
+
+.meal-list li {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding: 8px 10px;
+  border-radius: 10px;
+  font-size: 13px;
+  color: var(--ink);
+  background: var(--panel-2);
+}
+
+.meal-list li:nth-child(odd) { background: #fffaf4; }
+
+.meal-dot {
+  flex: 0 0 auto;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--accent);
+}
+
+.meal-empty {
+  padding: 18px 12px;
+  border-radius: 14px;
+  background: var(--panel-2);
+  text-align: center;
+  color: var(--ink-soft);
+  line-height: 1.55;
+}
+
+.meal-empty strong { display: block; font-size: 14px; color: var(--ink); margin-bottom: 4px; }
+.meal-empty p { margin: 0; font-size: 11.5px; color: var(--muted); }
+
 .status-legend {
   position: absolute;
   right: 12px;
@@ -1794,6 +1890,8 @@ a { color: var(--teal); }
   .pill { padding: 5px 9px; font-size: 10.5px; }
   .status-legend { display: none; }
   .office-hint { font-size: 9.5px; left: 10px; bottom: 9px; padding: 4px 8px; }
+  .meal-badge { left: 10px; top: 9px; max-width: 64%; font-size: 10.5px; padding: 5px 9px 5px 8px; }
+  .meal-badge-icon { font-size: 13px; }
   .schedule-grid { grid-template-columns: 1fr; }
   .mini-calendar { position: static; }
   .board-column { flex: 0 0 76%; max-width: 300px; }

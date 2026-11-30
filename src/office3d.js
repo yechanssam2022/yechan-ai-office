@@ -253,6 +253,150 @@ function whiteboardTexture() {
   return texture;
 }
 
+/* ── 오늘의 급식 보드 ────────────────────────────────────────
+ * 현판 바로 아래에 거는 작은 메뉴판. 앱이 급식을 가져오면
+ * 캔버스 텍스처를 다시 그려 3D 벽면이 즉시 바뀝니다.
+ */
+const MEAL_BOARD = {
+  canvasWidth: 1024,
+  canvasHeight: 336,
+  width: 2.66,
+  height: 0.98,
+  centerY: 1.62,
+  z: -3.4,
+};
+
+const MEAL_BOARD_EMPTY = '오늘은 급식이 없는 날이에요';
+const MEAL_BOARD_EMPTY_HINT = '주말·공휴일·방학에는 급식이 없어요';
+const MEAL_BOARD_LOADING = '급식 메뉴를 불러오는 중이에요…';
+
+function mealFont(weight, px) {
+  return weight + ' ' + px + 'px "Apple SD Gothic Neo", "Malgun Gothic", "Noto Sans KR", sans-serif';
+}
+
+function drawMealBoard(canvas, menu) {
+  const ctx = canvas.getContext('2d');
+  if (!ctx) return;
+  const w = canvas.width;
+  const h = canvas.height;
+  const data = menu && typeof menu === 'object' ? menu : {};
+  const items = Array.isArray(data.items)
+    ? data.items.map((item) => {
+      if (typeof item === 'string') return item.trim();
+      if (item && typeof item.name === 'string') return item.name.trim();
+      return '';
+    }).filter(Boolean)
+    : [];
+  const dateLabel = String(data.dateLabel || '');
+  const loading = data.loading === true || (!items.length && !data.emptyMessage && !dateLabel);
+  const emptyMessage = String(data.emptyMessage || MEAL_BOARD_EMPTY);
+  const emptyHint = String(data.emptyHint || MEAL_BOARD_EMPTY_HINT);
+  const schoolName = String(data.schoolName || '충남 당진 송산초등학교');
+  const mealType = String(data.mealType || '중식');
+  const calories = String(data.calories || '');
+
+  // 크림색 종이 바탕
+  const gradient = ctx.createLinearGradient(0, 0, 0, h);
+  gradient.addColorStop(0, '#fffdf7');
+  gradient.addColorStop(0.55, '#fdf6e9');
+  gradient.addColorStop(1, '#f5e8d4');
+  ctx.fillStyle = gradient;
+  ctx.fillRect(0, 0, w, h);
+  // 종이 결
+  for (let i = 0; i < 70; i += 1) {
+    ctx.fillStyle = 'rgba(158, 118, 76, ' + (0.02 + Math.random() * 0.02).toFixed(3) + ')';
+    ctx.fillRect(Math.random() * w, Math.random() * h, 8 + Math.random() * 54, 1);
+  }
+  // 나무 상단 띠 + 테두리
+  ctx.fillStyle = '#b9855a';
+  ctx.fillRect(0, 0, w, 7);
+  ctx.strokeStyle = 'rgba(176, 132, 88, 0.5)';
+  ctx.lineWidth = 4;
+  ctx.strokeRect(14, 14, w - 28, h - 28);
+
+  // 제목 · 날짜
+  ctx.textBaseline = 'middle';
+  ctx.textAlign = 'left';
+  ctx.fillStyle = '#463327';
+  ctx.font = mealFont(700, 34);
+  ctx.fillText('🍱 충남 당진 송산초 · 오늘의 메뉴', 34, 57);
+  if (dateLabel) {
+    ctx.textAlign = 'right';
+    ctx.fillStyle = '#7e5e42';
+    ctx.font = mealFont(600, 25);
+    ctx.fillText(dateLabel, w - 34, 57);
+  }
+  ctx.strokeStyle = 'rgba(190, 142, 92, 0.55)';
+  ctx.lineWidth = 3;
+  ctx.beginPath();
+  ctx.moveTo(34, 86);
+  ctx.lineTo(w - 34, 86);
+  ctx.stroke();
+
+  const areaTop = 106;
+  const areaBottom = 284;
+
+  if (loading) {
+    ctx.textAlign = 'center';
+    ctx.fillStyle = '#7e5e42';
+    ctx.font = mealFont(600, 30);
+    ctx.fillText(MEAL_BOARD_LOADING, w / 2, (areaTop + areaBottom) / 2);
+  } else if (items.length) {
+    const columns = items.length > 4 ? 2 : 1;
+    const rows = Math.ceil(items.length / columns);
+    const rowHeight = Math.min(58, Math.floor((areaBottom - areaTop) / rows));
+    const columnWidth = (w - 68) / columns;
+    const maxTextWidth = columnWidth - 44;
+    items.forEach((name, index) => {
+      const column = Math.floor(index / rows);
+      const row = index % rows;
+      const x = 42 + column * columnWidth;
+      const y = areaTop + rowHeight * row + rowHeight / 2;
+
+      ctx.fillStyle = '#d97a4f';
+      ctx.beginPath();
+      ctx.arc(x + 5, y, 5, 0, Math.PI * 2);
+      ctx.fill();
+
+      let size = Math.min(30, Math.max(17, Math.floor(rowHeight * 0.6)));
+      let label = name;
+      ctx.font = mealFont(600, size);
+      while (size > 15 && ctx.measureText(label).width > maxTextWidth) {
+        size -= 1;
+        ctx.font = mealFont(600, size);
+      }
+      while (label.length > 2 && ctx.measureText(label).width > maxTextWidth) {
+        label = label.slice(0, -1);
+      }
+      if (label !== name) label = label.replace(/\s+$/, '') + '…';
+
+      ctx.fillStyle = '#4a382c';
+      ctx.textAlign = 'left';
+      ctx.fillText(label, x + 22, y);
+    });
+  } else {
+    ctx.textAlign = 'center';
+    ctx.fillStyle = '#6d5a4a';
+    ctx.font = mealFont(700, 33);
+    ctx.fillText(emptyMessage, w / 2, areaTop + 58);
+    ctx.fillStyle = 'rgba(126, 94, 66, 0.8)';
+    ctx.font = mealFont(500, 23);
+    ctx.fillText(emptyHint, w / 2, areaTop + 105);
+  }
+
+  // 아래 안내줄
+  ctx.textAlign = 'left';
+  ctx.fillStyle = 'rgba(126, 94, 66, 0.92)';
+  ctx.font = mealFont(600, 20);
+  ctx.fillText(schoolName + ' · ' + mealType, 34, h - 28);
+  if (calories) {
+    ctx.textAlign = 'right';
+    ctx.fillStyle = 'rgba(126, 94, 66, 0.78)';
+    ctx.font = mealFont(600, 20);
+    ctx.fillText(calories, w - 34, h - 28);
+  }
+}
+
 /* 회사 현판: 크림색 판에 또렷한 제목, 가는 괘선과 영문 소제목 */
 function signTexture() {
   const canvas = makeCanvas(1024, 264);
@@ -511,6 +655,7 @@ export class OfficeScene {
     this.onSelect = options.onSelect || function () {};
     this.onProject = options.onProject || function () {};
     this.onReady = options.onReady || function () {};
+    this.onMeal = options.onMeal || function () {}; // 급식 보드를 눌렀을 때
 
     this.assistants = [];
     this.objects = new Map();
@@ -906,7 +1051,79 @@ export class OfficeScene {
     room.add(cord);
 
     this._buildSign(room);
+    this._buildMealBoard(room);
     this._buildPantry(room);
+  }
+
+  /* ── 현판 아래 오늘의 급식 보드 ─────────────────────── */
+
+  _buildMealBoard(room) {
+    const group = new THREE.Group();
+    group.name = 'mealBoard';
+    group.position.set(0, MEAL_BOARD.centerY, MEAL_BOARD.z);
+    room.add(group);
+
+    const frameMat = standard('#8a5f3d', { roughness: 0.55, metalness: 0.06 });
+    const innerMat = standard('#fdf7ec', { roughness: 0.8 });
+    group.add(box(MEAL_BOARD.width, MEAL_BOARD.height, 0.07, frameMat, 0, 0, -0.045));
+    group.add(box(MEAL_BOARD.width - 0.1, MEAL_BOARD.height - 0.1, 0.05, innerMat, 0, 0, -0.005));
+    // 위쪽 나무 걸이
+    group.add(box(MEAL_BOARD.width * 0.34, 0.045, 0.05, standard('#a46f42', { roughness: 0.6 }), 0, MEAL_BOARD.height / 2 + 0.022, -0.035));
+    // 모서리 작은 나사
+    [-1, 1].forEach((sx) => {
+      const screw = new THREE.Mesh(new THREE.SphereGeometry(0.018, 8, 8), standard('#c9a15f', { roughness: 0.4, metalness: 0.5 }));
+      screw.position.set(sx * (MEAL_BOARD.width / 2 - 0.06), MEAL_BOARD.height / 2 - 0.06, 0.03);
+      screw.scale.z = 0.5;
+      group.add(screw);
+    });
+
+    this._mealCanvas = makeCanvas(MEAL_BOARD.canvasWidth, MEAL_BOARD.canvasHeight);
+    this._mealTexture = new THREE.CanvasTexture(this._mealCanvas);
+    this._mealTexture.colorSpace = THREE.SRGBColorSpace;
+    this._mealTexture.anisotropy = 4;
+
+    const faceWidth = MEAL_BOARD.width - 0.14;
+    const faceHeight = faceWidth * (MEAL_BOARD.canvasHeight / MEAL_BOARD.canvasWidth);
+    const face = new THREE.Mesh(
+      new THREE.PlaneGeometry(faceWidth, faceHeight),
+      new THREE.MeshStandardMaterial({
+        map: this._mealTexture,
+        roughness: 0.85,
+        emissive: new THREE.Color('#ffe8c4'),
+        emissiveIntensity: 0.08,
+      })
+    );
+    face.name = 'mealBoardFace';
+    face.position.set(0, 0, 0.03);
+    group.add(face);
+
+    // 눌러서 크게 보기 (모바일에서 작은 글씨 대신 모달로)
+    const hit = new THREE.Mesh(
+      new THREE.BoxGeometry(MEAL_BOARD.width + 0.04, MEAL_BOARD.height + 0.04, 0.2),
+      new THREE.MeshBasicMaterial({ transparent: true, opacity: 0, depthWrite: false })
+    );
+    hit.name = 'mealBoardHit';
+    hit.userData.mealBoard = true;
+    group.add(hit);
+    this.pickables.push(hit);
+
+    this._mealBoard = { group, face, canvas: this._mealCanvas, texture: this._mealTexture };
+    this.meal = null;
+    drawMealBoard(this._mealCanvas, null);
+  }
+
+  /**
+   * 오늘의 급식으로 3D 보드를 갱신합니다.
+   * @param {{ dateLabel?:string, items?:string[], emptyMessage?:string,
+   *           emptyHint?:string, calories?:string, schoolName?:string, mealType?:string, loading?:boolean }} menu
+   */
+  setMealMenu(menu) {
+    this.meal = menu && typeof menu === 'object' ? menu : null;
+    if (this._mealBoard) {
+      drawMealBoard(this._mealBoard.canvas, this.meal);
+      if (this._mealBoard.texture) this._mealBoard.texture.needsUpdate = true;
+    }
+    return this.meal;
   }
 
   /* ── 뒤쪽 벽 회사 현판 ─────────────────────────────── */
@@ -2557,10 +2774,13 @@ export class OfficeScene {
     const raycaster = new THREE.Raycaster();
     raycaster.setFromCamera(ndc, this.camera);
     const hits = raycaster.intersectObjects(this.pickables, false);
-    if (hits && hits.length) {
-      const id = hits[0].object.userData.assistantId;
-      if (id) this.onSelect(String(id));
+    if (!hits || !hits.length) return;
+    const data = hits[0].object.userData || {};
+    if (data.mealBoard) {
+      this.onMeal();
+      return;
     }
+    if (data.assistantId) this.onSelect(String(data.assistantId));
   }
 
   _animateCharacter(character, obj, time) {

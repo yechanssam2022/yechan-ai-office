@@ -14,6 +14,7 @@ import { openAssistantManager, openAssistantForm } from './views/manage.js';
 import { openNotificationModal } from './views/notifications.js';
 import { formatDateTimeKo } from './lib/date-parser.js';
 import { expandSchedules } from './lib/schedule-utils.js';
+import { fetchSchoolMeal, dateKeyOf } from './lib/school-meal.js';
 
 const app = {
   state: {},
@@ -26,6 +27,7 @@ const app = {
   view: null,
   office: null,
   officeFailed: false,
+  meal: null,
   notified: new Set(),
 };
 
@@ -58,6 +60,7 @@ async function boot() {
   renderChrome();
   mountView();
   initOffice();
+  loadTodayMeal();
   registerServiceWorker();
   startReminderLoop();
   updateConnectionPill();
@@ -77,6 +80,8 @@ function cacheElements() {
   els.office = document.getElementById('office3d');
   els.bubbles = document.getElementById('bubbles');
   els.officeFallback = document.getElementById('office-fallback');
+  els.mealBadge = document.getElementById('meal-badge');
+  els.mealBadgeText = document.getElementById('meal-badge-text');
 }
 
 function bindChrome() {
@@ -108,6 +113,14 @@ function bindChrome() {
   els.bubbles.addEventListener('click', (event) => {
     const bubble = event.target.closest('[data-bubble-id]');
     if (bubble) selectAssistant(bubble.getAttribute('data-bubble-id'));
+  });
+  if (els.mealBadge) {
+    els.mealBadge.addEventListener('click', () => openMealModal());
+  }
+  // 다른 탭에 다녀오면 날짜가 바뀌었는지 확인해 오늘 급식을 다시 불러옵니다.
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState !== 'visible') return;
+    if (!app.meal || app.meal.loading || app.meal.date !== dateKeyOf(new Date())) loadTodayMeal();
   });
 }
 
@@ -393,9 +406,13 @@ async function initOffice() {
     app.office = new module.OfficeScene(els.office, {
       onSelect: (id) => selectAssistant(id),
       onProject: (points) => positionBubbles(points),
+      onMeal: () => openMealModal(),
     });
     app.office.setAssistants(activeAssistants());
     app.office.select(app.selectedId);
+    if (typeof app.office.setMealMenu === 'function') {
+      app.office.setMealMenu(app.meal || { loading: true });
+    }
     renderBubbles();
   } catch (err) {
     console.error('3D 사무실을 불러오지 못했어요.', err);
@@ -479,6 +496,121 @@ function positionBubbles(points) {
     el.style.pointerEvents = 'auto';
     el.style.transform = 'translate(' + point.x + 'px, ' + point.y + 'px) translate(-50%, -100%)';
   });
+}
+
+/* ── 오늘의 급식 (충남 당진 송산초) ──────────────────────────── */
+
+let mealRequestId = 0;
+
+async function loadTodayMeal() {
+  const requestId = ++mealRequestId;
+  renderMealBadge({ loading: true });
+  if (app.office && typeof app.office.setMealMenu === 'function') {
+    app.office.setMealMenu({ loading: true });
+  }
+  let result;
+  try {
+    result = await fetchSchoolMeal();
+  } catch (err) {
+    result = {
+      ok: false,
+      hasMeal: false,
+      items: [],
+      emptyMessage: '급식 정보를 불러오지 못했어요',
+      emptyHint: '잠시 뒤 다시 확인해 주세요',
+    };
+  }
+  if (requestId !== mealRequestId) return app.meal; // 더 새로운 요청이 이미 있음
+  applyMeal(result);
+  return result;
+}
+
+function applyMeal(meal) {
+  app.meal = meal && typeof meal === 'object' ? meal : null;
+  renderMealBadge(app.meal || { loading: true });
+  if (app.office && typeof app.office.setMealMenu === 'function') {
+    app.office.setMealMenu(app.meal);
+  }
+  return app.meal;
+}
+
+function renderMealBadge(meal) {
+  if (!els.mealBadge || !els.mealBadgeText) return;
+  const data = meal || {};
+  const items = Array.isArray(data.items) ? data.items : [];
+  let text = '오늘의 급식';
+  let stateClass = '';
+  if (data.loading) {
+    text = '급식 불러오는 중…';
+    stateClass = 'is-loading';
+  } else if (items.length) {
+    const first = typeof items[0] === 'string' ? items[0] : (items[0] && items[0].name) || '';
+    text = first + (items.length > 1 ? ' 외 ' + (items.length - 1) : '');
+  } else if (data.emptyMessage) {
+    text = data.emptyMessage;
+    stateClass = data.ok === false ? 'is-error' : 'is-empty';
+  }
+  els.mealBadgeText.textContent = text;
+  els.mealBadge.className = 'meal-badge' + (stateClass ? ' ' + stateClass : '');
+  els.mealBadge.title = '오늘의 급식 보기' + (data.dateLabel ? ' · ' + data.dateLabel : '');
+}
+
+function openMealModal(input) {
+  const meal = input || app.meal || {};
+  const items = Array.isArray(meal.items) ? meal.items.map((item) =>
+    typeof item === 'string' ? item : (item && item.name) || ''
+  ).filter(Boolean) : [];
+  const metaLine = [meal.dateLabel, meal.calories].filter(Boolean).join(' · ');
+  let content;
+  if (meal.loading || (!items.length && !meal.emptyMessage && !app.meal)) {
+    content =
+      '<div class="meal-empty">' +
+        '<strong>급식 메뉴를 불러오는 중이에요…</strong>' +
+        '<p>충남 당진 송산초등학교 오늘의 중식</p>' +
+      '</div>';
+  } else if (items.length) {
+    content =
+      '<div class="notice-card meal-summary">' +
+        '<strong>' + escapeHtml(meal.schoolName || '충남 당진 송산초등학교') + ' · ' + escapeHtml(meal.mealType || '중식') + '</strong>' +
+        '<p>' + escapeHtml(metaLine) + '</p>' +
+      '</div>' +
+      '<ul class="meal-list">' + items.map((item) =>
+        '<li><span class="meal-dot" aria-hidden="true"></span>' + escapeHtml(item) + '</li>'
+      ).join('') + '</ul>' +
+      '<p class="meta-line">나이스 교육정보 개방 포털 급식 정보</p>';
+  } else {
+    content =
+      '<div class="meal-empty">' +
+        '<strong>' + escapeHtml(meal.emptyMessage || '오늘은 급식이 없는 날이에요') + '</strong>' +
+        '<p>' + escapeHtml(meal.emptyHint || '') + '</p>' +
+      '</div>' +
+      (metaLine ? '<p class="meta-line">' + escapeHtml(metaLine) + '</p>' : '') +
+      '<p class="meta-line">나이스 교육정보 개방 포털 급식 정보</p>';
+  }
+
+  const modal = openModal({
+    title: '🍱 오늘의 급식',
+    subtitle: meal.dateLabel ? meal.dateLabel + ' · 충남 당진 송산초등학교' : '충남 당진 송산초등학교',
+    content,
+    footer:
+      '<span class="meta-line">급식은 매일 아침 새로 불러와요</span>' +
+      '<div class="foot-right">' +
+        '<button type="button" class="btn ghost small" data-meal-refresh>새로고침</button>' +
+        '<button type="button" class="btn primary" data-close>확인</button>' +
+      '</div>',
+  });
+  modal.footer.querySelector('[data-close]').addEventListener('click', modal.close);
+  const refresh = modal.footer.querySelector('[data-meal-refresh]');
+  if (refresh) {
+    refresh.addEventListener('click', async () => {
+      refresh.disabled = true;
+      refresh.textContent = '불러오는 중…';
+      modal.close();
+      await loadTodayMeal();
+      openMealModal();
+    });
+  }
+  return modal;
 }
 
 /* ── 일정 알림 (앱을 열어 둔 동안) ───────────────────────────── */
@@ -566,6 +698,9 @@ function registerServiceWorker() {
 app.toast = toast;
 app.activeAssistants = activeAssistants;
 app.selectAssistant = selectAssistant;
+app.applyMeal = applyMeal;
+app.loadTodayMeal = loadTodayMeal;
+app.openMealModal = openMealModal;
 app.openTaskDetail = (task) => openTaskModal(app, { task });
 app.refresh = () => {
   app.state = app.store.getState();
