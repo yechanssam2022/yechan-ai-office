@@ -677,6 +677,7 @@ a { color: var(--teal); }
 .badge-warn { background: var(--danger-soft); color: var(--danger); }
 .badge-info { background: #e6ecf7; color: #4f6491; }
 .badge-default { background: #f2ece4; color: var(--muted); }
+.badge-school { background: #e3edfa; color: #3f6ea8; }
 
 .status-chip {
   display: inline-flex;
@@ -1160,6 +1161,55 @@ a { color: var(--teal); }
 .schedule-summary > div { display: flex; align-items: baseline; gap: 6px; }
 .schedule-summary strong { font-size: 22px; color: var(--accent-dark); letter-spacing: -0.02em; }
 .schedule-summary span { font-size: 11px; color: var(--muted); }
+
+/* 캘린더 머리말 (학교행사 캘린더 / 일정관리 캘린더) */
+.schedule-head { padding: 2px 2px 8px; }
+.schedule-head-title { margin: 0; font-size: 14.5px; letter-spacing: -0.02em; }
+.schedule-head-desc { margin: 3px 0 0; font-size: 10.5px; color: var(--muted); line-height: 1.45; }
+
+/* 학교행사 캘린더는 파란 계열로 구분 */
+.schedule-view.school-calendar .schedule-head-title { color: #3f6ea8; }
+.schedule-view.school-calendar .schedule-summary {
+  background: linear-gradient(135deg, #eaf2fc, #dfeaf9);
+  border-color: #cbdcf2;
+}
+.schedule-view.school-calendar .schedule-summary strong { color: #35608f; }
+.schedule-view.school-calendar .cal-day.today { color: #35608f; }
+.schedule-view.school-calendar .cal-dots i { background: #4f86c6; }
+
+/* 개인 일정과 학교 행사가 같은 날 겹칠 때 */
+.school-overlap-banner {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin-bottom: 10px;
+  padding: 9px 11px;
+  border-radius: 13px;
+  border: 1px solid #f0c9a0;
+  background: #fff6e8;
+  animation: slideDown 0.18s ease;
+}
+
+.school-overlap-title { margin: 0; font-size: 11.5px; font-weight: 700; color: #a3601f; letter-spacing: -0.01em; }
+.school-overlap-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 3px; }
+.school-overlap-list li { display: flex; flex-wrap: wrap; align-items: baseline; gap: 3px 7px; font-size: 10.5px; color: #8a6a45; }
+.school-overlap-list li strong { font-size: 10.5px; color: #8a4f16; font-weight: 700; }
+.school-overlap-list li span { color: var(--muted); }
+.school-overlap-more { color: var(--muted); }
+
+.schedule-item.has-school-overlap { border-color: #f0d0ab; background: #fffdf7; }
+.school-overlap-badge {
+  background: #fdeed7;
+  color: #99601f;
+  font-size: 9.5px;
+  font-weight: 700;
+  line-height: 1.35;
+  text-align: left;
+  white-space: normal;
+  border-radius: 9px;
+  padding: 2px 7px;
+  max-width: 100%;
+}
 
 .nlp-bar { display: flex; gap: 6px; }
 
@@ -2020,3 +2070,180 @@ a { color: var(--teal); }
 .idea-title strong { display: block; font-size: 13px; }
 .idea-title small { display: block; font-size: 10.5px; color: var(--muted); margin-top: 1px; }
 .idea-pitch { margin: 0; font-size: 11.5px; line-height: 1.5; color: var(--ink-soft); flex: 1; }
+
+/* ============================================================
+   ✅ 해야할일 비서 — 투두리스트 화면
+   ============================================================ */
+
+.todo-view { display: flex; flex-direction: column; gap: 12px; }
+
+.todo-add {
+  display: flex;
+  gap: 8px;
+  align-items: flex-end;
+  padding: 10px 12px;
+  border-radius: 14px;
+  border: 1px solid var(--line);
+  background: var(--panel);
+  box-shadow: var(--shadow-sm);
+  flex-wrap: wrap;
+}
+
+.todo-input {
+  flex: 1 1 220px;
+  min-width: 0;
+  border: 1px solid var(--line);
+  background: #fffdf9;
+  border-radius: 10px;
+  padding: 9px 11px;
+  font-size: 13px;
+  min-height: 38px;
+}
+.todo-input:focus { outline: 2px solid rgba(217, 122, 79, 0.28); border-color: #e0b296; }
+
+.todo-date-field { display: flex; flex-direction: column; gap: 3px; }
+.todo-date-field > span { font-size: 10.5px; font-weight: 700; color: var(--ink-soft); }
+.todo-date-field input {
+  border: 1px solid var(--line);
+  background: #fffdf9;
+  border-radius: 10px;
+  padding: 7px 9px;
+  font-size: 12.5px;
+  min-height: 38px;
+}
+
+.todo-summary { margin: 0; font-size: 11.5px; color: var(--muted); }
+.todo-summary b { color: var(--ink-soft); }
+
+.todo-section {
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--panel);
+  padding: 10px 12px 12px;
+}
+.todo-section.is-done { background: var(--panel-2); }
+
+.todo-section-head {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0 0 8px;
+  font-size: 12.5px;
+  color: var(--ink-soft);
+}
+.todo-count {
+  display: inline-grid;
+  place-items: center;
+  min-width: 20px;
+  height: 18px;
+  padding: 0 5px;
+  border-radius: 9px;
+  background: var(--accent-soft);
+  color: var(--accent-dark);
+  font-size: 10.5px;
+  font-weight: 700;
+}
+.todo-section.is-done .todo-count { background: var(--green-soft); color: var(--green); }
+
+.todo-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+
+.todo-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 10px;
+  border-radius: 12px;
+  border: 1px solid var(--line-soft);
+  background: #fffdf9;
+  transition: background 0.15s ease, border-color 0.15s ease;
+}
+.todo-item:hover { border-color: #e3c9b2; }
+.todo-item.is-done { background: #f7f2ea; }
+.todo-item.is-done .todo-title { color: var(--muted); text-decoration: line-through; }
+
+.todo-check {
+  flex: 0 0 auto;
+  width: 20px; height: 20px;
+  margin: 0;
+  accent-color: var(--accent);
+  cursor: pointer;
+}
+
+.todo-body { display: flex; flex-direction: column; gap: 3px; min-width: 0; flex: 1; }
+.todo-title { font-size: 13px; color: var(--ink); line-height: 1.4; word-break: break-word; }
+.todo-meta { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.todo-meta:empty { display: none; }
+
+.todo-due {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  padding: 2px 7px;
+  border-radius: 999px;
+  font-size: 10.5px;
+  font-weight: 700;
+  background: #f2ece4;
+  color: var(--muted);
+}
+.todo-due.due-today { background: var(--accent-soft); color: var(--accent-dark); }
+.todo-due.due-soon { background: var(--amber-soft); color: #a06f24; }
+.todo-due.due-later { background: #eef1f6; color: #5a6b86; }
+.todo-due.due-late { background: var(--danger-soft); color: var(--danger); }
+.todo-due-date { font-size: 10.5px; color: var(--muted); }
+
+.todo-remove {
+  flex: 0 0 auto;
+  border: none;
+  background: transparent;
+  font-size: 13px;
+  opacity: 0.45;
+  cursor: pointer;
+  padding: 4px;
+  border-radius: 8px;
+}
+.todo-remove:hover { opacity: 0.9; background: var(--danger-soft); }
+
+@media (max-width: 620px) {
+  .todo-add { padding: 9px 10px; }
+  .todo-input { flex: 1 1 100%; }
+  .todo-date-field { flex: 1 1 auto; }
+}
+
+/* ============================================================
+   📢 전체 업무 지시 (집중 근무 모드) 카드
+   ============================================================ */
+
+.focus-card {
+  border-radius: 16px;
+  border: 1px solid #e6cfae;
+  background: linear-gradient(160deg, #fff8ec 0%, #fbeedb 100%);
+  padding: 12px 14px;
+  box-shadow: var(--shadow-sm);
+}
+.focus-card.is-active {
+  border-color: #d9a25a;
+  background: linear-gradient(160deg, #fff3dc 0%, #fbe4bf 100%);
+  box-shadow: 0 8px 22px rgba(197, 138, 52, 0.18);
+}
+.focus-card .section-title { margin: 0 0 6px; }
+.focus-meta { margin: 0 0 8px; font-size: 11.5px; line-height: 1.5; color: var(--ink-soft); }
+.focus-card.is-active .focus-meta { margin-bottom: 10px; }
+
+.focus-card-head { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-bottom: 4px; }
+.focus-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px 9px;
+  border-radius: 999px;
+  background: #c58a34;
+  color: #fffaf0;
+  font-size: 11px;
+  font-weight: 700;
+}
+.focus-directive { font-size: 14px; color: #7a4f16; }
+
+.focus-form { display: flex; gap: 8px; align-items: flex-end; flex-wrap: wrap; }
+.focus-form .field { flex: 1 1 200px; }
+.focus-form .field.time { flex: 0 1 120px; }
+.focus-form .btn { flex: 0 0 auto; }

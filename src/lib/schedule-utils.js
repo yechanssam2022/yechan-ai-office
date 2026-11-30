@@ -9,10 +9,19 @@
  *    end_at 은 그날의 종료 시각으로 씁니다.
  *  - 그래서 기간 종료일은 memo 끝에 [[span:YYYY-MM-DD]] 표시로 함께 넣고,
  *    화면에 보여 줄 때는 표시를 지웁니다. (스키마 변경 없이 안전하게 보관)
+ *
+ * 학교 행사 구분 방법
+ *  - 스키마를 바꾸지 않고 memo 에 [학교행사] 표시를 넣어 구분합니다.
+ *  - 화면에는 표시가 보이지 않게 지우고 보여 줍니다.
+ *  - 기간 표시([[span:...]])와 함께 쓰여도 순서와 상관없이 읽고 지울 수 있습니다.
  */
 import { addDays, addMonths, startOfDay, pad2, dateKey } from './date-parser.js';
 
 const SPAN_PATTERN = /\[\[span:(\d{4})-(\d{2})-(\d{2})\]\]/;
+const SCHOOL_EVENT_PATTERN = /\[{1,2}\s*학교행사\s*\]{1,2}/g;
+
+/** memo 에 넣는 학교 행사 표시 */
+export const SCHOOL_EVENT_MARKER = '[학교행사]';
 
 /** 일정의 기간 종료일(그날 00:00). 기간 일정이 아니면 null. */
 export function readSpanEndDate(schedule) {
@@ -36,6 +45,70 @@ export function withSpanMarker(memo, spanEnd) {
   const date = startOfDay(spanEnd);
   const endKey = date.getFullYear() + '-' + pad2(date.getMonth() + 1) + '-' + pad2(date.getDate());
   return (clean ? clean + ' ' : '') + '[[span:' + endKey + ']]';
+}
+
+/** 메모에서 학교 행사 표시만 지운 메모 */
+export function stripSchoolEventMarker(memo) {
+  return String(memo || '')
+    .replace(SCHOOL_EVENT_PATTERN, ' ')
+    .replace(/[ \t]{2,}/g, ' ')
+    .trim();
+}
+
+/**
+ * 메모 끝에 학교 행사 표시를 넣거나 뺍니다.
+ * 기간 표시([[span:...]])는 건드리지 않고 그대로 둡니다.
+ */
+export function withSchoolEventMarker(memo, isSchool) {
+  const clean = stripSchoolEventMarker(memo);
+  if (!isSchool) return clean;
+  return (clean ? clean + ' ' : '') + SCHOOL_EVENT_MARKER;
+}
+
+/** 이 일정이 학교 행사인지 (memo 의 [학교행사] 표시로 판단) */
+export function isSchoolEventSchedule(schedule) {
+  if (!schedule) return false;
+  return /\[{1,2}\s*학교행사\s*\]{1,2}/.test(String(schedule.memo || ''));
+}
+
+/** 화면에 보여 줄 메모 (기간 표시·학교 행사 표시를 모두 지움) */
+export function stripAllMarkers(memo) {
+  return stripSpanMarker(stripSchoolEventMarker(memo))
+    .replace(/[ \t]{2,}/g, ' ')
+    .trim();
+}
+
+/**
+ * 기간 안 날짜별 학교 행사 이름 묶음
+ * 같은 날 개인 일정과 겹치는지 알려 줄 때 쓰는 도우미입니다.
+ */
+export function groupSchoolEventsByDay(schedules, rangeStart, rangeEnd) {
+  const byDay = new Map();
+  const schoolOnly = (schedules || []).filter(isSchoolEventSchedule);
+  expandSchedules(schoolOnly, rangeStart, rangeEnd).forEach((occ) => {
+    const k = dateKey(occ.occurrenceStart);
+    if (!byDay.has(k)) byDay.set(k, []);
+    const names = byDay.get(k);
+    if (!names.includes(occ.title)) names.push(occ.title);
+  });
+  return byDay;
+}
+
+/**
+ * 개인 일정과 같은 날 학교 행사가 있는 날을 추려 냅니다.
+ * @param {Array} personalOccurrences 펼쳐 둔 개인 일정(회차)
+ * @param {Map} schoolByDay groupSchoolEventsByDay 결과
+ * @returns {Array<{dateKey: string, names: string[]}>} 날짜순 목록
+ */
+export function findSchoolOverlaps(personalOccurrences, schoolByDay) {
+  if (!schoolByDay || !schoolByDay.size) return [];
+  const days = new Set((personalOccurrences || []).map((occ) => dateKey(occ.occurrenceStart)));
+  const overlaps = [];
+  Array.from(days).sort().forEach((k) => {
+    const names = schoolByDay.get(k);
+    if (names && names.length) overlaps.push({ dateKey: k, names });
+  });
+  return overlaps;
 }
 
 /** 시작일~기간 종료일까지 며칠인지 (1일 일정이면 1) */
@@ -92,6 +165,7 @@ export function expandSchedules(schedules, rangeStart, rangeEnd) {
       if (occurrence.end < rangeStart || occurrence.start > rangeEnd) return;
       results.push(Object.assign({}, schedule, {
         memo,
+        isSchoolEvent: isSchoolEventSchedule(schedule),
         occurrenceStart: occurrence.start,
         occurrenceEnd: occurrence.end,
         occurrenceKey: schedule.id + '@' + occurrence.start.toISOString(),

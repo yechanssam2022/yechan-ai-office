@@ -13,11 +13,17 @@
  *  - status(대기/진행 중/검토 대기/완료)에 따라 움직임이 달라짐
  *  - 대기·완료일 때는 책상에만 있지 않고 책상↔탕비실↔라운지를 걷고,
  *    가까이 마주치면 서로 돌아보며 대화하는 자율 루틴을 돌림
- *  - 소장실에는 남자 소장(정장·넥타이) 캐릭터가 있어 책상 업무·직원 관리·
- *    탕비실 커피·창가 산책을 자율 루틴으로 돌고, 누르면 onDirector() 호출
+ *  - 소장실에는 남자 소장(정장·넥타이) 캐릭터가 하이백 의자에 앉아 듀얼 모니터를
+ *    정면으로 보며 일하고, 직원 관리·탕비실 커피·창가 산책은 의자 옆 통로로
+ *    나가서 다닙니다 (의자·시선·모니터·키보드·마우스가 같은 방향)
+ *  - 누르면 onDirector() 호출
  *  - 비서들은 주기적으로 소장실 출입구로 들어가 소장님께 보고하고 돌아옴
- *  - 뒤쪽 왼편 휴게실에는 낮잠용 데이베드·리클라이너가 있어 일이 없는
- *    비서(대기·완료)만 빈 자리에 교대로 누워 쉽니다 (일하는 비서는 취침 금지)
+ *  - 뒤쪽 왼편 휴게실은 파티션 벽 + 열린 출입구로 따로 나누고 침대는 하나만 둡니다.
+ *    일이 없는 비서(대기·완료)만 빈 침대에 교대로 누워 쉬고(일하는 비서는 취침 금지),
+ *    누군가 자면 휴게실 조명이 꺼지고 일어나 나오면 다시 켜집니다
+ *  - 소장이 '전체 업무 지시(집중 근무 모드)'를 내리면(setFocusMode) 모든 비서가
+ *    돌아다니기·탕비실·휴게실 취침을 멈추고 각자 책상으로 복귀해 타이핑과
+ *    지시 말풍선만 유지합니다
  *  - 책상/캐릭터/소장을 누르면 onSelect(id) · onDirector() 호출
  *  - 말풍선 좌표를 onProject()로 알려 주어 HTML 말풍선을 띄움
  */
@@ -291,51 +297,25 @@ function drawMealPlacard(canvas) {
   if (!ctx) return;
   const w = canvas.width;
   const h = canvas.height;
-  // 다크 아크릴 패널
-  const gradient = ctx.createLinearGradient(0, 0, 0, h);
-  gradient.addColorStop(0, '#252d39');
-  gradient.addColorStop(0.6, '#171d26');
-  gradient.addColorStop(1, '#0d1218');
-  ctx.fillStyle = gradient;
+  // 깔끔한 단색 바탕 (담백한 크림) + 얇은 우드 테 — 네온 발광 없음
+  ctx.fillStyle = '#fffdf7';
   ctx.fillRect(0, 0, w, h);
-  // 아크릴 광택
-  ctx.strokeStyle = 'rgba(130, 170, 190, 0.05)';
-  ctx.lineWidth = 18;
-  for (let i = -h; i < w; i += 96) {
-    ctx.beginPath();
-    ctx.moveTo(i, h);
-    ctx.lineTo(i + h, 0);
-    ctx.stroke();
-  }
-  // 시안 네온 테두리
-  ctx.save();
-  ctx.shadowColor = 'rgba(120, 240, 225, 0.85)';
-  ctx.shadowBlur = 18;
-  ctx.strokeStyle = '#7cf3e4';
-  ctx.lineWidth = 5;
-  ctx.strokeRect(14, 14, w - 28, h - 28);
-  ctx.restore();
-  // 밥그릇 + 짧은 라벨 (메뉴 항목은 벽에 쓰지 않음)
-  ctx.textAlign = 'left';
+  ctx.strokeStyle = '#d9c3a2';
+  ctx.lineWidth = 6;
+  ctx.strokeRect(9, 9, w - 18, h - 18);
+  // 또렷한 글씨를 팻말 정확한 가운데에
+  ctx.fillStyle = '#3f3529';
+  ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
-  ctx.font = mealFont(400, 58);
-  ctx.fillText('🍱', 42, h / 2);
-  ctx.save();
-  ctx.shadowColor = 'rgba(255, 238, 200, 0.9)';
-  ctx.shadowBlur = 22;
-  ctx.fillStyle = '#fff6e4';
-  ctx.font = mealFont(700, 56);
-  ctx.fillText(MEAL_BOARD.label, 128, h / 2 - 2);
-  ctx.restore();
-  // 오른쪽 탭 포인트
-  ctx.fillStyle = 'rgba(124, 243, 228, 0.9)';
+  ctx.font = mealFont(700, 60);
+  ctx.fillText('🍱 ' + MEAL_BOARD.label, w / 2, h / 2 + 2);
+  // 아래쪽 얇은 포인트 선
+  ctx.strokeStyle = '#cbb08a';
+  ctx.lineWidth = 3;
   ctx.beginPath();
-  ctx.arc(w - 54, h / 2, 8, 0, Math.PI * 2);
-  ctx.fill();
-  ctx.fillStyle = 'rgba(124, 243, 228, 0.55)';
-  ctx.beginPath();
-  ctx.arc(w - 80, h / 2, 4.5, 0, Math.PI * 2);
-  ctx.fill();
+  ctx.moveTo(w / 2 - 74, h / 2 + 40);
+  ctx.lineTo(w / 2 + 74, h / 2 + 40);
+  ctx.stroke();
 }
 
 /* 회사 네온 간판: 다크 아크릴 패널에 시안·민트 네온 글자 */
@@ -814,6 +794,56 @@ function textTagMaterial(text) {
   return material;
 }
 
+/* 집중 근무 지시 말풍선 (예: 📢 오후 12시까지 집중 업무) */
+const focusTagCache = new Map();
+function focusTagMaterial(text) {
+  const key = String(text || '집중 근무 중');
+  if (focusTagCache.has(key)) return focusTagCache.get(key);
+  const canvas = makeCanvas(512, 120);
+  const ctx = canvas.getContext('2d');
+  const x = 10;
+  const y = 8;
+  const w = 492;
+  const h = 74;
+  const r = 26;
+  ctx.beginPath();
+  ctx.moveTo(x + r, y);
+  ctx.lineTo(x + w - r, y);
+  ctx.quadraticCurveTo(x + w, y, x + w, y + r);
+  ctx.lineTo(x + w, y + h - r);
+  ctx.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
+  ctx.lineTo(x + 62, y + h);
+  ctx.lineTo(x + 46, y + h + 24);
+  ctx.lineTo(x + 48, y + h);
+  ctx.lineTo(x + r, y + h);
+  ctx.quadraticCurveTo(x, y + h, x, y + h - r);
+  ctx.lineTo(x, y + r);
+  ctx.quadraticCurveTo(x, y, x + r, y);
+  ctx.closePath();
+  ctx.fillStyle = '#fff8e6';
+  ctx.fill();
+  ctx.strokeStyle = 'rgba(191, 141, 62, 0.9)';
+  ctx.lineWidth = 5;
+  ctx.stroke();
+  const fontOf = (px) => '700 ' + px + 'px "Apple SD Gothic Neo", "Malgun Gothic", "Noto Sans KR", sans-serif';
+  let size = 40;
+  ctx.font = fontOf(size);
+  while (ctx.measureText(key).width > 430 && size > 18) {
+    size -= 2;
+    ctx.font = fontOf(size);
+  }
+  ctx.fillStyle = '#6b4318';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillText(key, 256, y + h / 2 + 2);
+  const texture = new THREE.CanvasTexture(canvas);
+  texture.colorSpace = THREE.SRGBColorSpace;
+  const material = new THREE.SpriteMaterial({ map: texture, transparent: true, depthWrite: false });
+  material.userData.shared = true;
+  focusTagCache.set(key, material);
+  return material;
+}
+
 /* 잠자는 비서 머리 위 💤 */
 let sleepMaterialCache = null;
 function sleepMaterial() {
@@ -925,29 +955,43 @@ const ROAM_SPOTS = [
   { id: 'lounge', x: 5.65, z: 2.06, yaw: Math.PI * 0.9, wait: [4, 7] },     // 넓어진 앞쪽 오픈 라운지
 ];
 
-/* 휴게실: 뒤쪽 왼편의 아늑한 자리 (가구·동선과 겹치지 않는 빈 공간) */
+/* 휴게실: 뒤쪽 왼편의 아늑한 자리 — 파티션 벽 + 열린 출입구로 따로 나눈 공간 */
 const REST_AREA = {
-  minX: -2.0,
-  maxX: 0.7,
+  minX: -2.06,
+  maxX: 0.62,
   minZ: -3.36,
-  maxZ: -1.6,
+  maxZ: -1.68,
 };
 
-/* 교대 취침 자리 — 빈 자리만 쓰고, 일하는 비서는 절대 눕지 않음 */
+/* 휴게실 파티션 (서쪽 벽 + 남쪽 벽, 남쪽 가운데는 열린 출입구) */
+const REST_PARTITION = {
+  westX: -2.06,       // 서쪽 파티션 벽
+  southZ: -1.68,      // 남쪽 파티션 벽
+  doorX1: -0.88,      // 열린 출입구 (남쪽 벽 가운데)
+  doorX2: -0.08,
+  height: 1.62,       // 사람 어깨~머리 높이의 우드 슬랫 파티션 (위에서 침대가 보이도록)
+  thickness: 0.1,
+};
+
+/* 침대는 딱 하나 — 머리는 서쪽 벽, 발치는 동쪽(출입구 쪽). 일하는 비서는 절대 눕지 않음 */
 const REST_BEDS = [
   {
-    id: 'daybed', label: '데이베드', kind: 'bed', index: 0,
-    x: -1.5, z: -2.6, yaw: 0, surfaceY: 0.52,
-    sleepX: -1.5, sleepZ: -1.99,
-    approach: { x: -1.5, z: -1.55 },
-  },
-  {
-    id: 'recliner', label: '리클라이너', kind: 'recliner', index: 1,
-    x: -0.45, z: -2.55, yaw: 0, surfaceY: 0.44,
-    sleepX: -0.45, sleepZ: -2.45,
-    approach: { x: -0.45, z: -1.55 },
+    id: 'daybed', label: '침대', kind: 'bed', index: 0,
+    x: -1.15, z: -2.92, yaw: 0, surfaceY: 0.55,
+    axis: 'x',                       // 누우면 머리는 -x (서쪽)
+    sleepX: -0.55, sleepZ: -2.92,
+    approach: { x: -0.12, z: -2.6 },
   },
 ];
+
+/* 휴게실 조명 (아무도 안 잘 때 켜짐 · 누군가 자면 꺼짐) */
+const REST_LIGHT = {
+  x: 0.12, y: 1.98, z: -2.62,
+  warm: 0xffdba8,
+  warmIntensity: 5.2,
+  night: 0x9fb6d8,
+  nightIntensity: 0.55,
+};
 
 /* 소장실 책상 앞 보고 자리 (출입구로만 들어옴) */
 const REPORT_SPOTS = [
@@ -959,13 +1003,16 @@ const REPORT_LINES = ['보고 중', '업무 보고드려요'];
 
 /* 소장 자리·산책 자리 */
 const DIRECTOR_SPOTS = {
-  // 소장실 책상 바로 앞(의자 쪽) 기본 자리 — 의자·책상을 빠져나올 수 있는 자유 공간
-  desk: { id: 'desk', x: 6.18, z: -1.35, yaw: Math.PI, wait: [10, 16] },
+  // 하이백 의자에 실제로 앉아 듀얼 모니터를 정면으로 보는 자리 (yaw π = 화면 쪽 -z)
+  desk: { id: 'desk', x: 6.18, z: -1.5, yaw: Math.PI, wait: [10, 16] },
   coffee: { id: 'coffee', x: -3.6, z: 1.4, yaw: -Math.PI / 2, wait: [6, 10] },
   lounge: { id: 'lounge', x: 2.5, z: -1.9, yaw: Math.PI, wait: [6, 10] },
   window: { id: 'window', x: 1.55, z: -2.45, yaw: Math.PI, wait: [5, 8] },
   tea: { id: 'tea', x: 3.4, z: 2.7, yaw: -Math.PI * 0.7, wait: [4, 7] },
 };
+
+/* 소장님이 의자에서 일어나 나설 때 거치는 통로 웨이포인트 (의자 바로 뒤) */
+const DIRECTOR_EXIT = { x: 6.18, z: -0.9 };
 
 const DIRECTOR_ROAM_SPOTS = [DIRECTOR_SPOTS.coffee, DIRECTOR_SPOTS.lounge, DIRECTOR_SPOTS.window, DIRECTOR_SPOTS.tea];
 
@@ -988,7 +1035,8 @@ const FIXED_OBSTACLES = [
   [5.87, 1.49, 7.65, 1.61],    // 남쪽 유리벽 · 문 동쪽
   // 소장실 가구
   [5.18, -2.6, 7.22, -1.6],    // 소장 책상
-  [5.84, -3.26, 6.56, -2.6],   // 하이백 의자
+  [5.0, -3.41, 7.45, -2.65],   // 소장 책상 뒤편(벽과 책상 사이)은 지나갈 수 없는 공간
+  [5.85, -1.86, 6.55, -1.24],   // 하이백 의자 (책상 앞 의자)
   [7.12, -1.24, 7.6, 0.54],    // 책장
   [5.84, 0.6, 7.4, 1.36],      // 접견 소파
   [5.78, -0.31, 6.52, 0.43],   // 티테이블
@@ -997,11 +1045,14 @@ const FIXED_OBSTACLES = [
   [6.08, 3.62, 7.6, 4.3],      // 창가 벤치
   [5.22, 2.97, 5.88, 3.63],    // 사이드 테이블
   [4.4, 3.6, 5.0, 4.24],       // 앞 화분
+  // 휴게실 파티션 (남쪽 가운데는 열린 출입구)
+  [-2.11, -3.41, -2.01, -1.63], // 휴게실 서쪽 파티션
+  [-2.11, -1.73, -0.88, -1.63],  // 휴게실 남쪽 파티션 (출입구 서쪽)
+  [-0.08, -1.73, 0.67, -1.63],   // 휴게실 남쪽 파티션 (출입구 동쪽)
   // 휴게실 가구 (자리는 비워 두고 침대만 막음)
-  [-1.9, -3.34, -1.1, -1.85],  // 휴게실 데이베드
-  [-0.86, -3.06, 0.0, -2.02],  // 휴게실 리클라이너
-  [0.14, -3.1, 0.54, -2.7],    // 휴게실 협탁
-  [0.3, -2.14, 0.62, -1.82],   // 휴게실 플로어 스탠드
+  [-1.95, -3.33, -0.36, -2.5],  // 휴게실 침대 (하나뿐)
+  [0.2, -3.25, 0.6, -2.85],     // 휴게실 협탁
+  [-1.97, -2.34, -1.71, -2.06], // 휴게실 플로어 스탠드
 ];
 
 const WALK_SPEED = 1.05;
@@ -1016,6 +1067,7 @@ export class OfficeScene {
     this.onReady = options.onReady || function () {};
     this.onMeal = options.onMeal || function () {}; // 급식 보드를 눌렀을 때
     this.onDirector = options.onDirector || function () {}; // 소장님을 눌렀을 때
+    this.onFocusEnd = options.onFocusEnd || function () {}; // 집중 근무 시간이 끝났을 때
 
     this.assistants = [];
     this.objects = new Map();
@@ -1028,6 +1080,8 @@ export class OfficeScene {
     this.director = null;
     this._directorVisitCursor = 0;
     this._beds = REST_BEDS.map((bed) => Object.assign({}, bed, { occupant: null }));
+    // 소장님의 '전체 업무 지시(집중 근무 모드)' 상태
+    this.focus = { active: false, until: null, directive: '' };
 
     this.azimuth = 0.6;
     this.elevation = 0.74;
@@ -1428,18 +1482,16 @@ export class OfficeScene {
     group.position.set(0, MEAL_BOARD.centerY, MEAL_BOARD.z);
     room.add(group);
 
-    // 다크 아크릴 판 + 시안 네온 테두리
-    const panelMat = standard('#1b222c', { roughness: 0.42, metalness: 0.32 });
-    const innerMat = standard('#0e141b', { roughness: 0.5, metalness: 0.2 });
+    // 깔끔한 단색 판 + 얇은 우드 테 (네온 발광 테두리 없음)
+    const panelMat = standard('#fffdf7', { roughness: 0.62, metalness: 0.03 });
+    const frameMat = standard('#c2a077', { roughness: 0.72 });
     group.add(box(MEAL_BOARD.width, MEAL_BOARD.height, 0.07, panelMat, 0, 0, -0.045));
-    group.add(box(MEAL_BOARD.width - 0.06, MEAL_BOARD.height - 0.06, 0.05, innerMat, 0, 0, -0.005));
-    const neon = new THREE.MeshBasicMaterial({ color: '#7cf3e4', toneMapped: false });
-    group.add(box(MEAL_BOARD.width - 0.02, 0.028, 0.035, neon, 0, MEAL_BOARD.height / 2 - 0.035, 0.028));
-    group.add(box(MEAL_BOARD.width - 0.02, 0.028, 0.035, neon, 0, -MEAL_BOARD.height / 2 + 0.035, 0.028));
-    group.add(box(0.028, MEAL_BOARD.height - 0.04, 0.035, neon, -MEAL_BOARD.width / 2 + 0.035, 0, 0.028));
-    group.add(box(0.028, MEAL_BOARD.height - 0.04, 0.035, neon, MEAL_BOARD.width / 2 - 0.035, 0, 0.028));
+    group.add(box(MEAL_BOARD.width - 0.03, 0.032, 0.075, frameMat, 0, MEAL_BOARD.height / 2 - 0.016, -0.03));
+    group.add(box(MEAL_BOARD.width - 0.03, 0.032, 0.075, frameMat, 0, -MEAL_BOARD.height / 2 + 0.016, -0.03));
+    group.add(box(0.032, MEAL_BOARD.height - 0.02, 0.075, frameMat, -MEAL_BOARD.width / 2 + 0.016, 0, -0.03));
+    group.add(box(0.032, MEAL_BOARD.height - 0.02, 0.075, frameMat, MEAL_BOARD.width / 2 - 0.016, 0, -0.03));
     // 위쪽 걸이
-    group.add(box(0.16, 0.03, 0.05, standard('#3a4350', { roughness: 0.4, metalness: 0.5 }), 0, MEAL_BOARD.height / 2 + 0.016, -0.02));
+    group.add(box(0.16, 0.03, 0.05, standard('#9a9184', { roughness: 0.45, metalness: 0.3 }), 0, MEAL_BOARD.height / 2 + 0.016, -0.02));
 
     this._mealCanvas = makeCanvas(MEAL_BOARD.canvasWidth, MEAL_BOARD.canvasHeight);
     this._mealTexture = new THREE.CanvasTexture(this._mealCanvas);
@@ -1452,11 +1504,9 @@ export class OfficeScene {
       new THREE.PlaneGeometry(faceWidth, faceHeight),
       new THREE.MeshStandardMaterial({
         map: this._mealTexture,
-        roughness: 0.42,
-        metalness: 0.15,
-        emissive: new THREE.Color('#ffffff'),
-        emissiveMap: this._mealTexture,
-        emissiveIntensity: 0.55,
+        roughness: 0.76,
+        metalness: 0.02,
+        emissiveIntensity: 0,
       })
     );
     face.name = 'mealBoardFace';
@@ -2075,12 +2125,12 @@ export class OfficeScene {
     // 가운데 발판
     group.add(box(0.24, 0.05, 0.6, woodDark, 0, 0.06, 0.02));
 
-    // 듀얼 모니터 (화면이 소장님 의자 쪽을 정면으로 향하도록 180° 돌려 놓음)
+    // 듀얼 모니터 (화면이 의자에 앉은 소장님을 정면으로 향하게, 가운데로 살짝 모음)
     [-0.4, 0.4].forEach((x, i) => {
       const monitor = new THREE.Group();
       monitor.name = 'directorMonitor' + i;
-      monitor.position.set(x, 0.81, 0.18);
-      monitor.rotation.y = Math.PI + (i === 0 ? 0.11 : -0.11);
+      monitor.position.set(x, 0.81, 0.02);
+      monitor.rotation.y = (i === 0 ? 0.3 : -0.3);
       group.add(monitor);
       monitor.add(box(0.26, 0.02, 0.17, metal, 0, 0.01, -0.01));
       const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.022, 0.022, 0.18, 10), metal);
@@ -2101,15 +2151,15 @@ export class OfficeScene {
       screen.rotation.x = -0.06;
       monitor.add(screen);
     });
-    // 웹캠(모니터 위) · 키보드 · 마우스 (소장님 손 앞)
-    group.add(box(0.09, 0.03, 0.03, standard('#3b3a38'), 0, 1.45, 0.18));
-    const keyboard = box(0.62, 0.025, 0.17, standard('#f3ede1'), 0, 0.82, -0.14);
+    // 웹캠(모니터 위) · 키보드 · 마우스 (의자에 앉은 소장님 손 앞)
+    group.add(box(0.09, 0.03, 0.03, standard('#3b3a38'), 0, 1.45, 0.02));
+    const keyboard = box(0.62, 0.025, 0.17, standard('#f3ede1'), 0, 0.82, 0.36);
     keyboard.name = 'directorKeyboard';
     group.add(keyboard);
     const mouse = new THREE.Mesh(new THREE.SphereGeometry(0.052, 10, 8), standard('#f3ede1'));
     mouse.name = 'directorMouse';
     mouse.scale.set(1, 0.6, 1.4);
-    mouse.position.set(0.4, 0.83, -0.12);
+    mouse.position.set(0.42, 0.83, 0.32);
     group.add(mouse);
 
     // 스탠드 조명 (따뜻한 불빛)
@@ -2192,7 +2242,7 @@ export class OfficeScene {
     group.add(coffee);
     // 작은 화분 · 상패
     const tiny = this._makePlant(0.1, 0.22, 0.13);
-    tiny.position.set(0.0, 0.81, 0.36);
+    tiny.position.set(0.0, 0.81, -0.36);
     group.add(tiny);
     const nameCard = new THREE.Group();
     nameCard.name = 'directorDeskPlate';
@@ -2207,12 +2257,13 @@ export class OfficeScene {
     return group;
   }
 
-  /* 하이백 가죽풍 소장님 의자 */
+  /* 하이백 가죽풍 소장님 의자 (책상 앞에서 모니터 쪽을 바라보고 앉는 자리) */
 
   _buildDirectorChair(office) {
     const chair = new THREE.Group();
     chair.name = 'directorChair';
-    chair.position.set(6.2, 0, -2.95);
+    chair.position.set(6.2, 0, -1.5);
+    chair.rotation.y = Math.PI;
     office.add(chair);
 
     const leather = standard(COLORS.leather, { roughness: 0.48, metalness: 0.06 });
@@ -2296,13 +2347,9 @@ export class OfficeScene {
     return sofa;
   }
 
-  /* ── 휴게실: 낮잠 자리 (일 없는 비서만 교대 취침) ─────────── */
+  /* ── 휴게실: 파티션 벽 + 열린 출입구 · 침대 하나 (일 없는 비서만 교대 취침) ── */
 
   _buildRestArea(room) {
-    const zone = new THREE.Group();
-    zone.name = 'restArea';
-    room.add(zone);
-
     const wood = standard('#b9855a', { roughness: 0.78 });
     const woodDark = standard(COLORS.woodDark, { roughness: 0.74 });
     const linen = standard('#f7ecdb', { roughness: 1 });
@@ -2310,16 +2357,65 @@ export class OfficeScene {
     const sageDeep = standard('#a9bcac', { roughness: 1 });
     const metal = standard('#b9b2a8', { roughness: 0.32, metalness: 0.55 });
 
+    /* 파티션 벽 — 사무실과 따로 나뉜 공간, 남쪽 가운데는 열린 출입구 */
+    const partition = new THREE.Group();
+    partition.name = 'restPartition';
+    room.add(partition);
+    const P = REST_PARTITION;
+    const slatWall = (x1, z1, x2, z2) => {
+      const alongZ = Math.abs(z2 - z1) >= Math.abs(x2 - x1);
+      const length = Math.abs(alongZ ? z2 - z1 : x2 - x1);
+      if (length < 0.06) return;
+      const cx = (x1 + x2) / 2;
+      const cz = (z1 + z2) / 2;
+      const th = P.thickness;
+      const h = P.height;
+      // 위 · 아래 레일
+      partition.add(box(alongZ ? th : length + 0.06, 0.09, alongZ ? length + 0.06 : th, wood, cx, h - 0.045, cz));
+      partition.add(box(alongZ ? th : length, 0.07, alongZ ? length : th, woodDark, cx, 0.055, cz));
+      // 우드 슬랫
+      const count = Math.max(2, Math.round(length / 0.19));
+      for (let i = 0; i < count; i += 1) {
+        const t = count === 1 ? 0.5 : i / (count - 1);
+        const x = alongZ ? cx : x1 + (x2 - x1) * t;
+        const z = alongZ ? z1 + (z2 - z1) * t : cz;
+        partition.add(box(alongZ ? 0.055 : 0.05, h - 0.16, alongZ ? 0.05 : 0.055, wood, x, (h - 0.16) / 2 + 0.07, z));
+      }
+      // 양 끝 기둥
+      [[x1, z1], [x2, z2]].forEach(([px, pz]) => {
+        partition.add(box(0.12, h + 0.05, 0.12, woodDark, px, (h + 0.05) / 2, pz));
+      });
+    };
+    // 서쪽 벽 (뒤쪽 벽 ~ 남쪽 벽)
+    slatWall(P.westX, REST_AREA.minZ, P.westX, P.southZ);
+    // 남쪽 벽 — 가운데는 열린 출입구
+    slatWall(P.westX, P.southZ, P.doorX1, P.southZ);
+    slatWall(P.doorX2, P.southZ, REST_AREA.maxX, P.southZ);
+
+    // 열린 출입구 문틀 (위쪽 상인방만 있고 가운데는 뚫려 있음)
+    const doorway = new THREE.Group();
+    doorway.name = 'restDoorway';
+    partition.add(doorway);
+    doorway.add(box(P.doorX2 - P.doorX1 + 0.16, 0.12, 0.16, woodDark, (P.doorX1 + P.doorX2) / 2, P.height - 0.02, P.southZ));
+    [P.doorX1, P.doorX2].forEach((x) => {
+      doorway.add(box(0.07, 0.16, 0.07, wood, x, P.height - 0.16, P.southZ));
+    });
+
+    const zone = new THREE.Group();
+    zone.name = 'restArea';
+    room.add(zone);
+
     // 아늑한 러그
-    const rug = box(2.5, 0.02, 1.5, standard('#ffffff', { map: restRugTexture(), roughness: 1 }), -0.65, 0.013, -2.48);
+    const rug = box(2.5, 0.02, 1.45, standard('#ffffff', { map: restRugTexture(), roughness: 1 }), -0.72, 0.013, -2.55);
     rug.name = 'restRug';
     rug.castShadow = false;
     zone.add(rug);
 
-    // 데이베드 (머리 쪽은 벽, 발치 쪽에서 누움)
+    // 침대 하나 (머리는 서쪽 벽, 발치는 동쪽 출입구 쪽)
     const bed = new THREE.Group();
     bed.name = 'restDaybed';
-    bed.position.set(-1.5, 0, -2.6);
+    bed.position.set(REST_BEDS[0].x, 0, REST_BEDS[0].z);
+    bed.rotation.y = Math.PI / 2;
     zone.add(bed);
     bed.add(box(0.74, 0.16, 1.46, wood, 0, 0.26, 0));
     [-0.66, 0.66].forEach((z) => {
@@ -2333,7 +2429,7 @@ export class OfficeScene {
     bed.add(box(0.74, 0.52, 0.08, wood, 0, 0.62, -0.72));
     bed.add(box(0.6, 0.3, 0.06, sage, 0, 0.6, -0.68));
     [-0.32, 0.32].forEach((x) => bed.add(box(0.05, 0.3, 0.05, woodDark, x, 0.4, -0.7)));
-    // 베개 · 담개 · 접은 담요
+    // 베개 · 담요
     const pillow = box(0.42, 0.13, 0.26, standard('#fffaf0', { roughness: 1 }), 0, 0.6, -0.5);
     pillow.rotation.x = 0.06;
     bed.add(pillow);
@@ -2342,36 +2438,10 @@ export class OfficeScene {
     // 발치 발판
     bed.add(box(0.7, 0.06, 0.06, woodDark, 0, 0.3, 0.71));
 
-    // 낮잠용 리클라이너 (기대어 자는 자리)
-    const recliner = new THREE.Group();
-    recliner.name = 'restRecliner';
-    recliner.position.set(-0.45, 0, -2.55);
-    zone.add(recliner);
-    recliner.add(box(0.78, 0.26, 0.92, sageDeep, 0, 0.14, 0));
-    [[-0.3, -0.36], [0.3, -0.36], [-0.3, 0.36], [0.3, 0.36]].forEach(([x, z]) => {
-      recliner.add(box(0.07, 0.14, 0.07, woodDark, x, 0.07, z));
-    });
-    recliner.add(box(0.7, 0.14, 0.42, sage, 0, 0.35, 0.2));
-    const back = box(0.7, 0.64, 0.14, sage, 0, 0.52, -0.3);
-    back.rotation.x = -0.3;
-    recliner.add(back);
-    const headrest = box(0.52, 0.18, 0.12, linen, 0, 0.78, -0.34);
-    headrest.rotation.x = -0.3;
-    recliner.add(headrest);
-    [-0.36, 0.36].forEach((x) => {
-      recliner.add(box(0.08, 0.14, 0.78, sageDeep, x, 0.44, 0.02));
-    });
-    const footrest = box(0.6, 0.11, 0.26, sage, 0, 0.3, 0.52);
-    footrest.rotation.x = 0.12;
-    recliner.add(footrest);
-    const folded = box(0.2, 0.08, 0.3, standard('#f2ddc6', { roughness: 1 }), 0.22, 0.53, 0.04);
-    folded.rotation.x = 0.04;
-    recliner.add(folded);
-
     // 협탁 + 차 한 잔 · 잠자는 책
     const table = new THREE.Group();
     table.name = 'restTable';
-    table.position.set(0.34, 0, -2.9);
+    table.position.set(0.4, 0, -3.05);
     zone.add(table);
     const top = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.18, 0.05, 20), standard(COLORS.wood));
     top.position.y = 0.44;
@@ -2386,27 +2456,41 @@ export class OfficeScene {
     book.rotation.y = 0.28;
     table.add(book);
 
-    // 은은한 플로어 스탠드
+    // 은은한 플로어 스탠드 (휴게실 조명 역할)
     const lamp = new THREE.Group();
     lamp.name = 'restLamp';
-    lamp.position.set(0.46, 0, -1.98);
+    lamp.position.set(-1.79, 0, -2.2);
     zone.add(lamp);
     lamp.add(box(0.24, 0.04, 0.24, metal, 0, 0.02, 0));
     const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.02, 1.42, 8), metal);
     pole.position.y = 0.74;
     lamp.add(pole);
-    const shade = new THREE.Mesh(
-      new THREE.ConeGeometry(0.24, 0.28, 18, 1, true),
-      new THREE.MeshStandardMaterial({ color: '#f2e0c8', roughness: 0.9, side: THREE.DoubleSide, emissive: new THREE.Color('#ffdcaa'), emissiveIntensity: 0.35 })
-    );
+    const shadeMat = new THREE.MeshStandardMaterial({
+      color: '#f2e0c8', roughness: 0.9, side: THREE.DoubleSide,
+      emissive: new THREE.Color('#ffdcaa'), emissiveIntensity: 0.35,
+    });
+    const shade = new THREE.Mesh(new THREE.ConeGeometry(0.24, 0.28, 18, 1, true), shadeMat);
     shade.position.y = 1.5;
     lamp.add(shade);
-    const bulb = new THREE.Mesh(new THREE.SphereGeometry(0.06, 10, 10), new THREE.MeshBasicMaterial({ color: '#fff2d2' }));
+    const bulbMat = new THREE.MeshBasicMaterial({ color: '#fff2d2' });
+    const bulb = new THREE.Mesh(new THREE.SphereGeometry(0.06, 10, 10), bulbMat);
     bulb.position.y = 1.42;
     lamp.add(bulb);
-    const glow = new THREE.PointLight(0xffd9a3, 3.6, 3.4, 2);
-    glow.position.set(0.46, 1.4, -1.98);
-    zone.add(glow);
+
+    // 휴게실 조명: 아무도 안 잘 때 따뜻한 불이 켜지고, 누군가 자면 꺼집니다
+    const warmLight = new THREE.PointLight(REST_LIGHT.warm, REST_LIGHT.warmIntensity, 4.6, 2);
+    warmLight.position.set(REST_LIGHT.x, REST_LIGHT.y, REST_LIGHT.z);
+    zone.add(warmLight);
+    const nightLight = new THREE.PointLight(REST_LIGHT.night, 0, 4.4, 2);
+    nightLight.position.set(REST_LIGHT.x, 1.6, REST_LIGHT.z);
+    zone.add(nightLight);
+    this.restLight = warmLight;
+    this.restNightLight = nightLight;
+    this._restLampShadeMat = shadeMat;
+    this._restLampBulbMat = bulbMat;
+    this.restLit = true;
+    this._restLightLevel = 1;
+    this.restSleepers = 0;
 
     // 벽면 '휴게실' 명패
     const sign = new THREE.Group();
@@ -2430,14 +2514,38 @@ export class OfficeScene {
     // 입구 옆 작은 화분
     const plant = this._makePlant(0.16, 0.4, 0.22);
     plant.name = 'restPlant';
-    plant.position.set(-2.2, 0, -1.75);
+    plant.position.set(0.42, 0, -1.95);
     zone.add(plant);
+  }
+
+  /* 휴게실 조명: 자는 사람이 한 명이라도 있으면 OFF, 일어나 나오면 다시 ON */
+  _updateRestLight(dt) {
+    if (!this.restLight) return;
+    let sleepers = 0;
+    this.objects.forEach((obj) => {
+      if (obj.routine && obj.routine.mode === 'sleep') sleepers += 1;
+    });
+    this.restSleepers = sleepers;
+    const shouldBeLit = sleepers === 0;
+    this.restLit = shouldBeLit;
+    const target = shouldBeLit ? 1 : 0;
+    const k = Math.min(1, Math.max(0.05, dt * 3.4));
+    this._restLightLevel += (target - this._restLightLevel) * k;
+    const level = this._restLightLevel;
+    this.restLight.intensity = REST_LIGHT.warmIntensity * level;
+    if (this.restNightLight) this.restNightLight.intensity = REST_LIGHT.nightIntensity * (1 - level);
+    if (this._restLampShadeMat) this._restLampShadeMat.emissiveIntensity = 0.35 * level;
+    if (this._restLampBulbMat) {
+      const on = new THREE.Color('#fff2d2');
+      const off = new THREE.Color('#2b3140');
+      this._restLampBulbMat.color.copy(off).lerp(on, level);
+    }
   }
 
   /* ── 남자 소장 캐릭터 (소장실 주인) ───────────────────────── */
 
   _buildDirector(room) {
-    const character = this._makeCharacter(DIRECTOR_LOOK);
+    const character = this._makeCharacter(DIRECTOR_LOOK, { focusTag: false });
     character.root.name = 'directorCharacter';
     character.root.userData.name = DIRECTOR_LOOK.name;
     character.root.userData.director = true;
@@ -2486,6 +2594,8 @@ export class OfficeScene {
       manageId: null,
       timer: 8,
       walkPhase: 0,
+      sit: 1,          // 1 = 의자에 앉음, 0 = 일어나 섬
+      sitTarget: 1,
       rng: this._rng(9182),
     };
     d.character.root.position.set(spot.x, 0, spot.z);
@@ -2494,6 +2604,28 @@ export class OfficeScene {
 
   _beginDirectorWalk(spot, next) {
     const r = this.director.routine;
+    if (!spot) return;
+    // 의자에서 일어나 옆 통로 웨이포인트로 나온 뒤 A* 로 이동 (책상·의자에 갇히지 않음)
+    if (r.mode === 'desk') {
+      r.mode = 'exit';
+      r.spot = spot;
+      r.next = next || spot.id;
+      r.path = [{ x: DIRECTOR_EXIT.x, z: DIRECTOR_EXIT.z }];
+      r.pathIndex = 0;
+      r.target = r.path[0];
+      r.sitTarget = 0;
+      return;
+    }
+    // 돌아올 때는 통로 웨이포인트를 거쳐 의자로
+    if (spot.id === 'desk') {
+      r.path = this._findPath({ x: r.x, z: r.z }, DIRECTOR_EXIT).concat([{ x: spot.x, z: spot.z }]);
+      r.pathIndex = 0;
+      r.mode = 'walk';
+      r.spot = spot;
+      r.next = 'desk';
+      r.target = r.path[0];
+      return;
+    }
     r.path = this._findPath({ x: r.x, z: r.z }, { x: spot.x, z: spot.z });
     r.pathIndex = 0;
     r.mode = 'walk';
@@ -2506,7 +2638,11 @@ export class OfficeScene {
     const d = this.director;
     if (!d || !d.routine) return;
     const r = d.routine;
-    if (r.mode === 'walk') {
+    // 앉기/서기 자세를 부드럽게 섞음
+    if (r.sit === undefined) r.sit = 1;
+    r.sitTarget = r.mode === 'desk' ? 1 : 0;
+    r.sit += (r.sitTarget - r.sit) * Math.min(1, dt * 7);
+    if (r.mode === 'walk' || r.mode === 'exit') {
       this._moveDirector(dt);
     } else {
       r.timer -= dt;
@@ -2530,6 +2666,7 @@ export class OfficeScene {
         r.pathIndex += 1;
         return;
       }
+      if (r.mode === 'exit') { this._departDirectorExit(); return; }
       this._arriveDirector();
       return;
     }
@@ -2538,6 +2675,20 @@ export class OfficeScene {
     r.z += (dz / dist) * step;
     r.walkPhase += step * 4.6;
     r.targetYaw = Math.atan2(dx, dz);
+  }
+
+  /* 의자에서 일어나 통로 웨이포인트에 도착하면 원래 가려던 자리로 A* 이동 */
+  _departDirectorExit() {
+    const r = this.director.routine;
+    const spot = r.spot;
+    if (!spot) {
+      this._arriveDirector();
+      return;
+    }
+    r.path = this._findPath({ x: r.x, z: r.z }, { x: spot.x, z: spot.z });
+    r.pathIndex = 0;
+    r.mode = 'walk';
+    r.target = r.path[0];
   }
 
   _arriveDirector() {
@@ -2623,6 +2774,8 @@ export class OfficeScene {
     c.sparkles.visible = false;
     c.legL.rotation.x = 0;
     c.legR.rotation.x = 0;
+    if (c.kneeL) c.kneeL.rotation.x = 0;
+    if (c.kneeR) c.kneeR.rotation.x = 0;
     c.bodyGroup.rotation.x = 0;
     c.bodyGroup.rotation.z = 0;
     c.head.rotation.set(0, 0, 0);
@@ -2686,6 +2839,27 @@ export class OfficeScene {
       c.head.rotation.y = Math.sin(t * 0.55) * 0.14;
       c.bodyGroup.rotation.x = 0.03;
     }
+
+    /* 하이백 의자에 앉은 자세 — 일어나는 동안에는 부드럽게 섞음 */
+    const sit = Math.max(0, Math.min(1, r.sit === undefined ? 1 : r.sit));
+    if (sit > 0.01) {
+      const typing = Math.sin(t * 12);
+      const mix = (standing, seated) => standing * (1 - sit) + seated * sit;
+      c.root.position.y = mix(c.root.position.y, 0.27);
+      c.bodyGroup.rotation.x = mix(c.bodyGroup.rotation.x, 0.08);
+      c.legL.rotation.x = mix(c.legL.rotation.x, -1.42);
+      c.legR.rotation.x = mix(c.legR.rotation.x, -1.36);
+      if (c.kneeL) c.kneeL.rotation.x = 1.38 * sit;
+      if (c.kneeR) c.kneeR.rotation.x = 1.42 * sit;
+      c.armL.rotation.x = mix(c.armL.rotation.x, -1.2 + typing * 0.14);
+      c.armR.rotation.x = mix(c.armR.rotation.x, -1.2 - typing * 0.14);
+      c.armL.rotation.z = -0.2 * sit + (1 - sit) * c.armL.rotation.z;
+      c.armR.rotation.z = 0.2 * sit + (1 - sit) * c.armR.rotation.z;
+      // 고개를 들어 모니터 화면을 바라봄
+      c.head.rotation.x = mix(c.head.rotation.x, -0.04 + Math.sin(t * 0.9) * 0.03);
+      c.head.rotation.y = mix(c.head.rotation.y, Math.sin(t * 0.5) * 0.06);
+    }
+    this.directorSit = sit;
   }
 
   _makePlant(potRadius, height, potHeight) {
@@ -2721,7 +2895,7 @@ export class OfficeScene {
 
   /* ── 캐릭터 & 책상 ─────────────────────────────────────── */
 
-  _makeCharacter(assistant) {
+  _makeCharacter(assistant, options = {}) {
     const avatar = readAvatar(assistant);
     const style = LOOK_COLORS[avatar.style] ? avatar.style : 'classic';
     const accessory = avatar.accessory || 'none';
@@ -2752,17 +2926,24 @@ export class OfficeScene {
       glass: new THREE.MeshStandardMaterial({ color: '#d5e9f2', transparent: true, opacity: 0.38, roughness: 0.15 }),
     };
 
-    // 다리 · 구두 (걷기 스윙을 위해 다리마다 피벗을 둠)
+    // 다리 · 구두 (걷기 스윙을 위해 다리마다 피벗을 두고, 의자에 앉을 때 굽힐 수 있게 무릎 관절도 둡니다)
     const legs = [-0.105, 0.105].map((x) => {
       const pivot = new THREE.Group();
       pivot.position.set(x, 0.32, 0);
-      const leg = new THREE.Mesh(new THREE.CapsuleGeometry(0.062, 0.16, 4, 10), mats.trousers);
-      leg.position.set(0, -0.16, 0.015);
-      leg.castShadow = true;
-      pivot.add(leg);
-      pivot.add(box(0.115, 0.07, 0.2, mats.shoes, 0, -0.285, 0.05));
+      const thigh = new THREE.Mesh(new THREE.CapsuleGeometry(0.062, 0.06, 4, 10), mats.trousers);
+      thigh.position.set(0, -0.085, 0.008);
+      thigh.castShadow = true;
+      pivot.add(thigh);
+      const knee = new THREE.Group();
+      knee.position.set(0, -0.165, 0.012);
+      pivot.add(knee);
+      const shin = new THREE.Mesh(new THREE.CapsuleGeometry(0.055, 0.05, 4, 10), mats.trousers);
+      shin.position.set(0, -0.075, 0);
+      shin.castShadow = true;
+      knee.add(shin);
+      knee.add(box(0.115, 0.07, 0.2, mats.shoes, 0, -0.13, 0.04));
       root.add(pivot);
-      return pivot;
+      return { pivot, knee };
     });
 
     const addTorso = (radius, length, material, y) => {
@@ -3035,18 +3216,32 @@ export class OfficeScene {
     zBubble.visible = false;
     root.add(zBubble);
 
+    // 집중 근무 모드에서 머리 위에 뜨는 소장님 지시 말풍선 (소장님 본인은 제외)
+    let focusTag = null;
+    if (options.focusTag !== false) {
+      focusTag = new THREE.Sprite(focusTagMaterial('📢 집중 근무 중'));
+      focusTag.name = 'focusTag';
+      focusTag.scale.set(1.2, 0.28, 1);
+      focusTag.position.set(0, 1.78, 0.03);
+      focusTag.visible = false;
+      root.add(focusTag);
+    }
+
     return {
       root,
       bodyGroup,
       head,
       armL,
       armR,
-      legL: legs[0],
-      legR: legs[1],
+      legL: legs[0].pivot,
+      legR: legs[1].pivot,
+      kneeL: legs[0].knee,
+      kneeR: legs[1].knee,
       mug,
       speech,
       reportTag,
       zBubble,
+      focusTag,
       hit,
       sparkles,
       hairTail: hairParts.tail,
@@ -3536,6 +3731,7 @@ export class OfficeScene {
     const maxCells = Math.ceil(maxR / nav.cell);
     let best = -1;
     let bestD = Infinity;
+    let bestOpen = -1;
     for (let dr = -maxCells; dr <= maxCells; dr += 1) {
       for (let dc = -maxCells; dc <= maxCells; dc += 1) {
         const c = c0 + dc;
@@ -3544,7 +3740,16 @@ export class OfficeScene {
         const idx = r * nav.cols + c;
         if (block[idx]) continue;
         const d = dc * dc + dr * dr;
-        if (d < bestD) { bestD = d; best = idx; }
+        if (d > bestD) continue;
+        // 가구 사이에 껴서 빠져나갈 수 없는 칸보다 사방이 트인 칸을 우선
+        let open = 0;
+        [[1, 0], [-1, 0], [0, 1], [0, -1]].forEach(([ox, oz]) => {
+          const cc = c + ox;
+          const rr = r + oz;
+          if (cc < 0 || cc >= nav.cols || rr < 0 || rr >= nav.rows) return;
+          if (!block[rr * nav.cols + cc]) open += 1;
+        });
+        if (d < bestD || (d === bestD && open > bestOpen)) { bestD = d; bestOpen = open; best = idx; }
       }
     }
     return best;
@@ -3852,6 +4057,7 @@ export class OfficeScene {
   _canReport(obj) {
     const r = obj.routine;
     if (!r || this._isBusy(obj)) return false;
+    if (this.focus && this.focus.active) return false;
     if (r.reportCooldown > 0) return false;
     return r.mode === 'desk' || r.mode === 'idle' || r.mode === 'coffee' || r.mode === 'lounge' || r.mode === 'tea' || r.mode === 'window';
   }
@@ -3868,6 +4074,7 @@ export class OfficeScene {
   _canSleep(obj) {
     const r = obj.routine;
     if (!r || this._isBusy(obj)) return false;
+    if (this.focus && this.focus.active) return false;
     if (r.sleepCooldown > 0) return false;
     return r.mode === 'desk' || r.mode === 'idle' || r.mode === 'coffee' || r.mode === 'lounge' || r.mode === 'tea' || r.mode === 'window';
   }
@@ -4037,6 +4244,7 @@ export class OfficeScene {
 
   /* 서로 가까이 선 두 비서가 마주 보며 대화를 시작 */
   _updateChats() {
+    if (this.focus && this.focus.active) return;
     const standing = [];
     this.objects.forEach((obj, id) => {
       const r = obj.routine;
@@ -4064,7 +4272,10 @@ export class OfficeScene {
     r.chatCooldown = Math.max(0, r.chatCooldown - dt);
     r.reportCooldown = Math.max(0, (r.reportCooldown || 0) - dt);
     r.sleepCooldown = Math.max(0, (r.sleepCooldown || 0) - dt);
-    const locked = this._isBusy(obj);
+    // 집중 근무 중에는 모든 비서가 돌아다니기·탕비실·휴게실 취침을 멈춤
+    const focusOn = !!(this.focus && this.focus.active);
+    r.focus = focusOn;
+    const locked = this._isBusy(obj) || focusOn;
 
     if (locked && r.mode !== 'desk' && r.mode !== 'return') this._beginReturn(obj);
 
@@ -4225,6 +4436,52 @@ export class OfficeScene {
     this.objects.forEach((obj, key) => {
       if (obj.ring) obj.ring.visible = this.selectedId === key;
     });
+  }
+
+  /**
+   * 소장님의 '전체 업무 지시(집중 근무 모드)'.
+   * - active 이면 모든 비서가 돌아다니기·탕비실·휴게실 취침을 멈추고
+   *   즉시 각자 책상으로 복귀해 타이핑 모션과 지시 말풍선만 유지합니다.
+   * - until(밀리초 타임스탬프)이 지나면 자동으로 일반 자율 행동으로 돌아갑니다.
+   * @param {{ active?:boolean, until?:number|string|null, directive?:string }} mode
+   */
+  setFocusMode(mode) {
+    const requested = !!(mode && mode.active);
+    const rawUntil = mode ? mode.until : null;
+    let until = null;
+    if (rawUntil !== null && rawUntil !== undefined && rawUntil !== '') {
+      const parsed = typeof rawUntil === 'number' ? rawUntil : new Date(String(rawUntil)).getTime();
+      until = Number.isFinite(parsed) ? parsed : null;
+    }
+    const directive = mode && mode.directive ? String(mode.directive) : '';
+    const on = requested && (!until || until > Date.now());
+    this.focus = {
+      active: on,
+      until: on ? until : null,
+      directive: on ? directive : '',
+    };
+    this.objects.forEach((obj) => {
+      if (!obj.routine) return;
+      obj.routine.focus = on;
+      if (on) {
+        this._releaseBed(obj);
+        if (obj.routine.mode !== 'desk') this._beginReturn(obj);
+        obj.routine.next = 'desk';
+      } else if (obj.routine.mode === 'desk') {
+        obj.routine.timer = Math.min(obj.routine.timer, 1.5);
+      }
+    });
+    return this.focus;
+  }
+
+  /* 설정한 종료 시각이 지나면 스스로 해제 */
+  _updateFocusState() {
+    if (!this.focus || !this.focus.active) return;
+    if (this.focus.until && Date.now() > this.focus.until) {
+      const ended = this.focus;
+      this.setFocusMode({ active: false });
+      if (this.onFocusEnd) this.onFocusEnd(ended);
+    }
   }
 
   pulse(assistantId) {
@@ -4430,8 +4687,11 @@ export class OfficeScene {
     character.sparkles.visible = false;
     if (character.zBubble) character.zBubble.visible = false;
     if (character.reportTag) character.reportTag.visible = false;
+    if (character.focusTag) character.focusTag.visible = false;
     character.legL.rotation.x = 0;
     character.legR.rotation.x = 0;
+    if (character.kneeL) character.kneeL.rotation.x = 0;
+    if (character.kneeR) character.kneeR.rotation.x = 0;
     body.rotation.x = 0;
     body.rotation.z = 0;
     body.scale.y = 1;
@@ -4439,15 +4699,35 @@ export class OfficeScene {
     head.rotation.z = 0;
     root.position.y = 0;
     root.rotation.x = 0;
+    root.rotation.z = 0;
 
     if (action === 'sleep') {
-      // 휴게실에서 낮잠 — 데이베드는 누워서, 리클라이너는 기대어서
+      // 휴게실 침대에 누워 자는 자세 (침대 방향에 맞춰 누움)
       const bed = routine.bedIndex !== null && routine.bedIndex !== undefined ? this._beds[routine.bedIndex] : null;
-      const lying = !bed || bed.kind === 'bed';
+      const axis = bed && bed.axis ? bed.axis : 'z';
       const breath = Math.sin(t * 1.15);
-      if (lying) {
+      const surfaceY = bed ? bed.surfaceY : 0.55;
+      if (axis === 'x') {
+        // 머리는 -x (서쪽), 배를 위로 하고 침대에 누움
+        root.rotation.x = -Math.PI / 2;
+        root.rotation.z = Math.PI / 2;
+        root.position.y = surfaceY + 0.22 + Math.abs(breath) * 0.012;
+        character.legL.rotation.x = 0.03;
+        character.legR.rotation.x = -0.03;
+        character.armL.rotation.x = 0.3;
+        character.armR.rotation.x = 0.36;
+        character.armL.rotation.z = -0.32;
+        character.armR.rotation.z = 0.26;
+        head.rotation.x = -0.06 + breath * 0.02;
+        head.rotation.z = 0.07;
+        head.rotation.y = Math.sin(t * 0.35) * 0.1;
+        if (character.zBubble) {
+          character.zBubble.visible = true;
+          character.zBubble.position.set(0.2, 0.06, 1.05);
+        }
+      } else {
         root.rotation.x = -Math.PI / 2 + breath * 0.015;
-        root.position.y = (bed ? bed.surfaceY : 0.52) + 0.26 + Math.abs(breath) * 0.012;
+        root.position.y = surfaceY + 0.26 + Math.abs(breath) * 0.012;
         character.armL.rotation.x = 0.5;
         character.armR.rotation.x = 0.62;
         character.armL.rotation.z = -0.34;
@@ -4457,22 +4737,10 @@ export class OfficeScene {
         head.rotation.x = -0.08 + breath * 0.02;
         head.rotation.z = 0.08;
         head.rotation.y = Math.sin(t * 0.35) * 0.12;
-      } else {
-        root.rotation.x = -1.0 + breath * 0.018;
-        root.position.y = (bed ? bed.surfaceY : 0.44) + 0.02;
-        character.armL.rotation.x = -0.18 + breath * 0.03;
-        character.armR.rotation.x = -0.12 + breath * 0.03;
-        character.armL.rotation.z = -0.3;
-        character.armR.rotation.z = 0.3;
-        character.legL.rotation.x = 0.78;
-        character.legR.rotation.x = 0.62;
-        head.rotation.x = 0.16;
-        head.rotation.z = 0.12;
-        head.rotation.y = Math.sin(t * 0.3) * 0.1;
-      }
-      if (character.zBubble) {
-        character.zBubble.visible = true;
-        character.zBubble.position.set(0.26, lying ? 1.32 : 1.66, 0);
+        if (character.zBubble) {
+          character.zBubble.visible = true;
+          character.zBubble.position.set(0.2, 1.05, 0.1);
+        }
       }
     } else if (action === 'report') {
       // 소장님께 업무 보고: 말풍선 + 고개 숙여 보고하는 손짓
@@ -4591,6 +4859,31 @@ export class OfficeScene {
       root.position.y = 0;
     }
 
+    /* 집중 근무 모드: 책상에서 타이핑만, 머리 위에 소장님 지시 말풍선 */
+    const focusOn = !!(this.focus && this.focus.active);
+    obj.focusActive = focusOn;
+    if (focusOn && action === 'desk' && character.focusTag) {
+      const label = '📢 ' + ((this.focus && this.focus.directive) || '집중 근무 중');
+      if (character.focusTagLabel !== label) {
+        character.focusTagLabel = label;
+        character.focusTag.material = focusTagMaterial(label);
+        // 지시가 길면 말풍선도 넓게 (비율 유지)
+        const width = Math.min(2.2, Math.max(1.2, 0.55 + label.length * 0.06));
+        character.focusTag.scale.set(width, width * (120 / 512), 1);
+      }
+      character.focusTag.visible = true;
+      const typing = Math.sin(t * 11);
+      character.armL.rotation.x = -0.6 + typing * 0.32;
+      character.armR.rotation.x = -0.6 - typing * 0.32;
+      character.armL.rotation.z = -0.1;
+      character.armR.rotation.z = 0.1;
+      character.head.rotation.x = -0.05 + Math.sin(t * 3) * 0.02;
+      character.head.rotation.y = Math.sin(t * 1.1) * 0.05;
+      body.rotation.x = 0.05;
+      character.sparkles.visible = false;
+      root.position.y = Math.sin(t * 2.2) * 0.01;
+    }
+
     if (obj.screenMat) {
       const base = status === '진행 중' ? 0.55 : 0.22;
       obj.screenMat.emissiveIntensity = base + Math.sin(t * 3) * monitorPulse;
@@ -4626,6 +4919,8 @@ export class OfficeScene {
       this.objects.forEach((obj) => this._updateRoutine(obj, dt));
       this._updateChats();
       this._updateDirector(dt);
+      this._updateFocusState();
+      this._updateRestLight(dt);
 
       this.objects.forEach((obj) => {
         if (obj.character) this._animateCharacter(obj.character, obj, time);

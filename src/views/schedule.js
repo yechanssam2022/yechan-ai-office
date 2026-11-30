@@ -4,6 +4,12 @@
  *  - 일정 추가·수정·삭제·완료·반복·알림 설정
  *  - 기간(여러 날) 일정: 기간 종료일을 정하면 그 사이 모든 날짜에 표시
  *  - 한국어 자연어 빠른 입력 (브라우저에서 즉시 해석 후 저장)
+ *
+ * 두 비서의 캘린더 분리 (스키마 변경 없이 memo 의 [학교행사] 표시로 구분)
+ *  - 일정관리 비서(role: 'schedule'): 개인 일정만 보여 주고,
+ *    같은 날 학교 행사가 있으면 ⚠️ 겹침 안내를 띄웁니다.
+ *  - 학교행사 비서(role: 'school_event'): 학교 행사만 보여 주고,
+ *    새로 추가하는 일정은 자동으로 [학교행사] 로 저장합니다.
  */
 import { PRIORITIES, RECURRENCES } from '../config.js';
 import { uuid } from '../lib/store.js';
@@ -13,7 +19,9 @@ import {
 } from '../lib/date-parser.js';
 import { escapeHtml, openModal, confirmModal, emptyState, toast } from '../lib/ui.js';
 import {
-  expandSchedules, readSpanEndDate, stripSpanMarker, withSpanMarker,
+  expandSchedules, readSpanEndDate, withSpanMarker,
+  isSchoolEventSchedule, withSchoolEventMarker, stripAllMarkers,
+  groupSchoolEventsByDay, findSchoolOverlaps,
 } from '../lib/schedule-utils.js';
 
 const REMIND_OPTIONS = [
@@ -48,24 +56,41 @@ function inputDateValue(date) {
   return d.getFullYear() + '-' + pad2(d.getMonth() + 1) + '-' + pad2(d.getDate());
 }
 
+/** 지금 보고 있는 비서 (역할에 따라 일정 캘린더를 나눕니다) */
+function currentAssistantOf(app) {
+  if (!app || !app.state) return null;
+  return (app.state.assistants || []).find((a) => String(a.id) === String(app.selectedId)) || null;
+}
+
+function roleOfAssistant(assistant) {
+  return assistant ? assistant.role : null;
+}
+
 export function openScheduleModal(app, options = {}) {
   const schedule = options.schedule || null;
   const defaults = options.defaults || null;
   const baseStart = schedule ? new Date(schedule.start_at) : (defaults && defaults.start) || new Date();
   const baseEnd = schedule ? new Date(schedule.end_at) : (defaults && defaults.end) || new Date(baseStart.getTime() + 3600000);
   const baseSpanEnd = schedule ? readSpanEndDate(schedule) : (defaults && defaults.spanEnd) || null;
-  const baseMemo = stripSpanMarker(schedule ? schedule.memo || '' : '');
+  const baseMemo = stripAllMarkers(schedule ? schedule.memo || '' : '');
+  // 학교행사 비서에서 열었으면 새 일정도 학교 행사로 저장합니다.
+  // (이미 저장된 일정은 그 일정의 표시를 그대로 따릅니다.)
+  const schoolRole = roleOfAssistant(currentAssistantOf(app)) === 'school_event';
+  const isSchool = schedule
+    ? isSchoolEventSchedule(schedule)
+    : (options.schoolEvent === undefined ? schoolRole : Boolean(options.schoolEvent));
 
   const modal = openModal({
-    title: schedule ? '일정 수정' : '새 일정',
+    title: schedule ? (isSchool ? '학교 행사 수정' : '일정 수정') : (isSchool ? '새 학교 행사' : '새 일정'),
     subtitle: schedule && schedule.recurrence && schedule.recurrence !== 'none'
       ? '반복 일정은 이 시리즈 전체에 적용돼요.'
-      : '종료일을 채우면 여러 날에 걸친 기간 일정으로 저장돼요.',
+      : '종료일을 채우면 여러 날에 걸친 기간 일정으로 저장돼요.' +
+        (isSchool ? ' 🏫 학교행사 캘린더에 저장돼요.' : ''),
     wide: true,
     content:
       '<form class="form" id="schedule-form">' +
         '<label class="field"><span>일정 제목</span><input name="title" required maxlength="120" value="' +
-          escapeHtml(schedule ? schedule.title : (defaults && defaults.title) || '') + '" placeholder="예: 학부모 상담"></label>' +
+          escapeHtml(schedule ? schedule.title : (defaults && defaults.title) || '') + '" placeholder="' + (isSchool ? '예: 학예회 · 현장체험학습' : '예: 학부모 상담') + '"></label>' +
         '<div class="field-row">' +
           '<label class="field"><span>시작일</span><input type="date" name="date" required value="' + inputDateValue(baseStart) + '"></label>' +
           '<label class="field"><span>기간 종료일 <small class="field-optional">(여러 날)</small></span><input type="date" name="span_end" value="' +
@@ -166,7 +191,7 @@ export function openScheduleModal(app, options = {}) {
       end_at: end.toISOString(),
       location: String(data.get('location') || '').trim(),
       priority: data.get('priority'),
-      memo: withSpanMarker(String(data.get('memo') || '').trim(), spanEndDate),
+      memo: withSchoolEventMarker(withSpanMarker(String(data.get('memo') || '').trim(), spanEndDate), isSchool),
       recurrence: data.get('recurrence'),
       remind_minutes_before: remindRaw ? Number(remindRaw) : null,
       is_completed: schedule ? Boolean(data.get('is_completed')) : false,
@@ -176,7 +201,9 @@ export function openScheduleModal(app, options = {}) {
     try {
       await app.store.save('schedules', row);
       modal.close();
-      app.toast(schedule ? '일정을 수정했어요.' : (spanEndDate ? '기간 일정을 저장했어요.' : '일정을 저장했어요.'), 'success');
+      app.toast(schedule
+        ? '일정을 수정했어요.'
+        : (isSchool ? '학교 행사를 저장했어요.' : (spanEndDate ? '기간 일정을 저장했어요.' : '일정을 저장했어요.')), 'success');
     } catch (err) {
       toast('저장하지 못했어요: ' + err.message, 'error');
     }
@@ -192,6 +219,33 @@ export function createScheduleView(app) {
 
   function schedules() {
     return app.state.schedules || [];
+  }
+
+  function role() {
+    return roleOfAssistant(currentAssistantOf(app));
+  }
+
+  /** 학교행사 비서: 학교 행사만 */
+  function isSchoolCalendar() {
+    return role() === 'school_event';
+  }
+
+  /** 일정관리 비서: 예찬쌤 개인 일정만 */
+  function isPersonalCalendar() {
+    return role() === 'schedule';
+  }
+
+  /** 이 캘린더에 보여 줄 일정만 (다른 역할이면 전부) */
+  function visibleSchedules() {
+    const all = schedules();
+    if (isSchoolCalendar()) return all.filter((s) => isSchoolEventSchedule(s));
+    if (isPersonalCalendar()) return all.filter((s) => !isSchoolEventSchedule(s));
+    return all;
+  }
+
+  /** 기간 안 날짜별 학교 행사 이름 (개인 일정과 겹칠 때 경고하기 위해) */
+  function schoolEventsByDay(range) {
+    return groupSchoolEventsByDay(schedules(), range.start, range.end);
   }
 
   function rangeForFilter() {
@@ -265,12 +319,13 @@ export function createScheduleView(app) {
       '</div>';
   }
 
-  function scheduleItem(occ) {
+  function scheduleItem(occ, schoolByDay) {
     const start = occ.occurrenceStart;
     const end = occ.occurrenceEnd;
     const priority = PRIORITIES[occ.priority] || PRIORITIES.medium;
     const completed = occ.is_completed;
-    return '<li class="schedule-item' + (completed ? ' completed' : '') + '" data-occurrence="' + escapeHtml(occ.occurrenceKey) + '" data-schedule="' + escapeHtml(occ.id) + '">' +
+    const overlapNames = schoolByDay ? (schoolByDay.get(dateKey(start)) || []) : [];
+    return '<li class="schedule-item' + (completed ? ' completed' : '') + (overlapNames.length ? ' has-school-overlap' : '') + '" data-occurrence="' + escapeHtml(occ.occurrenceKey) + '" data-schedule="' + escapeHtml(occ.id) + '">' +
         '<button type="button" class="check-btn" data-toggle="' + escapeHtml(occ.id) + '" aria-label="완료 표시">' + (completed ? '✓' : '') + '</button>' +
         '<div class="schedule-main">' +
           '<div class="schedule-title-row">' +
@@ -279,6 +334,7 @@ export function createScheduleView(app) {
             (occ.priority !== 'medium' ? '<span class="badge" style="color:' + priority.color + ';background:' + priority.bg + '">' + priority.label + '</span>' : '') +
             (occ.recurrence !== 'none' ? '<span class="badge badge-muted">' + RECURRENCES[occ.recurrence] + '</span>' : '') +
             (occ.isSpan ? '<span class="badge badge-muted">기간 ' + occ.spanTotal + '일</span>' : '') +
+            (overlapNames.length ? '<span class="badge school-overlap-badge">⚠️ 같은 날 학교 행사가 있어요: ' + escapeHtml(overlapNames.join(', ')) + '</span>' : '') +
           '</div>' +
           '<div class="schedule-sub">' +
             '<span>' + formatTimeHM(start) + ' ~ ' + formatTimeHM(end) + '</span>' +
@@ -286,14 +342,17 @@ export function createScheduleView(app) {
             (occ.location ? '<span>📍 ' + escapeHtml(occ.location) + '</span>' : '') +
             (occ.remind_minutes_before !== null && occ.remind_minutes_before !== undefined ? '<span>🔔 ' + reminderLabel(occ.remind_minutes_before) + '</span>' : '') +
           '</div>' +
-          (occ.memo ? '<p class="schedule-memo">' + escapeHtml(occ.memo) + '</p>' : '') +
+          (occ.memo ? '<p class="schedule-memo">' + escapeHtml(stripAllMarkers(occ.memo)) + '</p>' : '') +
         '</div>' +
         '<button type="button" class="icon-btn small" data-edit="' + escapeHtml(occ.id) + '" title="수정">✏️</button>' +
       '</li>';
   }
 
-  function renderList(occurrences) {
+  function renderList(occurrences, schoolByDay) {
     if (!occurrences.length) {
+      if (isSchoolCalendar()) {
+        return emptyState('🏫', '이 기간에는 학교 행사가 없어요', '아래 빠른 입력이나 "새 학교 행사"로 추가해 보세요.');
+      }
       return emptyState('🗓️', '이 기간에는 일정이 없어요', '아래 빠른 입력이나 "새 일정"으로 추가해 보세요.');
     }
     const groups = new Map();
@@ -311,7 +370,7 @@ export function createScheduleView(app) {
             '<strong>' + relativeDayLabel(day) + '</strong>' +
             '<span>' + formatKoreanDate(day, { weekday: true }) + ' · ' + items.length + '개</span>' +
           '</header>' +
-          '<ul class="schedule-list">' + items.map(scheduleItem).join('') + '</ul>' +
+          '<ul class="schedule-list">' + items.map((occ) => scheduleItem(occ, schoolByDay)).join('') + '</ul>' +
         '</section>';
     }).join('');
   }
@@ -329,7 +388,9 @@ export function createScheduleView(app) {
       : '';
     box.innerHTML =
       '<div class="preview-card">' +
-        '<div class="preview-head"><span class="badge badge-actual">해석 결과</span><button type="button" class="icon-btn small" data-preview="close">✕</button></div>' +
+        '<div class="preview-head"><span class="badge badge-actual">해석 결과</span>' +
+          (isSchoolCalendar() ? '<span class="badge badge-school">🏫 학교 행사로 저장</span>' : '') +
+          '<button type="button" class="icon-btn small" data-preview="close">✕</button></div>' +
         '<p class="preview-title">' + escapeHtml(preview.title) + '</p>' +
         '<p class="preview-line">🗓 ' + escapeHtml(formatKoreanDate(preview.start, { weekday: true })) +
           (preview.spanEnd ? ' ~ ' + escapeHtml(formatKoreanDate(preview.spanEnd, { weekday: true })) + ' (' + (Math.round((new Date(preview.spanEnd) - new Date(preview.start)) / 86400000) + 1) + '일)' : '') +
@@ -355,7 +416,7 @@ export function createScheduleView(app) {
         end_at: preview.end.toISOString(),
         location: preview.location || '',
         priority: preview.priority,
-        memo: withSpanMarker('', preview.spanEnd),
+        memo: withSchoolEventMarker(withSpanMarker('', preview.spanEnd), isSchoolCalendar()),
         recurrence: preview.recurrence,
         remind_minutes_before: preview.remindMinutes,
         is_completed: false,
@@ -366,7 +427,7 @@ export function createScheduleView(app) {
       renderPreview();
       const input = container.querySelector('#nlp-input');
       if (input) input.value = '';
-      app.toast('일정을 저장했어요.', 'success');
+      app.toast(isSchoolCalendar() ? '학교 행사를 저장했어요.' : '일정을 저장했어요.', 'success');
     } catch (err) {
       toast('저장하지 못했어요: ' + err.message, 'error');
     }
@@ -375,26 +436,66 @@ export function createScheduleView(app) {
   function render() {
     if (!container) return;
     const range = rangeForFilter();
-    const occurrences = expandSchedules(schedules(), range.start, range.end);
+    const source = visibleSchedules();
+    const occurrences = expandSchedules(source, range.start, range.end);
     const calendarOccurrences = expandSchedules(
-      schedules(),
+      source,
       new Date(cursor.getFullYear(), cursor.getMonth(), 1),
       new Date(cursor.getFullYear(), cursor.getMonth() + 1, 0, 23, 59, 59)
     );
     const weekCount = new Set(
-      expandSchedules(schedules(), rangeForFilterWeek().start, rangeForFilterWeek().end)
+      expandSchedules(source, rangeForFilterWeek().start, rangeForFilterWeek().end)
         .filter((o) => !o.is_completed)
         .map((o) => String(o.id))
     ).size;
 
+    // 개인 일정 캘린더: 같은 날 학교 행사가 있으면 위험을 먼저 알려 줍니다.
+    const schoolByDay = isPersonalCalendar() ? schoolEventsByDay(range) : null;
+    const overlaps = schoolByDay ? findSchoolOverlaps(occurrences, schoolByDay) : [];
+    const personalCountByDay = new Map();
+    occurrences.forEach((occ) => {
+      const k = dateKey(occ.occurrenceStart);
+      personalCountByDay.set(k, (personalCountByDay.get(k) || 0) + 1);
+    });
+
+    const schoolCal = isSchoolCalendar();
+    const headTitle = schoolCal ? '🏫 학교행사 캘린더' : (isPersonalCalendar() ? '📅 일정관리 캘린더' : '📅 일정 캘린더');
+    const headDesc = schoolCal
+      ? '학교 행사만 모아 보여 드려요'
+      : (isPersonalCalendar()
+        ? '예찬쌤 개인 일정만 보여 드려요 · 학교 행사는 🏫 학교행사 비서에서 따로 봐요'
+        : '모든 일정을 보여 드려요');
+    const countLabel = schoolCal ? '이번 주 남은 학교 행사' : '이번 주 남은 일정';
+    const addLabel = schoolCal ? '+ 새 학교 행사' : '+ 새 일정';
+    const placeholder = schoolCal
+      ? '예: 다음 주 화요일 학예회 오전 9시 · 이번 달 현장체험학습'
+      : '예: 내일 오후 3시 학부모 상담 · 매주 월요일 9시 회의';
+
     container.innerHTML =
-      '<div class="schedule-view">' +
+      '<div class="schedule-view' + (schoolCal ? ' school-calendar' : '') + '">' +
+        '<header class="schedule-head" id="schedule-head">' +
+          '<h2 class="schedule-head-title">' + headTitle + '</h2>' +
+          '<p class="schedule-head-desc">' + headDesc + '</p>' +
+        '</header>' +
+        (overlaps.length
+          ? '<section class="school-overlap-banner" id="school-overlap-banner" role="status">' +
+              '<p class="school-overlap-title">⚠️ 같은 날 학교 행사가 있어요</p>' +
+              '<ul class="school-overlap-list">' +
+                overlaps.slice(0, 5).map((day) =>
+                  '<li><strong>' + escapeHtml(day.names.join(', ')) + '</strong>' +
+                    '<span>' + escapeHtml(formatKoreanDate(toLocalDate(day.dateKey, '00:00'), { weekday: true })) +
+                      ' · 개인 일정 ' + (personalCountByDay.get(day.dateKey) || 0) + '개</span></li>'
+                ).join('') +
+                (overlaps.length > 5 ? '<li class="school-overlap-more">외 ' + (overlaps.length - 5) + '일 더 있어요</li>' : '') +
+              '</ul>' +
+            '</section>'
+          : '') +
         '<div class="schedule-summary">' +
-          '<div><strong>' + weekCount + '</strong><span>이번 주 남은 일정</span></div>' +
-          '<button type="button" class="btn primary small" id="add-schedule">+ 새 일정</button>' +
+          '<div><strong>' + weekCount + '</strong><span>' + countLabel + '</span></div>' +
+          '<button type="button" class="btn primary small" id="add-schedule">' + addLabel + '</button>' +
         '</div>' +
         '<form class="nlp-bar" id="nlp-form">' +
-          '<input id="nlp-input" placeholder="예: 내일 오후 3시 학부모 상담 · 매주 월요일 9시 회의" autocomplete="off">' +
+          '<input id="nlp-input" placeholder="' + placeholder + '" autocomplete="off">' +
           '<button type="submit" class="btn accent small">해석</button>' +
         '</form>' +
         '<p class="nlp-hint">날짜·시간·반복을 문장으로 적으면 자동으로 나눠요. 저장 전에 결과를 확인하세요.</p>' +
@@ -408,7 +509,7 @@ export function createScheduleView(app) {
         (selectedDay ? '<div class="selected-day-bar"><span>📌 ' + formatKoreanDate(toLocalDate(selectedDay, '00:00'), { weekday: true }) + '</span><button type="button" id="clear-day">해제</button></div>' : '') +
         '<div class="schedule-grid">' +
           renderCalendar(calendarOccurrences) +
-          '<div class="schedule-list-wrap">' + renderList(occurrences) + '</div>' +
+          '<div class="schedule-list-wrap">' + renderList(occurrences, schoolByDay) + '</div>' +
         '</div>' +
       '</div>';
 

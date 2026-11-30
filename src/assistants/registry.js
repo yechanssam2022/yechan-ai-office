@@ -113,7 +113,7 @@ export const ASSISTANT_KINDS = {
     label: '해야할일 관리',
     emoji: '✅',
     color: '#d49a56',
-    view: null,
+    view: 'todo',
     description: '투두리스트 할 일을 마감 전까지 완료할 때까지 계속 챙겨 알려 줘요',
     quickPrompts: [
       '이번 주 금요일까지 제출할 서류 추가해 줘',

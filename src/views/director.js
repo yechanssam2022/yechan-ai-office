@@ -72,6 +72,48 @@ export const DIRECTOR_TASK_IDEAS = [
   },
 ];
 
+/* 집중 근무 모드 기본 종료 시각 (지금부터 1시간 뒤) */
+function defaultFocusTime(now = new Date()) {
+  const target = new Date(now.getTime() + 60 * 60000);
+  const pad = (v) => String(v).padStart(2, '0');
+  return pad(target.getHours()) + ':' + pad(target.getMinutes());
+}
+
+function focusTimeLabel(until) {
+  if (!until) return '';
+  const d = new Date(Number(until));
+  if (Number.isNaN(d.getTime())) return '';
+  const pad = (v) => String(v).padStart(2, '0');
+  return pad(d.getHours()) + ':' + pad(d.getMinutes());
+}
+
+/* 📢 전체 업무 지시 (집중 근무 모드) 카드 */
+function focusCardHtml(app) {
+  const focus = (app && app.focus) || { active: false };
+  if (focus.active) {
+    return '<section class="focus-card is-active" id="focus-card">' +
+        '<div class="focus-card-head">' +
+          '<span class="focus-badge">📢 집중 근무 중</span>' +
+          '<strong class="focus-directive">' + escapeHtml(focus.directive || '집중 업무') + '</strong>' +
+        '</div>' +
+        '<p class="focus-meta">모든 비서가 각자 책상에서 집중 근무 중이에요 · ' +
+          escapeHtml(focusTimeLabel(focus.until)) + '에 자동으로 풀려요</p>' +
+        '<button type="button" class="btn ghost small" data-focus-stop>집중 근무 해제</button>' +
+      '</section>';
+  }
+  return '<section class="focus-card" id="focus-card">' +
+      '<h3 class="section-title">📢 전체 업무 지시 <span>집중 근무 모드</span></h3>' +
+      '<p class="focus-meta">종료 시각까지 모든 비서가 돌아다니기·탕비실·휴게실 취침을 멈추고 각자 책상으로 복귀해 지시한 업무만 봅니다.</p>' +
+      '<form class="focus-form" id="focus-form">' +
+        '<label class="field focus-field"><span>지시 내용</span>' +
+          '<input type="text" name="directive" maxlength="60" autocomplete="off" placeholder="예: 오후 12시까지 집중 업무"></label>' +
+        '<label class="field focus-field time"><span>종료 시각</span>' +
+          '<input type="time" name="until" value="' + defaultFocusTime() + '"></label>' +
+        '<button type="submit" class="btn primary small" data-focus-start>전체 지시 시작</button>' +
+      '</form>' +
+    '</section>';
+}
+
 function activeAssistants(app) {
   return (app.state.assistants || []).filter((a) => a.is_active !== false);
 }
@@ -161,6 +203,8 @@ export function openDirectorRecommendations(app) {
     const working = assistants.filter((a) => a.status === '진행 중' || a.status === '검토 대기').length;
 
     body.innerHTML =
+      focusCardHtml(app) +
+
       '<div class="director-hero">' +
         '<div class="director-hero-mark" aria-hidden="true">👔</div>' +
         '<div class="director-hero-text">' +
@@ -206,6 +250,33 @@ export function openDirectorRecommendations(app) {
             '</div>';
         }).join('') +
       '</div>';
+
+    /* 📢 전체 업무 지시 (집중 근무 모드) */
+    const focusForm = body.querySelector('#focus-form');
+    if (focusForm) {
+      focusForm.addEventListener('submit', (event) => {
+        event.preventDefault();
+        const data = new FormData(focusForm);
+        const result = app.startFocusMode({
+          directive: String(data.get('directive') || ''),
+          time: String(data.get('until') || ''),
+        });
+        if (!result || result.ok === false) {
+          toast((result && result.message) || '전체 지시를 시작하지 못했어요.', 'error');
+          return;
+        }
+        toast('전체 업무 지시를 내렸어요. 모든 비서가 책상으로 복귀해 집중 근무 중이에요.', 'success', 4200);
+        render();
+      });
+    }
+    const focusStop = body.querySelector('[data-focus-stop]');
+    if (focusStop) {
+      focusStop.addEventListener('click', () => {
+        app.stopFocusMode();
+        toast('집중 근무를 해제했어요. 비서들이 다시 자유롭게 움직여요.', 'info');
+        render();
+      });
+    }
 
     body.querySelectorAll('[data-director-add]').forEach((btn) => {
       btn.addEventListener('click', async () => {

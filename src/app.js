@@ -10,6 +10,7 @@ import { createChatView } from './views/chat.js';
 import { createBoardView, openTaskModal } from './views/board.js';
 import { createScheduleView } from './views/schedule.js';
 import { createBlogView } from './views/blog.js';
+import { createTodoView } from './views/todo.js';
 import { openAssistantManager, openAssistantForm } from './views/manage.js';
 import { openDirectorRecommendations } from './views/director.js';
 import { openNotificationModal } from './views/notifications.js';
@@ -30,7 +31,11 @@ const app = {
   officeFailed: false,
   meal: null,
   notified: new Set(),
+  // 소장님의 '전체 업무 지시 (집중 근무 모드)' 상태
+  focus: { active: false, until: null, directive: '' },
 };
+
+const FOCUS_STORAGE_KEY = 'yechan-ai-office:focus-mode';
 
 const els = {};
 
@@ -62,6 +67,7 @@ async function boot() {
   mountView();
   initOffice();
   loadTodayMeal();
+  restoreFocusMode();
   registerServiceWorker();
   startReminderLoop();
   updateConnectionPill();
@@ -201,6 +207,7 @@ function selectAssistant(id) {
     const roleView = viewForRole(assistant.role);
     if (app.activeTab === 'schedule' && roleView !== 'schedule') app.activeTab = 'chat';
     if (app.activeTab === 'blog' && roleView !== 'blog') app.activeTab = 'chat';
+    if (app.activeTab === 'todo' && roleView !== 'todo') app.activeTab = 'chat';
   }
   renderChrome();
   mountView();
@@ -248,8 +255,11 @@ function tabsFor(assistant) {
     { id: 'board', label: '🗂 업무 보드' },
   ];
   const view = viewForRole(assistant.role);
-  if (view === 'schedule') tabs.push({ id: 'schedule', label: '📅 일정' });
+  if (view === 'schedule') {
+    tabs.push({ id: 'schedule', label: assistant.role === 'school_event' ? '🏫 학교행사' : '📅 일정' });
+  }
   if (view === 'blog') tabs.push({ id: 'blog', label: '📊 블로그' });
+  if (view === 'todo') tabs.push({ id: 'todo', label: '✅ 할 일 목록' });
   return tabs;
 }
 
@@ -289,6 +299,7 @@ function mountView() {
   if (app.activeTab === 'board') app.view = createBoardView(app);
   else if (app.activeTab === 'schedule') app.view = createScheduleView(app);
   else if (app.activeTab === 'blog') app.view = createBlogView(app);
+  else if (app.activeTab === 'todo') app.view = createTodoView(app);
   else app.view = createChatView(app, assistant);
 
   app.view.mount(els.viewRoot);
@@ -408,11 +419,15 @@ async function initOffice() {
       onProject: (points) => positionBubbles(points),
       onMeal: () => openMealModal(),
       onDirector: () => openDirector(),
+      onFocusEnd: () => applyFocusMode({ active: false }),
     });
     app.office.setAssistants(activeAssistants());
     app.office.select(app.selectedId);
     if (typeof app.office.setMealMenu === 'function') {
       app.office.setMealMenu(app.meal || { loading: true });
+    }
+    if (app.focus.active && typeof app.office.setFocusMode === 'function') {
+      app.office.setFocusMode(app.focus);
     }
     renderBubbles();
   } catch (err) {
@@ -597,7 +612,11 @@ function openMealModal(input) {
 
 function startReminderLoop() {
   checkReminders();
-  setInterval(checkReminders, 30000);
+  checkFocusExpiry();
+  setInterval(() => {
+    checkReminders();
+    checkFocusExpiry();
+  }, 30000);
 }
 
 async function checkReminders() {
@@ -670,6 +689,87 @@ function openDirector() {
   return openDirectorRecommendations(app);
 }
 
+/* ── 📢 전체 업무 지시 (집중 근무 모드) ─────────────────────── */
+
+/** 저장된 집중 근무 모드를 읽어 옵니다 (새로고침해도 유지) */
+function readStoredFocusMode() {
+  let saved = null;
+  try {
+    saved = JSON.parse(localStorage.getItem(FOCUS_STORAGE_KEY) || 'null');
+  } catch (err) {
+    saved = null;
+  }
+  if (!saved || !saved.active) return { active: false, until: null, directive: '' };
+  const until = saved.until ? Number(saved.until) : null;
+  if (!until || !Number.isFinite(until) || until <= Date.now()) {
+    try { localStorage.removeItem(FOCUS_STORAGE_KEY); } catch (err) { /* 저장소 없음 */ }
+    return { active: false, until: null, directive: '' };
+  }
+  return { active: true, until, directive: String(saved.directive || '') };
+}
+
+function persistFocusMode() {
+  try {
+    if (app.focus.active) localStorage.setItem(FOCUS_STORAGE_KEY, JSON.stringify(app.focus));
+    else localStorage.removeItem(FOCUS_STORAGE_KEY);
+  } catch (err) {
+    // 저장 공간이 없으면 이번 화면에서만 유지
+  }
+}
+
+/** 집중 근무 모드 상태를 앱 · 3D · 저장소에 함께 반영합니다. */
+function applyFocusMode(mode) {
+  const until = mode && mode.until ? Number(mode.until) : null;
+  const requested = !!(mode && mode.active);
+  const active = requested && (!until || (Number.isFinite(until) && until > Date.now()));
+  app.focus = {
+    active,
+    until: active ? until : null,
+    directive: active ? String((mode && mode.directive) || '') : '',
+  };
+  persistFocusMode();
+  if (app.office && typeof app.office.setFocusMode === 'function') app.office.setFocusMode(app.focus);
+  return app.focus;
+}
+
+/** 'HH:MM' → 오늘 그 시각의 타임스탬프 (이미 지났으면 null) */
+function focusUntilFromTime(timeText) {
+  const match = /^(\d{1,2}):(\d{2})$/.exec(String(timeText || '').trim());
+  if (!match) return null;
+  const now = new Date();
+  const target = new Date(now.getFullYear(), now.getMonth(), now.getDate(), Number(match[1]), Number(match[2]), 0, 0);
+  if (Number.isNaN(target.getTime()) || target.getTime() <= now.getTime()) return null;
+  return target.getTime();
+}
+
+/** 소장님이 전체 업무 지시를 내립니다 (지시 내용 + 오늘 종료 시각) */
+function startFocusMode(options = {}) {
+  const directive = String(options.directive || '').trim();
+  if (!directive) return { ok: false, message: '지시 내용을 적어 주세요.' };
+  const until = Number(options.until) || focusUntilFromTime(options.time);
+  if (!until || until <= Date.now()) {
+    return { ok: false, message: '종료 시각이 이미 지나갔어요. 지금보다 뒤 시각을 골라 주세요.' };
+  }
+  const focus = applyFocusMode({ active: true, until, directive });
+  return { ok: true, focus };
+}
+
+function stopFocusMode() {
+  return applyFocusMode({ active: false });
+}
+
+/** 설정한 종료 시각이 지나면 일반 자율 행동으로 돌아갑니다. */
+function checkFocusExpiry() {
+  if (!app.focus.active) return;
+  if (app.focus.until && Date.now() >= app.focus.until) applyFocusMode({ active: false });
+}
+
+function restoreFocusMode() {
+  const stored = readStoredFocusMode();
+  if (stored.active) applyFocusMode(stored);
+  return app.focus;
+}
+
 /* ── 서비스 워커 ───────────────────────────────────────────── */
 
 function registerServiceWorker() {
@@ -698,6 +798,11 @@ app.openDirector = openDirector;
 app.openDirectorRecommendations = openDirectorRecommendations;
 app.loadTodayMeal = loadTodayMeal;
 app.openMealModal = openMealModal;
+app.startFocusMode = startFocusMode;
+app.stopFocusMode = stopFocusMode;
+app.setFocusMode = applyFocusMode;
+app.restoreFocusMode = restoreFocusMode;
+app.focusUntilFromTime = focusUntilFromTime;
 app.openTaskDetail = (task) => openTaskModal(app, { task });
 app.refresh = () => {
   app.state = app.store.getState();
