@@ -87,26 +87,67 @@ function focusTimeLabel(until) {
   return pad(d.getHours()) + ':' + pad(d.getMinutes());
 }
 
-/* 📢 전체 업무 지시 (집중 근무 모드) 카드 */
+/* 지시 내용 → 행동 모드 (앱과 같은 규칙) */
+const FOCUS_MODES = {
+  work: { emoji: '💼', label: '집중 근무', sample: '오후까지 집중 업무', desc: '모든 비서가 각자 책상에서 집중 근무 중이에요' },
+  cafe: { emoji: '☕', label: '카페 티타임', sample: '카페에서 다 같이 티타임', desc: '모든 비서가 사내 카페 8석에 앉아 ☕ 티타임을 즐기는 중이에요' },
+  rest: { emoji: '🛋️', label: '휴식', sample: '잠깐 다 같이 쉬자', desc: '모든 비서가 휴게실·라운지에서 잠시 쉬는 중이에요' },
+};
+
+export function parseDirectiveMode(text) {
+  const s = String(text || '').toLowerCase();
+  if (!s.trim()) return 'work';
+  const cafeWords = ['카페', '티타임', '티 타임', '커피', '라떼', '아메리카노', '에스프레소', '스타벅스',
+    '차 한잔', '차한잔', '한잔', '마시', '브레이크타임', 'coffee', 'cafe', 'latte', 'tea time'];
+  const restWords = ['휴게실', '낮잠', '취침', '수면', '휴식', '쉬어', '쉬자', '쉽시다', '쉬는', '충전',
+    'rest', 'nap', 'sleep', 'break'];
+  if (cafeWords.some((k) => s.indexOf(k) >= 0)) return 'cafe';
+  if (restWords.some((k) => s.indexOf(k) >= 0)) return 'rest';
+  return 'work';
+}
+
+function focusModeKey(focus) {
+  if (focus && (focus.mode === 'cafe' || focus.mode === 'rest' || focus.mode === 'work')) return focus.mode;
+  return parseDirectiveMode(focus && focus.directive);
+}
+
+/* 빠른 선택 칩 — 지시 내용과 서로 연동됩니다 */
+function focusChipsHtml(selected) {
+  return '<div class="focus-chips" role="group" aria-label="지시 빠른 선택">' +
+    Object.keys(FOCUS_MODES).map((key) => {
+      const meta = FOCUS_MODES[key];
+      return '<button type="button" class="focus-chip' + (key === selected ? ' is-on' : '') +
+        '" data-focus-chip="' + key + '" data-sample="' + escapeHtml(meta.sample) + '">' +
+        meta.emoji + ' ' + meta.label + '</button>';
+    }).join('') +
+  '</div>';
+}
+
+/* 📢 전체 업무 지시 (집중 근무 · ☕ 카페 티타임 · 🛋️ 휴식) 카드 */
 function focusCardHtml(app) {
   const focus = (app && app.focus) || { active: false };
   if (focus.active) {
-    return '<section class="focus-card is-active" id="focus-card">' +
+    const meta = FOCUS_MODES[focusModeKey(focus)] || FOCUS_MODES.work;
+    return '<section class="focus-card is-active" id="focus-card" data-focus-mode="' + focusModeKey(focus) + '">' +
         '<div class="focus-card-head">' +
-          '<span class="focus-badge">📢 집중 근무 중</span>' +
-          '<strong class="focus-directive">' + escapeHtml(focus.directive || '집중 업무') + '</strong>' +
+          '<span class="focus-badge">' + meta.emoji + ' ' + meta.label + ' 중</span>' +
+          '<strong class="focus-directive">' + escapeHtml(focus.directive || meta.label) + '</strong>' +
         '</div>' +
-        '<p class="focus-meta">모든 비서가 각자 책상에서 집중 근무 중이에요 · ' +
+        '<p class="focus-meta">' + escapeHtml(meta.desc) + ' · ' +
           escapeHtml(focusTimeLabel(focus.until)) + '에 자동으로 풀려요</p>' +
-        '<button type="button" class="btn ghost small" data-focus-stop>집중 근무 해제</button>' +
+        '<button type="button" class="btn ghost small" data-focus-stop>' +
+          (focusModeKey(focus) === 'work' ? '집중 근무 해제' : meta.label + ' 해제') + '</button>' +
       '</section>';
   }
   return '<section class="focus-card" id="focus-card">' +
-      '<h3 class="section-title">📢 전체 업무 지시 <span>집중 근무 모드</span></h3>' +
-      '<p class="focus-meta">종료 시각까지 모든 비서가 돌아다니기·탕비실·휴게실 취침을 멈추고 각자 책상으로 복귀해 지시한 업무만 봅니다.</p>' +
+      '<h3 class="section-title">📢 전체 업무 지시 <span>집중 근무 모드 · 카페 티타임 · 휴식</span></h3>' +
+      '<p class="focus-meta">지시 내용을 읽고 비서들이 알맞게 움직여요. ' +
+        '예) “카페에서 티타임” → 사내 카페 8석에 앉아 ☕ 티타임 · ' +
+        '“휴게실에서 낮잠” → 휴게실·라운지에서 휴식 · 그 밖의 업무 지시 → 각자 책상에서 집중 근무</p>' +
+      focusChipsHtml('work') +
       '<form class="focus-form" id="focus-form">' +
         '<label class="field focus-field"><span>지시 내용</span>' +
-          '<input type="text" name="directive" maxlength="60" autocomplete="off" placeholder="예: 오후 12시까지 집중 업무"></label>' +
+          '<input type="text" name="directive" maxlength="60" autocomplete="off" placeholder="예: 카페에서 다 같이 티타임"></label>' +
         '<label class="field focus-field time"><span>종료 시각</span>' +
           '<input type="time" name="until" value="' + defaultFocusTime() + '"></label>' +
         '<button type="submit" class="btn primary small" data-focus-start>전체 지시 시작</button>' +
@@ -251,8 +292,26 @@ export function openDirectorRecommendations(app) {
         }).join('') +
       '</div>';
 
-    /* 📢 전체 업무 지시 (집중 근무 모드) */
+    /* 📢 전체 업무 지시 (집중 근무 · ☕ 카페 티타임 · 🛋️ 휴식) */
     const focusForm = body.querySelector('#focus-form');
+    const focusInput = focusForm ? focusForm.querySelector('[name="directive"]') : null;
+    const chips = [...body.querySelectorAll('[data-focus-chip]')];
+    const syncChips = () => {
+      const key = focusInput ? parseDirectiveMode(focusInput.value) : 'work';
+      chips.forEach((chip) => {
+        chip.classList.toggle('is-on', chip.getAttribute('data-focus-chip') === key);
+      });
+      return key;
+    };
+    chips.forEach((chip) => {
+      chip.addEventListener('click', () => {
+        if (!focusInput) return;
+        focusInput.value = chip.getAttribute('data-sample') || '';
+        syncChips();
+        focusInput.focus();
+      });
+    });
+    if (focusInput) focusInput.addEventListener('input', syncChips);
     if (focusForm) {
       focusForm.addEventListener('submit', async (event) => {
         event.preventDefault();
@@ -266,7 +325,9 @@ export function openDirectorRecommendations(app) {
           toast((result && result.message) || '전체 지시를 시작하지 못했어요.', 'error');
           return;
         }
-        toast('전체 업무 지시를 내렸어요. 모든 비서에게 전달하고 집중 근무를 시작합니다.', 'success', 4200);
+        const modeKey = (result.focus && result.focus.mode) || parseDirectiveMode(directive);
+        const meta = FOCUS_MODES[modeKey] || FOCUS_MODES.work;
+        toast(meta.emoji + ' 전체 지시를 내렸어요. ' + meta.desc + '.', 'success', 4200);
         render();
         if (directive && app.store) {
           const list = activeAssistants(app);
@@ -303,7 +364,7 @@ export function openDirectorRecommendations(app) {
     if (focusStop) {
       focusStop.addEventListener('click', () => {
         app.stopFocusMode();
-        toast('집중 근무를 해제했어요. 비서들이 다시 자유롭게 움직여요.', 'info');
+        toast('전체 지시를 해제했어요. 비서들이 다시 자유롭게 움직여요.', 'info');
         render();
       });
     }

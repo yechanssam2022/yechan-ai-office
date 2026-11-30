@@ -31,11 +31,33 @@ const app = {
   officeFailed: false,
   meal: null,
   notified: new Set(),
-  // 소장님의 '전체 업무 지시 (집중 근무 모드)' 상태
-  focus: { active: false, until: null, directive: '' },
+  // 소장님의 '전체 업무 지시' 상태 — mode: work(집중 근무) · cafe(카페 티타임) · rest(휴식)
+  focus: { active: false, until: null, directive: '', mode: 'work' },
 };
 
 const FOCUS_STORAGE_KEY = 'yechan-ai-office:focus-mode';
+
+/* 지시 내용 → 행동 모드 (office3d.js 와 같은 규칙) */
+function parseDirectiveMode(text) {
+  const s = String(text || '').toLowerCase();
+  if (!s.trim()) return 'work';
+  const cafeWords = ['카페', '티타임', '티 타임', '커피', '라떼', '아메리카노', '에스프레소', '스타벅스',
+    '차 한잔', '차한잔', '한잔', '마시', '브레이크타임', 'coffee', 'cafe', 'latte', 'tea time'];
+  const restWords = ['휴게실', '낮잠', '취침', '수면', '휴식', '쉬어', '쉬자', '쉽시다', '쉬는', '충전',
+    'rest', 'nap', 'sleep', 'break'];
+  if (cafeWords.some((k) => s.indexOf(k) >= 0)) return 'cafe';
+  if (restWords.some((k) => s.indexOf(k) >= 0)) return 'rest';
+  return 'work';
+}
+
+/* 지시 모드 이름 (화면 표시용) */
+const FOCUS_MODE_META = {
+  work: { emoji: '💼', label: '집중 근무', desc: '모든 비서가 각자 책상에서 집중 근무 중이에요' },
+  cafe: { emoji: '☕', label: '카페 티타임', desc: '모든 비서가 사내 카페 8석에 앉아 티타임을 즐기는 중이에요' },
+  rest: { emoji: '🛋️', label: '휴식', desc: '모든 비서가 휴게실·라운지에서 잠시 쉬는 중이에요' },
+};
+app.FOCUS_MODE_META = FOCUS_MODE_META;
+app.parseDirectiveMode = parseDirectiveMode;
 
 const els = {};
 
@@ -705,13 +727,17 @@ function readStoredFocusMode() {
   } catch (err) {
     saved = null;
   }
-  if (!saved || !saved.active) return { active: false, until: null, directive: '' };
+  if (!saved || !saved.active) return { active: false, until: null, directive: '', mode: 'work' };
   const until = saved.until ? Number(saved.until) : null;
   if (!until || !Number.isFinite(until) || until <= Date.now()) {
     try { localStorage.removeItem(FOCUS_STORAGE_KEY); } catch (err) { /* 저장소 없음 */ }
-    return { active: false, until: null, directive: '' };
+    return { active: false, until: null, directive: '', mode: 'work' };
   }
-  return { active: true, until, directive: String(saved.directive || '') };
+  const directive = String(saved.directive || '');
+  const mode = saved.mode === 'cafe' || saved.mode === 'rest' || saved.mode === 'work'
+    ? saved.mode
+    : parseDirectiveMode(directive);
+  return { active: true, until, directive, mode };
 }
 
 function persistFocusMode() {
@@ -728,10 +754,14 @@ function applyFocusMode(mode) {
   const until = mode && mode.until ? Number(mode.until) : null;
   const requested = !!(mode && mode.active);
   const active = requested && (!until || (Number.isFinite(until) && until > Date.now()));
+  const directive = active ? String((mode && mode.directive) || '') : '';
+  const requestedMode = mode && (mode.mode === 'cafe' || mode.mode === 'rest' || mode.mode === 'work') ? mode.mode : null;
   app.focus = {
     active,
     until: active ? until : null,
-    directive: active ? String((mode && mode.directive) || '') : '',
+    directive,
+    // 지시 문구에 맞춰 '카페 티타임'·'휴식'·'집중 근무' 를 고릅니다
+    mode: active ? (requestedMode || parseDirectiveMode(directive)) : 'work',
   };
   persistFocusMode();
   if (app.office && typeof app.office.setFocusMode === 'function') app.office.setFocusMode(app.focus);
