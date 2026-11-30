@@ -170,10 +170,13 @@ export function createTodoView(app) {
       if (button) button.disabled = true;
       try {
         await addTask(title, dueDate);
+        render();
         toast('할 일을 추가했어요.', 'success');
       } catch (err) {
         toast('할 일을 추가하지 못했어요: ' + err.message, 'error');
-        if (button) button.disabled = false;
+      } finally {
+        const nextBtn = container && container.querySelector('#todo-add');
+        if (nextBtn) nextBtn.disabled = false;
       }
     });
 
