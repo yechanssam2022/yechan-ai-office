@@ -95,44 +95,192 @@ function makeCanvas(width, height) {
   return canvas;
 }
 
-function woodTexture() {
+/* ── 공간별 바닥재 (모두 캔버스 텍스처) ───────────────────────────
+ *  · 중앙 오피스 : 모던 쿨그레이 카펫 타일 (정갈한 회사 오피스)
+ *  · 소장실     : 다크 월넛 헤링본 마루
+ *  · 휴게실     : 포근한 내추럴 라이트 우드
+ *  · 탕비실     : 깨끗한 밝은 세라믹 타일
+ *  · 사내 카페   : 따뜻한 오크 플랭크
+ */
+function carpetTileTexture() {
   const canvas = makeCanvas(512, 512);
   const ctx = canvas.getContext('2d');
-  ctx.fillStyle = COLORS.floor;
+  const size = 128;                    // 한 장 0.5m · 512px = 2m
+  for (let y = 0; y < 512; y += size) {
+    for (let x = 0; x < 512; x += size) {
+      const odd = ((x / size) + (y / size)) % 2 === 0;
+      ctx.fillStyle = odd ? '#6d7883' : '#77828d';
+      ctx.fillRect(x, y, size, size);
+      // 카펫 파일(짧은 섬유) 결
+      for (let i = 0; i < 260; i += 1) {
+        const px = x + Math.random() * size;
+        const py = y + Math.random() * size;
+        ctx.fillStyle = 'rgba(' + (odd ? '210, 218, 226' : '196, 205, 214') + ', ' + (0.05 + Math.random() * 0.07).toFixed(3) + ')';
+        ctx.fillRect(px, py, 1.6, 1.6);
+      }
+    }
+  }
+  // 타일 이음선 (밝은 그레이 그라우트)
+  ctx.strokeStyle = 'rgba(158, 168, 176, 0.75)';
+  ctx.lineWidth = 3;
+  for (let i = 0; i <= 512; i += size) {
+    ctx.beginPath(); ctx.moveTo(i, 0); ctx.lineTo(i, 512); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(0, i); ctx.lineTo(512, i); ctx.stroke();
+  }
+  const texture = new THREE.CanvasTexture(canvas);
+  texture.wrapS = THREE.RepeatWrapping;
+  texture.wrapT = THREE.RepeatWrapping;
+  texture.repeat.set(7, 6);
+  texture.colorSpace = THREE.SRGBColorSpace;
+  texture.anisotropy = 4;
+  return texture;
+}
+
+function walnutHerringboneTexture() {
+  const canvas = makeCanvas(512, 512);
+  const ctx = canvas.getContext('2d');
+  ctx.fillStyle = '#2c1f18';
   ctx.fillRect(0, 0, 512, 512);
-  const plank = 64;
-  for (let y = 0; y < 512; y += plank) {
-    const tone = 0.5 + ((y / plank) % 4) * 0.07;
-    ctx.fillStyle = 'rgba(160, 110, 65, ' + (0.06 + tone * 0.05).toFixed(3) + ')';
+  const tones = ['#3a2a20', '#453327', '#31231b', '#4b382b', '#3d2c22'];
+  const L = 116;                        // 플랭크 길이
+  const W = 32;                         // 플랭크 폭
+  ctx.save();
+  ctx.translate(256, 256);
+  ctx.rotate(Math.PI / 4);
+  for (let gy = -12; gy < 12; gy += 1) {
+    for (let gx = -12; gx < 12; gx += 1) {
+      const x0 = gx * L;
+      const y0 = gy * (W * 2) + (Math.abs(gx) % 2 ? W : 0);
+      // 가로 플랭크
+      ctx.fillStyle = tones[(gx + gy + 40) % tones.length];
+      ctx.fillRect(x0, y0, L, W);
+      // 세로 플랭크 (ㄱ자 짝)
+      ctx.fillStyle = tones[(gx + gy + 41) % tones.length];
+      ctx.fillRect(x0 + L, y0 - L + W, W, L);
+      // 이음선
+      ctx.strokeStyle = 'rgba(16, 10, 7, 0.75)';
+      ctx.lineWidth = 1.6;
+      ctx.strokeRect(x0, y0, L, W);
+      ctx.strokeRect(x0 + L, y0 - L + W, W, L);
+      // 나뭇결
+      ctx.strokeStyle = 'rgba(190, 150, 115, 0.09)';
+      ctx.lineWidth = 1;
+      for (let k = 1; k < 4; k += 1) {
+        ctx.beginPath();
+        ctx.moveTo(x0 + 4, y0 + (W / 4) * k);
+        ctx.lineTo(x0 + L - 4, y0 + (W / 4) * k);
+        ctx.stroke();
+      }
+    }
+  }
+  ctx.restore();
+  const texture = new THREE.CanvasTexture(canvas);
+  texture.wrapS = THREE.RepeatWrapping;
+  texture.wrapT = THREE.RepeatWrapping;
+  texture.repeat.set(2.2, 2.2);
+  texture.colorSpace = THREE.SRGBColorSpace;
+  texture.anisotropy = 4;
+  return texture;
+}
+
+function lightWoodFloorTexture() {
+  const canvas = makeCanvas(512, 512);
+  const ctx = canvas.getContext('2d');
+  ctx.fillStyle = '#e3c9a4';
+  ctx.fillRect(0, 0, 512, 512);
+  const plank = 86;
+  const tones = ['#e8d0ad', '#dfc39c', '#ecd8ba', '#e2c8a2'];
+  for (let y = 0, i = 0; y < 512; y += plank, i += 1) {
+    ctx.fillStyle = tones[i % tones.length];
     ctx.fillRect(0, y, 512, plank);
-    ctx.strokeStyle = 'rgba(120, 80, 45, 0.28)';
-    ctx.lineWidth = 1.5;
-    ctx.beginPath();
-    ctx.moveTo(0, y);
-    ctx.lineTo(512, y);
-    ctx.stroke();
+    ctx.strokeStyle = 'rgba(176, 145, 108, 0.45)';
+    ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(512, y); ctx.stroke();
     // 나뭇결
-    for (let i = 0; i < 7; i += 1) {
-      const yy = y + 6 + Math.random() * (plank - 12);
-      ctx.strokeStyle = 'rgba(140, 95, 55, 0.10)';
+    for (let k = 0; k < 5; k += 1) {
+      const yy = y + 10 + Math.random() * (plank - 20);
+      ctx.strokeStyle = 'rgba(186, 152, 112, 0.16)';
       ctx.beginPath();
       ctx.moveTo(0, yy);
-      ctx.bezierCurveTo(140, yy + 3, 320, yy - 4, 512, yy + 2);
+      ctx.bezierCurveTo(150, yy + 2, 330, yy - 3, 512, yy + 1);
       ctx.stroke();
     }
-    // 이음선
-    ctx.strokeStyle = 'rgba(110, 72, 40, 0.18)';
-    for (let x = (y / plank) % 2 === 0 ? 0 : 180; x < 512; x += 340) {
-      ctx.beginPath();
-      ctx.moveTo(x, y);
-      ctx.lineTo(x, y + plank);
-      ctx.stroke();
+    // 플랭크 이음
+    ctx.strokeStyle = 'rgba(168, 136, 100, 0.4)';
+    for (let x = i % 2 ? 0 : 210; x < 512; x += 420) {
+      ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x, y + plank); ctx.stroke();
     }
   }
   const texture = new THREE.CanvasTexture(canvas);
   texture.wrapS = THREE.RepeatWrapping;
   texture.wrapT = THREE.RepeatWrapping;
-  texture.repeat.set(3, 3);
+  texture.repeat.set(3.6, 1.4);
+  texture.colorSpace = THREE.SRGBColorSpace;
+  texture.anisotropy = 4;
+  return texture;
+}
+
+function ceramicTileTexture() {
+  const canvas = makeCanvas(512, 512);
+  const ctx = canvas.getContext('2d');
+  const size = 128;                    // 한 장 0.4m
+  for (let y = 0; y < 512; y += size) {
+    for (let x = 0; x < 512; x += size) {
+      ctx.fillStyle = ((x / size) + (y / size)) % 2 === 0 ? '#f7f8f6' : '#eef1ef';
+      ctx.fillRect(x, y, size, size);
+      // 유약의 은은한 반사
+      const g = ctx.createLinearGradient(x, y, x + size, y + size);
+      g.addColorStop(0, 'rgba(255, 255, 255, 0.5)');
+      g.addColorStop(1, 'rgba(206, 214, 210, 0.25)');
+      ctx.fillStyle = g;
+      ctx.fillRect(x + 2, y + 2, size - 4, size - 4);
+    }
+  }
+  ctx.strokeStyle = 'rgba(178, 186, 182, 0.9)';
+  ctx.lineWidth = 4;
+  for (let i = 0; i <= 512; i += size) {
+    ctx.beginPath(); ctx.moveTo(i, 0); ctx.lineTo(i, 512); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(0, i); ctx.lineTo(512, i); ctx.stroke();
+  }
+  const texture = new THREE.CanvasTexture(canvas);
+  texture.wrapS = THREE.RepeatWrapping;
+  texture.wrapT = THREE.RepeatWrapping;
+  texture.repeat.set(3.8, 9.6);
+  texture.colorSpace = THREE.SRGBColorSpace;
+  texture.anisotropy = 4;
+  return texture;
+}
+
+function oakPlankTexture() {
+  const canvas = makeCanvas(512, 512);
+  const ctx = canvas.getContext('2d');
+  ctx.fillStyle = '#d9a86b';
+  ctx.fillRect(0, 0, 512, 512);
+  const plank = 86;
+  const tones = ['#dda87a', '#d9a86b', '#e2b47c', '#d3a069', '#e6bc86'];
+  for (let y = 0, i = 0; y < 512; y += plank, i += 1) {
+    ctx.fillStyle = tones[i % tones.length];
+    ctx.fillRect(0, y, 512, plank);
+    ctx.strokeStyle = 'rgba(146, 104, 60, 0.55)';
+    ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(512, y); ctx.stroke();
+    for (let k = 0; k < 6; k += 1) {
+      const yy = y + 8 + Math.random() * (plank - 16);
+      ctx.strokeStyle = 'rgba(160, 116, 68, 0.16)';
+      ctx.beginPath();
+      ctx.moveTo(0, yy);
+      ctx.bezierCurveTo(160, yy + 3, 340, yy - 4, 512, yy + 2);
+      ctx.stroke();
+    }
+    ctx.strokeStyle = 'rgba(146, 104, 60, 0.4)';
+    for (let x = i % 2 ? 0 : 260; x < 512; x += 520) {
+      ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x, y + plank); ctx.stroke();
+    }
+  }
+  const texture = new THREE.CanvasTexture(canvas);
+  texture.wrapS = THREE.RepeatWrapping;
+  texture.wrapT = THREE.RepeatWrapping;
+  texture.repeat.set(3, 1.6);
   texture.colorSpace = THREE.SRGBColorSpace;
   texture.anisotropy = 4;
   return texture;
@@ -199,45 +347,6 @@ function standard(color, options = {}) {
   }, options));
 }
 
-/* 러그: 크림 바탕에 테라코타 동심원·점 무늬 */
-function rugTexture() {
-  const canvas = makeCanvas(256, 256);
-  const ctx = canvas.getContext('2d');
-  ctx.fillStyle = '#f6e3ce';
-  ctx.fillRect(0, 0, 256, 256);
-  const rings = [
-    [120, '#e8c3a4'],
-    [104, '#f8ecdd'],
-    [86, '#dca98c'],
-    [70, '#f8ecdd'],
-    [50, '#e6b79c'],
-    [30, '#f8ecdd'],
-  ];
-  rings.forEach((ring) => {
-    ctx.beginPath();
-    ctx.arc(128, 128, ring[0], 0, Math.PI * 2);
-    ctx.fillStyle = ring[1];
-    ctx.fill();
-  });
-  ctx.fillStyle = 'rgba(255, 251, 244, 0.9)';
-  for (let i = 0; i < 26; i += 1) {
-    const angle = (i / 26) * Math.PI * 2;
-    ctx.beginPath();
-    ctx.arc(128 + Math.cos(angle) * 95, 128 + Math.sin(angle) * 95, 4.5, 0, Math.PI * 2);
-    ctx.fill();
-  }
-  ctx.strokeStyle = 'rgba(160, 112, 84, 0.55)';
-  ctx.lineWidth = 5;
-  ctx.beginPath();
-  ctx.arc(128, 128, 124, 0, Math.PI * 2);
-  ctx.stroke();
-  const texture = new THREE.CanvasTexture(canvas);
-  texture.colorSpace = THREE.SRGBColorSpace;
-  texture.anisotropy = 4;
-  return texture;
-}
-
-/* 화이트보드: 손으로 쓴 체크리스트와 작은 막대 그래프 */
 function whiteboardTexture() {
   const canvas = makeCanvas(320, 220);
   const ctx = canvas.getContext('2d');
@@ -434,38 +543,6 @@ function neonGlowTexture() {
   return texture;
 }
 
-/* 탕비실 바닥 타일 (아이보리·베이지 체크) */
-function pantryTileTexture() {
-  const canvas = makeCanvas(256, 256);
-  const ctx = canvas.getContext('2d');
-  const size = 64;
-  for (let y = 0; y < 256; y += size) {
-    for (let x = 0; x < 256; x += size) {
-      ctx.fillStyle = ((x + y) / size) % 2 === 0 ? '#f8efe2' : '#e6d2ba';
-      ctx.fillRect(x, y, size, size);
-    }
-  }
-  ctx.strokeStyle = 'rgba(186, 154, 121, 0.45)';
-  ctx.lineWidth = 3;
-  for (let i = 0; i <= 256; i += size) {
-    ctx.beginPath();
-    ctx.moveTo(i, 0);
-    ctx.lineTo(i, 256);
-    ctx.stroke();
-    ctx.beginPath();
-    ctx.moveTo(0, i);
-    ctx.lineTo(256, i);
-    ctx.stroke();
-  }
-  const texture = new THREE.CanvasTexture(canvas);
-  texture.wrapS = THREE.RepeatWrapping;
-  texture.wrapT = THREE.RepeatWrapping;
-  texture.repeat.set(2, 4);
-  texture.colorSpace = THREE.SRGBColorSpace;
-  texture.anisotropy = 4;
-  return texture;
-}
-
 /* 탕비실 벽면 메뉴판 (칠판) */
 function pantryMenuTexture() {
   const canvas = makeCanvas(256, 320);
@@ -525,43 +602,6 @@ function pantryPlateTexture() {
   return texture;
 }
 
-/* 사내 카페: 따뜻한 우드 체크 타일 */
-function cafeTileTexture() {
-  const canvas = makeCanvas(512, 512);
-  const ctx = canvas.getContext('2d');
-  const size = 64;
-  for (let y = 0; y < 512; y += size) {
-    for (let x = 0; x < 512; x += size) {
-      const dark = ((x + y) / size) % 2 === 0;
-      ctx.fillStyle = dark ? '#c98d5a' : '#f0dcc0';
-      ctx.fillRect(x, y, size, size);
-      // 나뭇결 느낌의 결
-      ctx.strokeStyle = dark ? 'rgba(120, 78, 44, 0.22)' : 'rgba(176, 137, 98, 0.22)';
-      ctx.lineWidth = 1.5;
-      for (let i = 1; i < 4; i += 1) {
-        const yy = y + (size / 4) * i;
-        ctx.beginPath();
-        ctx.moveTo(x, yy);
-        ctx.lineTo(x + size, yy + (i % 2 ? 1.5 : -1.5));
-        ctx.stroke();
-      }
-    }
-  }
-  ctx.strokeStyle = 'rgba(150, 108, 70, 0.4)';
-  ctx.lineWidth = 2;
-  for (let i = 0; i <= 512; i += size) {
-    ctx.beginPath(); ctx.moveTo(i, 0); ctx.lineTo(i, 512); ctx.stroke();
-    ctx.beginPath(); ctx.moveTo(0, i); ctx.lineTo(512, i); ctx.stroke();
-  }
-  const texture = new THREE.CanvasTexture(canvas);
-  texture.wrapS = THREE.RepeatWrapping;
-  texture.wrapT = THREE.RepeatWrapping;
-  texture.repeat.set(3, 2);
-  texture.colorSpace = THREE.SRGBColorSpace;
-  texture.anisotropy = 4;
-  return texture;
-}
-
 /* 사내 카페 메뉴판 (나무 프레임 안의 캔버스) */
 function cafeMenuTexture() {
   const canvas = makeCanvas(320, 400);
@@ -597,61 +637,6 @@ function cafeMenuTexture() {
   return texture;
 }
 
-/* 사내 카페 입구 사인 (☕ STAR OFFICE CAFE) */
-function cafeSignTexture() {
-  const canvas = makeCanvas(512, 192);
-  const ctx = canvas.getContext('2d');
-  ctx.fillStyle = '#1E3932';
-  ctx.fillRect(0, 0, 512, 192);
-  ctx.strokeStyle = 'rgba(0, 112, 74, 0.95)';
-  ctx.lineWidth = 6;
-  ctx.strokeRect(12, 12, 488, 168);
-  ctx.fillStyle = '#f7ecd9';
-  ctx.textAlign = 'center';
-  ctx.textBaseline = 'middle';
-  ctx.font = '700 54px "Apple SD Gothic Neo", "Malgun Gothic", sans-serif';
-  ctx.fillText('☕ 스타 오피스 카페', 256, 76);
-  ctx.font = '500 24px "Helvetica Neue", Arial, sans-serif';
-  ctx.fillStyle = 'rgba(214, 240, 226, 0.9)';
-  ctx.fillText('S T A R   O F F I C E   C A F E', 256, 138);
-  const texture = new THREE.CanvasTexture(canvas);
-  texture.colorSpace = THREE.SRGBColorSpace;
-  return texture;
-}
-
-/* 카페 그린 네온 로고 (☕ STAR OFFICE CAFE) — 스스로 빛나는 판 */
-function cafeNeonTexture() {
-  const canvas = makeCanvas(1024, 216);
-  const ctx = canvas.getContext('2d');
-  ctx.fillStyle = '#0f231e';
-  ctx.fillRect(0, 0, 1024, 216);
-  ctx.textAlign = 'center';
-  ctx.textBaseline = 'middle';
-  // 원형 로고
-  ctx.strokeStyle = '#2fd39b';
-  ctx.lineWidth = 9;
-  ctx.beginPath();
-  ctx.arc(112, 108, 62, 0, Math.PI * 2);
-  ctx.stroke();
-  ctx.fillStyle = '#2fd39b';
-  ctx.font = '700 58px "Apple SD Gothic Neo", "Malgun Gothic", sans-serif';
-  ctx.fillText('☕', 112, 104);
-  // 네온 글자
-  ctx.shadowColor = '#2fd39b';
-  ctx.shadowBlur = 22;
-  ctx.fillStyle = '#eafff6';
-  ctx.font = '800 76px "Apple SD Gothic Neo", "Malgun Gothic", sans-serif';
-  ctx.fillText('STAR OFFICE CAFE', 576, 96);
-  ctx.shadowBlur = 12;
-  ctx.fillStyle = 'rgba(160, 240, 210, 0.92)';
-  ctx.font = '600 30px "Helvetica Neue", Arial, sans-serif';
-  ctx.fillText('T I T A K   ·   C O F F E E   ·   T E A', 576, 172);
-  ctx.shadowBlur = 0;
-  const texture = new THREE.CanvasTexture(canvas);
-  texture.colorSpace = THREE.SRGBColorSpace;
-  return texture;
-}
-
 /* 소장실 입구 위 명패 */
 function directorPlateTexture() {
   const canvas = makeCanvas(512, 176);
@@ -681,88 +666,6 @@ function directorPlateTexture() {
   ctx.fillStyle = 'rgba(233, 205, 160, 0.85)';
   ctx.font = '600 19px "Helvetica Neue", Arial, sans-serif';
   ctx.fillText('D I R E C T O R   O F F I C E', 256, 133);
-  const texture = new THREE.CanvasTexture(canvas);
-  texture.colorSpace = THREE.SRGBColorSpace;
-  texture.anisotropy = 4;
-  return texture;
-}
-
-/* 소장실 러그: 따뜻한 테라코타 바탕에 마름모 무늬 */
-function directorRugTexture() {
-  const canvas = makeCanvas(256, 256);
-  const ctx = canvas.getContext('2d');
-  ctx.fillStyle = '#ebcfb2';
-  ctx.fillRect(0, 0, 256, 256);
-  for (let i = 0; i < 90; i += 1) {
-    ctx.fillStyle = 'rgba(198, 150, 110, ' + (0.02 + Math.random() * 0.03).toFixed(3) + ')';
-    ctx.fillRect(Math.random() * 256, Math.random() * 256, 10 + Math.random() * 28, 1);
-  }
-  ctx.fillStyle = '#c9835c';
-  ctx.fillRect(0, 0, 256, 20);
-  ctx.fillRect(0, 236, 256, 20);
-  ctx.fillRect(0, 0, 20, 256);
-  ctx.fillRect(236, 0, 20, 256);
-  ctx.fillStyle = 'rgba(255, 246, 231, 0.8)';
-  ctx.fillRect(0, 24, 256, 4);
-  ctx.fillRect(0, 228, 256, 4);
-  ctx.fillRect(24, 0, 4, 256);
-  ctx.fillRect(228, 0, 4, 256);
-  ctx.strokeStyle = 'rgba(176, 108, 74, 0.72)';
-  ctx.lineWidth = 4;
-  [96, 70, 44].forEach((r) => {
-    ctx.beginPath();
-    ctx.moveTo(128, 128 - r);
-    ctx.lineTo(128 + r, 128);
-    ctx.lineTo(128, 128 + r);
-    ctx.lineTo(128 - r, 128);
-    ctx.closePath();
-    ctx.stroke();
-  });
-  ctx.fillStyle = 'rgba(176, 108, 74, 0.55)';
-  ctx.beginPath();
-  ctx.arc(128, 128, 13, 0, Math.PI * 2);
-  ctx.fill();
-  ctx.fillStyle = 'rgba(255, 248, 236, 0.85)';
-  [[52, 52], [204, 52], [52, 204], [204, 204]].forEach(([x, y]) => {
-    ctx.beginPath();
-    ctx.arc(x, y, 5, 0, Math.PI * 2);
-    ctx.fill();
-  });
-  const texture = new THREE.CanvasTexture(canvas);
-  texture.colorSpace = THREE.SRGBColorSpace;
-  texture.anisotropy = 4;
-  return texture;
-}
-
-/* 휴게실 러그: 포근한 세이지·크림 격자 무늬 */
-function restRugTexture() {
-  const canvas = makeCanvas(256, 256);
-  const ctx = canvas.getContext('2d');
-  ctx.fillStyle = '#f2e8d8';
-  ctx.fillRect(0, 0, 256, 256);
-  ctx.strokeStyle = 'rgba(150, 176, 156, 0.5)';
-  ctx.lineWidth = 6;
-  for (let i = 0; i <= 256; i += 42) {
-    ctx.beginPath();
-    ctx.moveTo(i, 0);
-    ctx.lineTo(i, 256);
-    ctx.stroke();
-    ctx.beginPath();
-    ctx.moveTo(0, i);
-    ctx.lineTo(256, i);
-    ctx.stroke();
-  }
-  ctx.fillStyle = 'rgba(214, 170, 140, 0.32)';
-  for (let y = 21; y < 256; y += 42) {
-    for (let x = 21; x < 256; x += 42) {
-      ctx.beginPath();
-      ctx.arc(x, y, 4, 0, Math.PI * 2);
-      ctx.fill();
-    }
-  }
-  ctx.strokeStyle = 'rgba(160, 138, 112, 0.45)';
-  ctx.lineWidth = 8;
-  ctx.strokeRect(4, 4, 248, 248);
   const texture = new THREE.CanvasTexture(canvas);
   texture.colorSpace = THREE.SRGBColorSpace;
   texture.anisotropy = 4;
@@ -1065,14 +968,17 @@ const ROOM = {
   height: 3.4,
 };
 
-/* 사내 카페 존 (앞쪽 전체) — 스타벅스 감성: 딥 그린 포인트 월 + 오크 바닥 + 황동 조명 */
+/* 사내 카페 존 (앞쪽 전체) — 스타벅스 감성: 딥 그린 포인트 월 + 오크 바닥 + 황동 조명
+ * 소장실처럼 우드/딥그린 프레임 + 투명 유리 파티션으로 독립 구역, 1.5m 출입구 하나 */
 const CAFE = {
   minX: -4.5,
   maxX: 9.9,
   minZ: 4.35,
   maxZ: 8.1,
-  partitionZ: 4.4,     // 낮은 우드 슬랫 파티션 (사무실과 카페 경계)
-  openings: [[-2.55, -0.75], [0.75, 1.95], [3.15, 4.35]],   // 넓은 오픈 통로 3곳
+  partitionZ: 4.4,     // 유리 파티션 (사무실과 카페 경계)
+  doorX1: -0.75,       // 1.5m 열린 출입구
+  doorX2: 0.75,
+  partitionTop: 2.6,
   counterX1: -4.34,    // 백바 패널 (왼쪽 벽)
   counterX2: -3.45,    // 카운터 앞면
   counterZ1: 4.72,
@@ -1083,24 +989,24 @@ const CAFE = {
   windowBarZ2: 7.0,
 };
 
-/* 카페 테이블 4개 (원형 2 + 사각 2) — 넉넉한 통로 간격 */
+/* 카페 테이블 4개 (원형 2 + 사각 2) — 컴팩트하게 다 붙여 아늑하게 (표 사이 1.0m 동선) */
 const CAFE_TABLES = [
-  { id: 'cafeTable1', shape: 'round', x: -1.9, z: 5.95, top: 0.72 },
-  { id: 'cafeTable2', shape: 'square', x: 0.1, z: 5.95, top: 0.74 },
-  { id: 'cafeTable3', shape: 'round', x: 2.1, z: 5.95, top: 0.72 },
-  { id: 'cafeTable4', shape: 'square', x: 4.1, z: 5.95, top: 0.74 },
+  { id: 'cafeTable1', shape: 'round', x: -1.55, z: 5.95, top: 0.72 },
+  { id: 'cafeTable2', shape: 'square', x: 0.2, z: 5.95, top: 0.74 },
+  { id: 'cafeTable3', shape: 'round', x: 1.95, z: 5.95, top: 0.72 },
+  { id: 'cafeTable4', shape: 'square', x: 3.7, z: 5.95, top: 0.74 },
 ];
 
 /* 카페 의자 8개 — 테이블을 사이에 두고 마주 보는 두 자리씩 (8석) */
 const CAFE_CHAIRS = [
-  { key: 'cafe-1', id: 'cafeChair1', table: 0, x: -1.9, z: 5.3, yaw: 0, pair: 'cafe-2' },
-  { key: 'cafe-2', id: 'cafeChair2', table: 0, x: -1.9, z: 6.6, yaw: Math.PI, pair: 'cafe-1' },
-  { key: 'cafe-3', id: 'cafeChair3', table: 1, x: 0.1, z: 5.3, yaw: 0, pair: 'cafe-4' },
-  { key: 'cafe-4', id: 'cafeChair4', table: 1, x: 0.1, z: 6.6, yaw: Math.PI, pair: 'cafe-3' },
-  { key: 'cafe-5', id: 'cafeChair5', table: 2, x: 2.1, z: 5.3, yaw: 0, pair: 'cafe-6' },
-  { key: 'cafe-6', id: 'cafeChair6', table: 2, x: 2.1, z: 6.6, yaw: Math.PI, pair: 'cafe-5' },
-  { key: 'cafe-7', id: 'cafeChair7', table: 3, x: 4.1, z: 5.3, yaw: 0, pair: 'cafe-8' },
-  { key: 'cafe-8', id: 'cafeChair8', table: 3, x: 4.1, z: 6.6, yaw: Math.PI, pair: 'cafe-7' },
+  { key: 'cafe-1', id: 'cafeChair1', table: 0, x: -1.55, z: 5.3, yaw: 0, pair: 'cafe-2' },
+  { key: 'cafe-2', id: 'cafeChair2', table: 0, x: -1.55, z: 6.6, yaw: Math.PI, pair: 'cafe-1' },
+  { key: 'cafe-3', id: 'cafeChair3', table: 1, x: 0.2, z: 5.3, yaw: 0, pair: 'cafe-4' },
+  { key: 'cafe-4', id: 'cafeChair4', table: 1, x: 0.2, z: 6.6, yaw: Math.PI, pair: 'cafe-3' },
+  { key: 'cafe-5', id: 'cafeChair5', table: 2, x: 1.95, z: 5.3, yaw: 0, pair: 'cafe-6' },
+  { key: 'cafe-6', id: 'cafeChair6', table: 2, x: 1.95, z: 6.6, yaw: Math.PI, pair: 'cafe-5' },
+  { key: 'cafe-7', id: 'cafeChair7', table: 3, x: 3.7, z: 5.3, yaw: 0, pair: 'cafe-8' },
+  { key: 'cafe-8', id: 'cafeChair8', table: 3, x: 3.7, z: 6.6, yaw: Math.PI, pair: 'cafe-7' },
 ];
 
 /* 카메라가 한눈에 담아야 하는 범위 (벽 두께·소품 여유 포함) */
@@ -1149,31 +1055,34 @@ const ROAM_SPOTS = [
   { key: 'lounge-5', id: 'lounge', x: 5.55, z: 2.12, yaw: Math.PI * 0.9, wait: [4, 7] },    // 넓어진 앞쪽 오픈 라운지
   { key: 'lounge-6', id: 'lounge', x: 7.0, z: 1.95, yaw: Math.PI, wait: [4, 7] },
   // 사내 카페 의자 8석 — 마주 보는 짝과 함께 앉아 차/커피를 마심
-  { key: 'cafe-1', id: 'cafe', x: -1.9, z: 5.3, yaw: 0, wait: [10, 16], seatKey: 'cafe-1', seedX: -1.9, seedZ: 5.3, pair: 'cafe-2' },
-  { key: 'cafe-2', id: 'cafe', x: -1.9, z: 6.6, yaw: Math.PI, wait: [10, 16], seatKey: 'cafe-2', seedX: -1.9, seedZ: 6.6, pair: 'cafe-1' },
-  { key: 'cafe-3', id: 'cafe', x: 0.1, z: 5.3, yaw: 0, wait: [10, 16], seatKey: 'cafe-3', seedX: 0.1, seedZ: 5.3, pair: 'cafe-4' },
-  { key: 'cafe-4', id: 'cafe', x: 0.1, z: 6.6, yaw: Math.PI, wait: [10, 16], seatKey: 'cafe-4', seedX: 0.1, seedZ: 6.6, pair: 'cafe-3' },
-  { key: 'cafe-5', id: 'cafe', x: 2.1, z: 5.3, yaw: 0, wait: [10, 16], seatKey: 'cafe-5', seedX: 2.1, seedZ: 5.3, pair: 'cafe-6' },
-  { key: 'cafe-6', id: 'cafe', x: 2.1, z: 6.6, yaw: Math.PI, wait: [10, 16], seatKey: 'cafe-6', seedX: 2.1, seedZ: 6.6, pair: 'cafe-5' },
-  { key: 'cafe-7', id: 'cafe', x: 4.1, z: 5.3, yaw: 0, wait: [10, 16], seatKey: 'cafe-7', seedX: 4.1, seedZ: 5.3, pair: 'cafe-8' },
-  { key: 'cafe-8', id: 'cafe', x: 4.1, z: 6.6, yaw: Math.PI, wait: [10, 16], seatKey: 'cafe-8', seedX: 4.1, seedZ: 6.6, pair: 'cafe-7' },
+  { key: 'cafe-1', id: 'cafe', x: -1.55, z: 5.3, yaw: 0, wait: [10, 16], seatKey: 'cafe-1', seedX: -1.55, seedZ: 5.3, pair: 'cafe-2' },
+  { key: 'cafe-2', id: 'cafe', x: -1.55, z: 6.6, yaw: Math.PI, wait: [10, 16], seatKey: 'cafe-2', seedX: -1.55, seedZ: 6.6, pair: 'cafe-1' },
+  { key: 'cafe-3', id: 'cafe', x: 0.2, z: 5.3, yaw: 0, wait: [10, 16], seatKey: 'cafe-3', seedX: 0.2, seedZ: 5.3, pair: 'cafe-4' },
+  { key: 'cafe-4', id: 'cafe', x: 0.2, z: 6.6, yaw: Math.PI, wait: [10, 16], seatKey: 'cafe-4', seedX: 0.2, seedZ: 6.6, pair: 'cafe-3' },
+  { key: 'cafe-5', id: 'cafe', x: 1.95, z: 5.3, yaw: 0, wait: [10, 16], seatKey: 'cafe-5', seedX: 1.95, seedZ: 5.3, pair: 'cafe-6' },
+  { key: 'cafe-6', id: 'cafe', x: 1.95, z: 6.6, yaw: Math.PI, wait: [10, 16], seatKey: 'cafe-6', seedX: 1.95, seedZ: 6.6, pair: 'cafe-5' },
+  { key: 'cafe-7', id: 'cafe', x: 3.7, z: 5.3, yaw: 0, wait: [10, 16], seatKey: 'cafe-7', seedX: 3.7, seedZ: 5.3, pair: 'cafe-8' },
+  { key: 'cafe-8', id: 'cafe', x: 3.7, z: 6.6, yaw: Math.PI, wait: [10, 16], seatKey: 'cafe-8', seedX: 3.7, seedZ: 6.6, pair: 'cafe-7' },
 ];
 
-/* 휴게실: 뒤쪽 왼편의 아늑한 자리 — 파티션 벽 + 넓은 열린 출입구로 따로 나눈 공간 */
+/* 휴게실: 사무실 왼쪽 위 구석(왼쪽 벽 + 뒷벽)에 딱 붙인 독립된 침대방.
+ * 왼쪽·뒤쪽은 건물 벽, 동쪽·남쪽은 우드 슬랫 파티션 + 1.4m 열린 출입구 하나. */
 const REST_AREA = {
-  minX: -2.06,
-  maxX: 0.62,
-  minZ: -3.36,
-  maxZ: -1.93,
+  minX: -4.41,   // 왼쪽 벽 안쪽면
+  maxX: 0.62,    // 동쪽 파티션
+  minZ: -3.36,   // 뒤쪽 벽 안쪽면
+  maxZ: -1.93,   // 남쪽 파티션
 };
 
-/* 휴게실 파티션 (서쪽 벽 + 남쪽 벽, 남쪽 가운데는 1.4m 열린 출입구) */
+/* 휴게실 파티션 (동쪽 벽 + 남쪽 벽, 남쪽 가운데는 1.4m 열린 출입구) */
 const REST_PARTITION = {
-  westX: -2.06,       // 서쪽 파티션 벽
+  eastX: 0.62,        // 동쪽 파티션 벽
   southZ: -1.93,      // 남쪽 파티션 벽
   doorX1: -1.15,      // 열린 출입구 (넓게 · 책상 뒤 통로와 이어짐)
   doorX2: 0.25,
-  height: 1.62,       // 사람 어깨~머리 높이의 우드 슬랫 파티션 (위에서 침대가 보이도록)
+  height: 2.62,       // 반유리·우드 벽으로 완전히 독립된 방
+  doorTop: 2.2,
+  baseHeight: 1.02,   // 아래 우드 벽 높이 (위는 유리)
   thickness: 0.1,
 };
 
@@ -1197,10 +1106,10 @@ const REST_LIGHT = {
   nightIntensity: 0.55,
 };
 
-/* 소장실 책상 앞 보고 자리 (출입구로만 들어옴 · 소장실 내부) */
+/* 소장실 책상 앞 보고 자리 (문으로 들어와 책상 건너편에서 소장과 마주 봄) */
 const REPORT_SPOTS = [
-  { key: 'report-1', id: 'report', x: 5.45, z: -0.95, yaw: 1.9, wait: [6, 9] },
-  { key: 'report-2', id: 'report', x: 7.05, z: -0.85, yaw: -2.05, wait: [5, 8] },
+  { key: 'report-1', id: 'report', x: 5.5, z: -1.3, yaw: 2.71, wait: [6, 9] },
+  { key: 'report-2', id: 'report', x: 6.9, z: -1.25, yaw: -2.71, wait: [5, 8] },
 ];
 
 const REPORT_LINES = ['보고 중', '업무 보고드려요'];
@@ -1214,8 +1123,8 @@ const DIRECTOR_OUTING_WAIT = [4, 7];
 
 /* 소장 자리·산책 자리 */
 const DIRECTOR_SPOTS = {
-  // 하이백 의자에 실제로 앉아 듀얼 모니터를 정면으로 보는 자리 (yaw π = 화면 쪽 -z)
-  desk: { id: 'desk', x: 6.18, z: -1.5, yaw: Math.PI, wait: DIRECTOR_DESK_WAIT },
+  // 등을 벽에 대고 문 쪽(+z)을 정면으로 보며 앉는 자리 (180도 돌린 책상)
+  desk: { id: 'desk', x: 6.18, z: -2.8, yaw: 0, wait: DIRECTOR_DESK_WAIT },
   coffee: { id: 'coffee', x: -3.45, z: 1.4, yaw: -Math.PI / 2, wait: [6, 10] },
   lounge: { id: 'lounge', x: 2.5, z: -1.9, yaw: Math.PI, wait: [6, 10] },
   window: { id: 'window', x: 1.55, z: -2.45, yaw: Math.PI, wait: [5, 8] },
@@ -1224,8 +1133,11 @@ const DIRECTOR_SPOTS = {
   cafe: { id: 'cafe', x: -3.0, z: 5.2, yaw: -Math.PI / 2, wait: [5, 8] },
 };
 
-/* 소장님이 의자에서 일어나 나설 때 거치는 통로 웨이포인트 (의자 바로 뒤) */
-const DIRECTOR_EXIT = { x: 6.18, z: -0.9 };
+/* 소장님이 의자에서 일어나 나설 때 거치는 통로 웨이포인트 (책상 오른쪽을 돌아 나옴) */
+const DIRECTOR_EXIT = [
+  { x: 7.62, z: -2.88 },   // 의자에서 책상 오른쪽 옆으로
+  { x: 7.62, z: -1.2 },    // 책상 앞 통로 (문·보고 자리 쪽)
+];
 
 const DIRECTOR_ROAM_SPOTS = [DIRECTOR_SPOTS.coffee, DIRECTOR_SPOTS.lounge, DIRECTOR_SPOTS.window, DIRECTOR_SPOTS.tea, DIRECTOR_SPOTS.cafe];
 
@@ -1236,37 +1148,29 @@ const FIXED_OBSTACLES = [
   [2.3, -3.3, 4.1, -2.5],      // 라운지 소파
   [1.9, -3.2, 2.5, -2.6],      // 플로어 램프
   [8.0, 2.05, 8.6, 2.7],       // 정수기 (오른쪽 앞 라운지)
-  [-4.5, -2.5, -3.85, -0.6],   // 책장
-  [-2.05, 3.78, -1.15, 4.34],  // 카페 파티션 앞 큰 화분
-  [5.55, 3.55, 6.35, 4.3],     // 오른쪽 앞 화분
-  [-4.45, -3.4, -3.55, -2.65], // 뒤 화분
-  // 소장실 가구
-  [5.18, -2.6, 7.22, -1.6],    // 소장 책상
-  [5.0, -3.41, 7.45, -2.65],   // 소장 책상 뒤편(벽과 책상 사이)은 지나갈 수 없는 공간
-  [5.85, -1.86, 6.55, -1.24],   // 하이백 의자 (책상 앞 의자)
+  [-4.32, -3.42, -2.48, -2.96], // 책장 (휴게실 안 뒤쪽 벽)
+  // 소장실 가구 (책상은 문 쪽, 하이백 의자는 벽 쪽)
+  [5.18, -2.65, 7.22, -1.65],    // 소장 책상
+  [5.86, -3.12, 6.5, -2.48],     // 하이백 의자 (책상 뒤 · 벽 쪽)
   [9.28, -1.24, 9.78, 0.54],   // 책장 (오른쪽 벽)
-  [5.84, 0.6, 7.4, 1.36],      // 접견 소파
-  [5.78, -0.31, 6.52, 0.43],   // 티테이블
-  [4.92, -3.42, 5.48, -2.86],  // 소장실 화분
-  [7.55, 0.62, 8.35, 1.4],     // 소장실 응접 안락의자 1
-  [8.65, 0.62, 9.25, 1.4],     // 소장실 응접 안락의자 2
-  [7.85, -0.12, 8.42, 0.32],   // 소장실 사이드 테이블
+  [7.15, 0.82, 8.65, 1.52],    // 접견 소파 (문 동쪽 남쪽 벽)
+  [7.55, 0.07, 8.25, 0.77],    // 티테이블
+  [6.65, 0.07, 7.35, 0.77],    // 소장실 응접 안락의자 1
+  [8.45, 0.07, 9.15, 0.77],    // 소장실 응접 안락의자 2
+  [9.05, 1.0, 9.35, 1.3],      // 소장실 플로어 램프
   // 휴게실 가구 (자리는 비워 두고 침대만 막음)
   [-1.95, -3.33, -0.36, -2.5],  // 휴게실 침대 (하나뿐)
   [0.2, -3.25, 0.6, -2.85],     // 휴게실 협탁
   [-1.97, -2.34, -1.71, -2.06], // 휴게실 플로어 스탠드
   // ── 사내 카페 (앞쪽) ──
   [CAFE.counterX1, CAFE.counterZ1 - 0.06, CAFE.counterX2, CAFE.counterZ2 + 0.06], // 카운터 바 + 백바
-  [-2.26, 5.59, -1.54, 6.31],   // 카페 테이블 1 (원형)
-  [-0.28, 5.59, 0.48, 6.31],    // 카페 테이블 2 (사각)
-  [1.72, 5.59, 2.48, 6.31],     // 카페 테이블 3 (원형)
-  [3.72, 5.59, 4.48, 6.31],     // 카페 테이블 4 (사각)
+  [-1.91, 5.59, -1.19, 6.31],   // 카페 테이블 1 (원형)
+  [-0.18, 5.59, 0.58, 6.31],    // 카페 테이블 2 (사각)
+  [1.57, 5.59, 2.33, 6.31],     // 카페 테이블 3 (원형)
+  [3.32, 5.59, 4.08, 6.31],     // 카페 테이블 4 (사각)
   [CAFE.windowBarX1, CAFE.windowBarZ1, CAFE.windowBarX2, CAFE.windowBarZ2],  // 창가 벤치 (오른쪽 벽)
   [8.43, 5.83, 9.07, 6.47],     // 창가 사이드 테이블
-  [5.6, 6.0, 7.8, 6.8],         // 카페 커뮤니티 바 테이블
-  [9.2, 4.35, 9.8, 4.9],        // 카페 화분 (오른쪽 아래)
-  [9.15, 7.3, 9.8, 7.9],        // 창가 자리 화분
-  [-2.92, 7.52, -2.28, 8.08],   // 카페 화분 (왼쪽 앞)
+  [5.25, 5.9, 7.45, 6.7],       // 카페 커뮤니티 바 테이블
   [5.0, 4.45, 5.32, 4.75],      // 카페 스탠드 조명
 ];
 
@@ -1281,18 +1185,16 @@ const WALL_OBSTACLES = [
   [4.85, -3.41, 4.91, 1.55],   // 서쪽 유리벽
   [4.85, 1.49, 4.97, 1.61],    // 남쪽 유리벽 · 문 서쪽 기둥
   [6.37, 1.49, 9.84, 1.61],    // 남쪽 유리벽 · 문 동쪽
-  // 휴게실 파티션 (출입구 x -1.15~0.25 은 비워 둠 · 1.4m)
-  [-2.11, -3.41, -1.99, -1.88], // 서쪽 파티션
-  [-2.11, -1.98, -1.15, -1.88],  // 남쪽 파티션 (출입구 서쪽)
-  [0.25, -1.98, 0.67, -1.88],     // 남쪽 파티션 (출입구 동쪽)
+  // 휴게실 파티션 (왼쪽·뒤쪽은 건물 벽, 동·남쪽은 슬랫 파티션 + 1.4m 출입구)
+  [-4.45, -1.98, -1.15, -1.88],  // 남쪽 파티션 (출입구 서쪽)
+  [0.25, -1.98, 0.66, -1.88],    // 남쪽 파티션 (출입구 동쪽)
+  [0.57, -3.41, 0.66, -1.88],    // 동쪽 파티션
   // 탕비실 파티션 — 낮은 슬랫 화면만 남기고 동·남쪽은 활짝 열어 둠 (통로 확보)
   [-3.0, -0.52, -2.9, 1.1, 0.26],    // 낮은 슬랫 파티션 (동쪽 화면)
   [-4.45, -0.58, -3.95, -0.46, 0.26],  // 북서쪽 짧은 슬랫 화면
-  // ── 사내 카페 파티션 (넓은 오픈 통로 세 곳은 비워 둠) ──
-  [CAFE.minX, CAFE.partitionZ - 0.06, CAFE.openings[0][0], CAFE.partitionZ + 0.06, 0.28],
-  [CAFE.openings[0][1], CAFE.partitionZ - 0.06, CAFE.openings[1][0], CAFE.partitionZ + 0.06, 0.28],
-  [CAFE.openings[1][1], CAFE.partitionZ - 0.06, CAFE.openings[2][0], CAFE.partitionZ + 0.06, 0.28],
-  [CAFE.openings[2][1], CAFE.partitionZ - 0.06, 5.45, CAFE.partitionZ + 0.06, 0.28],
+  // ── 사내 카페 유리 파티션 (1.5m 출입구 하나는 비워 둠) ──
+  [CAFE.minX, CAFE.partitionZ - 0.06, CAFE.doorX1, CAFE.partitionZ + 0.06],
+  [CAFE.doorX2, CAFE.partitionZ - 0.06, CAFE.maxX - 0.06, CAFE.partitionZ + 0.06],
 ];
 
 /* 이동·충돌 기본값 */
@@ -1435,7 +1337,7 @@ export class OfficeScene {
     this.room = room;
     this.scene.add(room);
 
-    const floorMat = standard('#ffffff', { map: woodTexture(), roughness: 0.9 });
+    const floorMat = standard('#ffffff', { map: carpetTileTexture(), roughness: 0.96 });
     const roomWidth = ROOM.maxX - ROOM.minX;
     const roomDepth = ROOM.maxZ - ROOM.minZ;
     const midX = (ROOM.minX + ROOM.maxX) / 2;
@@ -1509,11 +1411,11 @@ export class OfficeScene {
     handM.position.set(0.05, 0.05, 0.02);
     clockGroup.add(handH, handM);
 
-    // 액자 (왼쪽 모서리 작은 액자 + 책장 위 큰 액자)
+    // 액자 (휴게실 책장 위 작은 액자 + 왼쪽 벽 큰 액자)
     const boardFrameMat = standard(COLORS.trim, { roughness: 0.6 });
     const artColors = ['#c9d9c1', '#e9c3ae'];
-    const artA = box(0.56, 0.7, 0.06, standard(COLORS.woodDark), -4.05, 2.1, -3.38);
-    const artAIn = box(0.44, 0.58, 0.02, standard(artColors[0]), -4.05, 2.1, -3.34);
+    const artA = box(0.56, 0.7, 0.06, standard(COLORS.woodDark), -4.05, 2.62, -3.38);
+    const artAIn = box(0.44, 0.58, 0.02, standard(artColors[0]), -4.05, 2.62, -3.34);
     room.add(artA, artAIn);
     const artBGroup = new THREE.Group();
     artBGroup.name = 'wallArt';
@@ -1523,10 +1425,11 @@ export class OfficeScene {
     artBGroup.add(box(0.74, 0.86, 0.02, standard(artColors[1]), 0, 0, 0.045));
     room.add(artBGroup);
 
-    // 화이트보드 + 작은 스티키 노트
+    // 화이트보드 + 작은 스티키 노트 (오른쪽 벽 — 소장실 앞 오픈 라운지)
     const boardGroup = new THREE.Group();
     boardGroup.name = 'whiteboard';
-    boardGroup.position.set(-2.58, 1.92, -3.4);
+    boardGroup.position.set(9.8, 1.95, 2.55);
+    boardGroup.rotation.y = -Math.PI / 2;
     room.add(boardGroup);
     boardGroup.add(box(1.64, 1.1, 0.06, boardFrameMat, 0, 0, 0));
     const boardFace = new THREE.Mesh(
@@ -1549,22 +1452,12 @@ export class OfficeScene {
       boardGroup.add(note);
     });
 
-    // 러그 (무늬 있는 크림·테라코타)
-    const rug = new THREE.Mesh(new THREE.CircleGeometry(1.78, 56), standard('#ffffff', { map: rugTexture(), roughness: 1 }));
-    rug.name = 'rug';
-    rug.rotation.x = -Math.PI / 2;
-    rug.position.set(0, 0.012, 1.55);
-    rug.receiveShadow = true;
-    room.add(rug);
-    const rugRing = new THREE.Mesh(new THREE.RingGeometry(1.72, 1.82, 56), standard(COLORS.rugEdge));
-    rugRing.rotation.x = -Math.PI / 2;
-    rugRing.position.set(0, 0.016, 1.55);
-    room.add(rugRing);
+    // 러그 없이 바닥 자체가 카펫 타일 (중앙 오피스의 정갈한 바닥)
 
-    // 책장 (왼쪽 벽)
+    // 책장 (휴게실 안 뒤쪽 벽 — 포근한 침대방의 책장)
     const shelf = new THREE.Group();
-    shelf.position.set(-4.18, 0, -1.55);
-    shelf.rotation.y = Math.PI / 2;
+    shelf.name = 'officeBookshelf';
+    shelf.position.set(-3.4, 0, -3.19);
     room.add(shelf);
     shelf.add(box(1.8, 2.1, 0.42, standard(COLORS.wood), 0, 1.05, 0));
     shelf.add(box(1.66, 1.98, 0.34, standard('#8a5f3d'), 0, 1.05, 0.06));
@@ -1584,31 +1477,9 @@ export class OfficeScene {
         x += w + 0.035;
       }
     }
-    // 화분 (책장 위)
-    shelf.add(this._makePlant(0.42, 0.42, 0.2));
+    // 화분은 두지 않음 (바닥은 카펫 타일만 깔린 깔끔한 오피스)
 
-    // 바닥 화분들 (탕비실 존과 겹치지 않게 배치)
-    const plantA = this._makePlant(0.5, 0.95, 0.55);
-    plantA.position.set(-1.6, 0, 4.06);
-    room.add(plantA);
-    const plantB = this._makePlant(0.38, 0.7, 0.4);
-    plantB.position.set(5.95, 0, 3.92);
-    room.add(plantB);
-    const plantC = this._makePlant(0.32, 0.6, 0.35);
-    plantC.position.set(-4.02, 0, -3.02);
-    room.add(plantC);
-
-    // ── 소장실 앞 오픈 라운지 러그 (넓어진 오른쪽 통로) ──
-    const hallRug = new THREE.Mesh(new THREE.CircleGeometry(1.5, 48), standard('#ffffff', { map: rugTexture(), roughness: 1 }));
-    hallRug.name = 'hallRug';
-    hallRug.rotation.x = -Math.PI / 2;
-    hallRug.position.set(7.4, 0.012, 2.95);
-    hallRug.receiveShadow = true;
-    room.add(hallRug);
-    const hallRugRing = new THREE.Mesh(new THREE.RingGeometry(1.44, 1.54, 48), standard(COLORS.rugEdge));
-    hallRugRing.rotation.x = -Math.PI / 2;
-    hallRugRing.position.set(7.4, 0.016, 2.95);
-    room.add(hallRugRing);
+    // ── 소장실 앞 오픈 라운지 (러그 없이 카펫 타일 그대로) ──
 
     // ── 라운지 소파 (뒷벽 오른쪽) ─────────────────────────
     const sofa = new THREE.Group();
@@ -1901,19 +1772,19 @@ export class OfficeScene {
     const woodDark = standard(COLORS.woodDark, { roughness: 0.8 });
     const metal = standard('#b9b2a8', { roughness: 0.3, metalness: 0.6 });
 
-    // 타일 바닥 + 나무 테두리 (남쪽은 책장까지 이어짐)
+    // 밝고 깨끗한 세라믹 타일 바닥 + 나무 테두리 (남쪽은 책장까지 이어진다)
     const tile = new THREE.Mesh(
       new THREE.BoxGeometry(1.5, 0.02, 3.85),
-      standard('#ffffff', { map: pantryTileTexture(), roughness: 0.55 })
+      standard('#ffffff', { map: ceramicTileTexture(), roughness: 0.32, metalness: 0.04 })
     );
     tile.name = 'pantryFloor';
-    tile.position.set(-3.68, 0.012, 1.42);
+    tile.position.set(-3.68, 0.014, 1.42);
     tile.receiveShadow = true;
     zone.add(tile);
     [-0.48, 3.33].forEach((z) => {
-      zone.add(box(1.54, 0.03, 0.06, woodDark, -3.68, 0.015, z));
+      zone.add(box(1.54, 0.03, 0.06, woodDark, -3.68, 0.017, z));
     });
-    zone.add(box(0.06, 0.03, 3.85, woodDark, -2.95, 0.015, 1.42));
+    zone.add(box(0.06, 0.03, 3.85, woodDark, -2.95, 0.017, 1.42));
 
     // 우드 슬랫 파티션 — 짧은 화면만 남기고 동·남쪽은 활짝 열어 통로를 넓힘
     const partition = new THREE.Group();
@@ -2018,10 +1889,7 @@ export class OfficeScene {
     fridge.add(box(0.09, 0.09, 0.015, standard('#e2a08a'), -0.12, 1.14, 0.3));
     fridge.add(box(0.09, 0.09, 0.015, standard('#a8c4bb'), 0.02, 1.05, 0.3));
 
-    // 카운터 위 소품 · 허브 화분
-    const herb = this._makePlant(0.09, 0.2, 0.12);
-    herb.position.set(-4.06, 0.92, 1.55);
-    zone.add(herb);
+    // 카운터 위 소품 (허브 화분은 없앰)
     ['#fffaf2', '#a8c4bb'].forEach((color, i) => {
       const mug = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.04, 0.085, 12), standard(color));
       mug.position.set(-4.02, 0.965, 2.0 + i * 0.14);
@@ -2056,8 +1924,6 @@ export class OfficeScene {
     zone.name = 'cafeZone';
     room.add(zone);
 
-    const wood = standard('#b9855a', { roughness: 0.78 });
-    const woodLight = standard('#d9b98f', { roughness: 0.82 });
     const woodDark = standard(COLORS.woodDark, { roughness: 0.8 });
     const walnut = standard('#6b4a33', { roughness: 0.7 });
     const metal = standard('#b9b2a8', { roughness: 0.3, metalness: 0.6 });
@@ -2070,16 +1936,16 @@ export class OfficeScene {
     // ── 바닥: 따뜻한 오크 플랭크 (카페 존 전체) ──
     const cafeFloor = new THREE.Mesh(
       new THREE.BoxGeometry(CAFE.maxX - CAFE.minX, 0.02, CAFE.maxZ - CAFE.minZ),
-      standard('#f2d9b4', { map: woodTexture(), roughness: 0.58 })
+      standard('#ffffff', { map: oakPlankTexture(), roughness: 0.52 })
     );
     cafeFloor.name = 'cafeFloor';
-    cafeFloor.position.set((CAFE.minX + CAFE.maxX) / 2, 0.013, (CAFE.minZ + CAFE.maxZ) / 2);
+    cafeFloor.position.set((CAFE.minX + CAFE.maxX) / 2, 0.015, (CAFE.minZ + CAFE.maxZ) / 2);
     cafeFloor.receiveShadow = true;
     zone.add(cafeFloor);
     // 바닥 테두리 (월넛)
-    zone.add(box(CAFE.maxX - CAFE.minX, 0.035, 0.07, walnut, (CAFE.minX + CAFE.maxX) / 2, 0.018, CAFE.maxZ));
-    zone.add(box(0.07, 0.035, CAFE.maxZ - CAFE.minZ, walnut, CAFE.minX, 0.018, (CAFE.minZ + CAFE.maxZ) / 2));
-    zone.add(box(0.07, 0.035, CAFE.maxZ - CAFE.minZ, walnut, CAFE.maxX, 0.018, (CAFE.minZ + CAFE.maxZ) / 2));
+    zone.add(box(CAFE.maxX - CAFE.minX, 0.035, 0.07, walnut, (CAFE.minX + CAFE.maxX) / 2, 0.02, CAFE.maxZ));
+    zone.add(box(0.07, 0.035, CAFE.maxZ - CAFE.minZ, walnut, CAFE.minX, 0.02, (CAFE.minZ + CAFE.maxZ) / 2));
+    zone.add(box(0.07, 0.035, CAFE.maxZ - CAFE.minZ, walnut, CAFE.maxX, 0.02, (CAFE.minZ + CAFE.maxZ) / 2));
 
     // ── 딥 그린 포인트 월 (왼쪽 벽 + 카운터 뒤) ──
     const wallPanel = new THREE.Group();
@@ -2095,53 +1961,51 @@ export class OfficeScene {
       wallPanel.add(box(0.03, 2.2, 0.05, green, CAFE.minX + 0.17, 1.42, z));
     }
 
-    // ── 낮은 우드 슬랫 파티션 (사무실과 카페 경계, 넓은 오픈 통로 세 곳은 비움) ──
+    // ── 우드·딥그린 프레임 + 투명 유리 파티션 (소장실처럼 확실한 공간 분리, 1.5m 출입구 하나) ──
     const partition = new THREE.Group();
     partition.name = 'cafePartition';
     zone.add(partition);
     const zP = CAFE.partitionZ;
-    const segments = [
-      [CAFE.minX, CAFE.openings[0][0]],
-      [CAFE.openings[0][1], CAFE.openings[1][0]],
-      [CAFE.openings[1][1], CAFE.openings[2][0]],
-      [CAFE.openings[2][1], 5.45],
-    ];
-    segments.forEach(([x1, x2]) => {
+    const pTop = CAFE.partitionTop;
+    const addCafeGlass = (x1, x2) => {
       const w = x2 - x1;
       if (w <= 0.05) return;
       const cx = (x1 + x2) / 2;
-      partition.add(box(0.13, 1.2, 0.13, walnut, x1 + 0.065, 0.6, zP));
-      partition.add(box(0.13, 1.2, 0.13, walnut, x2 - 0.065, 0.6, zP));
-      partition.add(box(w, 0.11, 0.11, wood, cx, 1.16, zP));     // 상판 레일
-      partition.add(box(w, 0.07, 0.09, walnut, cx, 0.2, zP));
-      const slats = Math.max(1, Math.round((w - 0.1) / 0.17));
-      for (let i = 0; i < slats; i += 1) {
-        const x = x1 + 0.12 + (w - 0.24) * (slats === 1 ? 0.5 : i / (slats - 1));
-        partition.add(box(0.06, 0.9, 0.06, woodLight, x, 0.68, zP));
+      // 아래 딥그린 베이스 패널 + 월넛 걸레받이 · 상단 레일
+      partition.add(box(w, 0.62, 0.12, greenDeep, cx, 0.31, zP));
+      partition.add(box(w, 0.04, 0.13, walnut, cx, 0.04, zP));
+      partition.add(box(w, 0.09, 0.13, walnut, cx, 0.66, zP));
+      partition.add(box(w, 0.1, 0.13, walnut, cx, pTop - 0.05, zP));
+      // 유리판
+      const pane = box(w - 0.04, pTop - 0.82, 0.035, glassMat, cx, (pTop + 0.7) / 2, zP);
+      pane.name = 'cafeGlass';
+      pane.castShadow = false;
+      pane.receiveShadow = false;
+      partition.add(pane);
+      // 황동 손잡이 레일 (유리 가운데)
+      partition.add(box(w - 0.1, 0.02, 0.05, brass, cx, 1.05, zP));
+      // 기둥 (양 끝 + 중간 멀리언)
+      const bays = Math.max(1, Math.round(w / 1.5));
+      for (let i = 0; i <= bays; i += 1) {
+        const x = i === 0 ? x1 + 0.045 : (i === bays ? x2 - 0.045 : x1 + (w * i) / bays);
+        partition.add(box(0.09, pTop, 0.09, walnut, x, pTop / 2, zP));
       }
-      // 상판 위 화분 · 작은 램프
-      const pot = this._makePlant(0.09, 0.26, 0.12);
-      pot.position.set(cx, 1.16, zP);
-      partition.add(pot);
-    });
+    };
+    addCafeGlass(CAFE.minX, CAFE.doorX1);
+    addCafeGlass(CAFE.doorX2, CAFE.maxX - 0.06);
 
-    // ── 카페 입구 사인 (가운데 오픈 통로 위) ──
-    const archCx = (CAFE.openings[1][0] + CAFE.openings[1][1]) / 2;
-    const sign = new THREE.Group();
-    sign.name = 'cafeSign';
-    sign.position.set(archCx, 2.98, zP);
-    zone.add(sign);
-    sign.add(box(1.32, 0.46, 0.06, greenDeep, 0, 0, 0));
-    const signFace = new THREE.Mesh(
-      new THREE.PlaneGeometry(1.24, 0.38),
-      new THREE.MeshStandardMaterial({ map: cafeSignTexture(), roughness: 0.8, emissive: new THREE.Color('#0b3b2c'), emissiveIntensity: 0.25 })
-    );
-    signFace.name = 'cafeSignFace';
-    signFace.position.set(0, 0, 0.036);
-    sign.add(signFace);
-    [-0.54, 0.54].forEach((x) => {
-      sign.add(box(0.012, 0.36, 0.012, brass, x, 0.36, 0));
+    // 출입구 문틀 + 상인방 위 트랜섬 유리
+    const doorway = new THREE.Group();
+    doorway.name = 'cafeDoorway';
+    zone.add(doorway);
+    [CAFE.doorX1, CAFE.doorX2].forEach((x) => {
+      doorway.add(box(0.11, pTop, 0.14, walnut, x, pTop / 2, zP));
     });
+    doorway.add(box(CAFE.doorX2 - CAFE.doorX1 + 0.12, 0.1, 0.15, walnut, (CAFE.doorX1 + CAFE.doorX2) / 2, 2.18, zP));
+    const cafeTransom = box(CAFE.doorX2 - CAFE.doorX1 - 0.04, pTop - 2.28, 0.035, glassMat, (CAFE.doorX1 + CAFE.doorX2) / 2, (pTop + 2.23) / 2, zP);
+    cafeTransom.name = 'cafeTransomPane';
+    cafeTransom.castShadow = false;
+    doorway.add(cafeTransom);
 
     // ── 스타벅스 스타일 카운터: 백바 + 바 + 머신 2구 + 그라인더 + 디저트 쇼케이스 ──
     const counter = new THREE.Group();
@@ -2290,24 +2154,7 @@ export class OfficeScene {
     menuFace.rotation.y = Math.PI / 2;
     menuBoard.add(menuFace);
 
-    // ── 그린 네온 로고 간판 (☕ STAR OFFICE CAFE) ──
-    const neon = new THREE.Group();
-    neon.name = 'cafeNeonSign';
-    zone.add(neon);
-    const neonTex = cafeNeonTexture();
-    const neonPlate = box(0.05, 0.5, 2.06, greenDeep, CAFE.minX + 0.24, 2.52, 6.7);
-    neon.add(neonPlate);
-    const neonFace = new THREE.Mesh(
-      new THREE.PlaneGeometry(1.98, 0.42),
-      new THREE.MeshStandardMaterial({ map: neonTex, roughness: 0.35, emissive: new THREE.Color('#2fd39b'), emissiveMap: neonTex, emissiveIntensity: 1.35 })
-    );
-    neonFace.name = 'cafeNeonFace';
-    neonFace.position.set(CAFE.minX + 0.28, 2.52, 6.7);
-    neonFace.rotation.y = Math.PI / 2;
-    neon.add(neonFace);
-    const neonGlow = new THREE.PointLight(0x3ee6a8, 6.5, 4.6, 2);
-    neonGlow.position.set(CAFE.minX + 0.6, 2.5, 6.7);
-    neon.add(neonGlow);
+    // (STAR OFFICE CAFE 간판은 없앰 — 깔끔하게 마감)
 
     // ── 테이블 4개 (원형 2 + 사각 2) + 의자 8개 ──
     CAFE_TABLES.forEach((table, ti) => {
@@ -2415,7 +2262,7 @@ export class OfficeScene {
     // ── 커뮤니티 바 테이블 (가운데 · 서서 마시는 자리) ──
     const community = new THREE.Group();
     community.name = 'cafeCommunityTable';
-    community.position.set(6.7, 0, 6.4);
+    community.position.set(6.35, 0, 6.3);
     zone.add(community);
     community.add(box(2.2, 0.06, 0.8, standard('#c99a68', { roughness: 0.55 }), 0, 1.02, 0));
     community.add(box(2.14, 0.04, 0.74, walnut, 0, 0.97, 0));
@@ -2438,7 +2285,7 @@ export class OfficeScene {
       stool.add(foot);
     });
 
-    // 스탠드 조명 (카페 입구 옆)과 화분
+    // 스탠드 조명 (카페 입구 옆) — 화분은 두지 않음
     const lamp = new THREE.Group();
     lamp.name = 'cafeLamp';
     lamp.position.set(5.16, 0, 4.6);
@@ -2454,22 +2301,6 @@ export class OfficeScene {
     lampBulb.position.y = 1.45;
     lamp.add(lampBulb);
 
-    const plantA = this._makePlant(0.26, 0.86, 0.34);
-    plantA.name = 'cafePlant1';
-    plantA.position.set(-2.6, 0, 7.82);
-    zone.add(plantA);
-    const plantB = this._makePlant(0.3, 0.92, 0.36);
-    plantB.name = 'cafePlant2';
-    plantB.position.set(9.5, 0, 4.62);
-    zone.add(plantB);
-
-    // 카운터 앞 작은 러그
-    const rug = new THREE.Mesh(new THREE.CircleGeometry(0.9, 32), standard('#ffffff', { map: rugTexture(), roughness: 1 }));
-    rug.name = 'cafeRug';
-    rug.rotation.x = -Math.PI / 2;
-    rug.position.set(-2.55, 0.024, 6.2);
-    rug.receiveShadow = true;
-    zone.add(rug);
   }
 
   /* ── 오른쪽 앞 창가 코너 (넓어진 평수의 햇빛 자리) ──────── */
@@ -2507,16 +2338,7 @@ export class OfficeScene {
     win.add(box(0.32, 1.7, 0.1, curtainMat, -1.24, 2.04, 0.24));
     win.add(box(0.32, 1.7, 0.1, curtainMat, 1.24, 2.04, 0.24));
 
-    // 둥근 러그
-    const rug = new THREE.Mesh(
-      new THREE.CircleGeometry(0.98, 40),
-      standard('#ffffff', { map: directorRugTexture(), roughness: 1 })
-    );
-    rug.name = 'nookRug';
-    rug.rotation.x = -Math.PI / 2;
-    rug.position.set(8.55, 0.013, 6.15);
-    rug.receiveShadow = true;
-    nook.add(rug);
+    // 러그 대신 바닥(카펫 타일)을 그대로 드러냄
 
     // 창가 벤치 (수납 서랍 + 쿠션)
     const bench = new THREE.Group();
@@ -2541,7 +2363,7 @@ export class OfficeScene {
     throwBlanket.rotation.z = -0.05;
     bench.add(throwBlanket);
 
-    // 사이드 테이블 + 화분·머그 (카페 창가)
+    // 사이드 테이블 + 머그·책 (화분 없음)
     const side = new THREE.Group();
     side.name = 'nookTable';
     side.position.set(8.75, 0, 6.15);
@@ -2559,10 +2381,6 @@ export class OfficeScene {
     sideBook.rotation.y = 0.3;
     side.add(sideBook);
 
-    const plant = this._makePlant(0.28, 0.78, 0.36);
-    plant.name = 'nookPlant';
-    plant.position.set(9.42, 0, 7.6);
-    nook.add(plant);
   }
 
   /* ── 소장실: 유리·우드 프레임 파티션 + 열린 출입구 ──────── */
@@ -2669,15 +2487,19 @@ export class OfficeScene {
       office.add(rod);
     });
 
-    // 바닥 러그 (따뜻한 테라코타)
-    const rug = box(
-      2.31, 0.02, 2.16,
-      standard('#ffffff', { map: directorRugTexture(), roughness: 1 }),
-      6.175, 0.014, -0.53
+    // 바닥: 고급 다크 월넛 헤링본 마루 + 황동·월넛 경계 테 (사무실 카펫과 확실히 구분)
+    const woodFloor = new THREE.Mesh(
+      new THREE.BoxGeometry(D.maxX - D.minX + 0.06, 0.02, D.maxZ - D.minZ + 0.06),
+      standard('#ffffff', { map: walnutHerringboneTexture(), roughness: 0.5 })
     );
-    rug.name = 'directorRug';
-    rug.castShadow = false;
-    office.add(rug);
+    woodFloor.name = 'directorFloor';
+    woodFloor.position.set((D.minX + D.maxX) / 2, 0.016, (D.minZ + D.maxZ) / 2);
+    woodFloor.receiveShadow = true;
+    office.add(woodFloor);
+    const floorEdge = standard('#5a3f2b', { roughness: 0.55 });
+    office.add(box(D.maxX - D.minX + 0.1, 0.035, 0.07, floorEdge, (D.minX + D.maxX) / 2, 0.02, D.maxZ));
+    office.add(box(0.07, 0.035, D.maxZ - D.minZ, floorEdge, D.minX, 0.02, (D.minZ + D.maxZ) / 2));
+    office.add(box(0.07, 0.035, D.maxZ - D.minZ, floorEdge, D.maxX, 0.02, (D.minZ + D.maxZ) / 2));
 
     // 소장님 책상 · 하이백 의자
     this._buildDirectorDesk(office);
@@ -2710,9 +2532,6 @@ export class OfficeScene {
     // 서류 보관함 · 화분 · 트로피 · 액자
     shelf.add(box(0.3, 0.26, 0.26, standard('#cdbfa8', { roughness: 0.8 }), 0.6, 1.98 + 0.13, 0.08));
     shelf.add(box(0.24, 0.02, 0.2, standard('#b9a68c'), 0.6, 2.0, 0.08));
-    const shelfPlant = this._makePlant(0.11, 0.26, 0.14);
-    shelfPlant.position.set(-0.6, 2.03, 0.06);
-    shelf.add(shelfPlant);
     const trophy = new THREE.Group();
     trophy.name = 'directorTrophy';
     trophy.position.set(0.16, 2.04, 0.06);
@@ -2758,7 +2577,7 @@ export class OfficeScene {
     // 티테이블 + 다과
     const tea = new THREE.Group();
     tea.name = 'directorTeaTable';
-    tea.position.set(6.15, 0, 0.06);
+    tea.position.set(7.9, 0, 0.42);
     office.add(tea);
     const teaTop = new THREE.Mesh(new THREE.CylinderGeometry(0.35, 0.35, 0.05, 26), standard(COLORS.wood));
     teaTop.position.y = 0.44;
@@ -2783,12 +2602,7 @@ export class OfficeScene {
     pot.position.set(0.0, 0.52, 0.16);
     tea.add(pot);
 
-    // 화분 (뒤 왼쪽 모서리) · 천장 팬던트
-    const plant = this._makePlant(0.26, 0.74, 0.34);
-    plant.name = 'directorPlant';
-    plant.position.set(5.2, 0, -3.14);
-    office.add(plant);
-
+    // 팬던트 조명
     const pendant = new THREE.Group();
     pendant.name = 'directorPendant';
     office.add(pendant);
@@ -2806,12 +2620,14 @@ export class OfficeScene {
     pendant.add(bulb);
   }
 
-  /* 소장님 전용 원목 책상 (듀얼 모니터 · 결재 서류 · 스탠드) */
+  /* 소장님 전용 원목 책상 (듀얼 모니터 · 결재 서류 · 스탠드) — 180도 돌려 문 쪽을 보게 */
 
   _buildDirectorDesk(office) {
     const group = new THREE.Group();
     group.name = 'directorDesk';
-    group.position.set(6.2, 0, -2.1);
+    // 책상은 문 쪽, 소장님은 벽 쪽 의자에 앉아 정면(+z)으로 문을 바라봄
+    group.position.set(6.2, 0, -2.15);
+    group.rotation.y = Math.PI;
     office.add(group);
 
     const woodTop = standard('#b07a4e', { roughness: 0.55 });
@@ -2950,10 +2766,7 @@ export class OfficeScene {
     const coffee = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.045, 0.01, 12), standard('#8a5a3b'));
     coffee.position.set(0.9, 0.905, -0.34);
     group.add(coffee);
-    // 작은 화분 · 상패
-    const tiny = this._makePlant(0.1, 0.22, 0.13);
-    tiny.position.set(0.0, 0.81, -0.36);
-    group.add(tiny);
+    // 상패 (화분 없음)
     const nameCard = new THREE.Group();
     nameCard.name = 'directorDeskPlate';
     nameCard.position.set(-0.55, 0.81, 0.38);
@@ -2967,13 +2780,13 @@ export class OfficeScene {
     return group;
   }
 
-  /* 하이백 가죽풍 소장님 의자 (책상 앞에서 모니터 쪽을 바라보고 앉는 자리) */
+  /* 하이백 가죽풍 소장님 의자 (벽 쪽에서 문 쪽을 바라보고 앉는 자리) */
 
   _buildDirectorChair(office) {
     const chair = new THREE.Group();
     chair.name = 'directorChair';
-    chair.position.set(6.2, 0, -1.5);
-    chair.rotation.y = Math.PI;
+    chair.position.set(6.18, 0, -2.8);
+    chair.rotation.y = 0;
     office.add(chair);
 
     const leather = standard(COLORS.leather, { roughness: 0.48, metalness: 0.06 });
@@ -3022,7 +2835,8 @@ export class OfficeScene {
   _buildDirectorSofa(office) {
     const sofa = new THREE.Group();
     sofa.name = 'directorSofa';
-    sofa.position.set(6.62, 0, 0.98);
+    sofa.position.set(7.9, 0, 1.19);
+    sofa.rotation.y = Math.PI;
     office.add(sofa);
 
     const fabric = standard('#c2865f', { roughness: 0.96 });
@@ -3068,11 +2882,11 @@ export class OfficeScene {
     const fabric = standard('#c9c3b4', { roughness: 1 });
     const accent = standard('#7d8f86', { roughness: 1 });
 
-    [[7.95, 1.01], [8.95, 1.01]].forEach(([x, z], i) => {
+    [[7.0, 0.42], [8.8, 0.42]].forEach(([x, z], i) => {
       const chair = new THREE.Group();
       chair.name = 'directorArmchair' + (i + 1);
       chair.position.set(x, 0, z);
-      chair.rotation.y = Math.PI;
+      chair.rotation.y = i === 0 ? Math.PI / 2 : -Math.PI / 2;   // 티테이블을 마주 봄
       office.add(chair);
       chair.add(box(0.66, 0.16, 0.62, fabric, 0, 0.44, 0.02));
       chair.add(box(0.7, 0.5, 0.14, accent, 0, 0.66, -0.28));
@@ -3087,27 +2901,6 @@ export class OfficeScene {
       pillow.rotation.z = i ? -0.12 : 0.1;
       chair.add(pillow);
     });
-
-    const side = new THREE.Group();
-    side.name = 'directorSideTable';
-    side.position.set(8.13, 0, 0.1);
-    office.add(side);
-    const top = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.28, 0.05, 24), standard(COLORS.wood));
-    top.position.y = 0.5;
-    top.castShadow = true;
-    side.add(top);
-    const rim = new THREE.Mesh(new THREE.TorusGeometry(0.28, 0.014, 8, 24), brass);
-    rim.position.y = 0.52;
-    rim.rotation.x = Math.PI / 2;
-    side.add(rim);
-    side.add(box(0.05, 0.48, 0.05, woodDark, 0, 0.24, 0));
-    side.add(box(0.32, 0.03, 0.32, woodDark, 0, 0.015, 0));
-    const cup = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.044, 0.075, 12), standard('#fffaf2'));
-    cup.position.set(0.06, 0.56, 0.02);
-    side.add(cup);
-    const book = box(0.18, 0.03, 0.24, standard('#8f9bd4'), -0.08, 0.54, -0.02);
-    book.rotation.y = 0.35;
-    side.add(book);
 
     const lamp = new THREE.Group();
     lamp.name = 'directorFloorLamp';
@@ -3126,11 +2919,6 @@ export class OfficeScene {
     const glow = new THREE.PointLight(0xffd7a6, 5, 3.6, 2);
     glow.position.set(9.2, 1.45, 1.15);
     office.add(glow);
-
-    const plant = this._makePlant(0.24, 0.8, 0.34);
-    plant.name = 'directorPlant2';
-    plant.position.set(9.35, 0, -2.95);
-    office.add(plant);
   }
 
   _buildRestArea(room) {
@@ -3141,12 +2929,21 @@ export class OfficeScene {
     const sageDeep = standard('#a9bcac', { roughness: 1 });
     const metal = standard('#b9b2a8', { roughness: 0.32, metalness: 0.55 });
 
-    /* 파티션 벽 — 사무실과 따로 나뉜 공간, 남쪽 가운데는 열린 출입구 */
+    /* 방 벽 — 소장실처럼 우드 프레임 + 반투명 유리, 남쪽 가운데 1.4m 출입구 하나 */
     const partition = new THREE.Group();
     partition.name = 'restPartition';
     room.add(partition);
     const P = REST_PARTITION;
-    const slatWall = (x1, z1, x2, z2) => {
+    const restGlass = new THREE.MeshStandardMaterial({
+      color: COLORS.glassTint,
+      transparent: true,
+      opacity: 0.18,
+      roughness: 0.06,
+      metalness: 0.05,
+      side: THREE.DoubleSide,
+      depthWrite: false,
+    });
+    const frameWall = (x1, z1, x2, z2) => {
       const alongZ = Math.abs(z2 - z1) >= Math.abs(x2 - x1);
       const length = Math.abs(alongZ ? z2 - z1 : x2 - x1);
       if (length < 0.06) return;
@@ -3154,46 +2951,69 @@ export class OfficeScene {
       const cz = (z1 + z2) / 2;
       const th = P.thickness;
       const h = P.height;
-      // 위 · 아래 레일
-      partition.add(box(alongZ ? th : length + 0.06, 0.09, alongZ ? length + 0.06 : th, wood, cx, h - 0.045, cz));
-      partition.add(box(alongZ ? th : length, 0.07, alongZ ? length : th, woodDark, cx, 0.055, cz));
-      // 우드 슬랫
-      const count = Math.max(2, Math.round(length / 0.19));
-      for (let i = 0; i < count; i += 1) {
-        const t = count === 1 ? 0.5 : i / (count - 1);
-        const x = alongZ ? cx : x1 + (x2 - x1) * t;
-        const z = alongZ ? z1 + (z2 - z1) * t : cz;
-        partition.add(box(alongZ ? 0.055 : 0.05, h - 0.16, alongZ ? 0.05 : 0.055, wood, x, (h - 0.16) / 2 + 0.07, z));
+      const base = P.baseHeight;          // 아래 우드 벽 높이
+      const long = alongZ ? length : length;
+      // 아래 우드 벽 (방처럼 단단한 하부)
+      partition.add(box(alongZ ? th : long, base, alongZ ? long : th, wood, cx, base / 2, cz));
+      // 걸레받이 · 상단 우드 레일
+      partition.add(box(alongZ ? th + 0.03 : long, 0.09, alongZ ? long : th + 0.03, woodDark, cx, 0.045, cz));
+      partition.add(box(alongZ ? th + 0.03 : long, 0.05, alongZ ? long : th + 0.03, woodDark, cx, base, cz));
+      partition.add(box(alongZ ? th + 0.02 : long, 0.1, alongZ ? long : th + 0.02, woodDark, cx, h - 0.05, cz));
+      // 위쪽은 반투명 유리 (위에서 침대가 보이게)
+      const pane = box(
+        alongZ ? 0.035 : long - 0.06,
+        h - base - 0.2,
+        alongZ ? long - 0.06 : 0.035,
+        restGlass, cx, (h + base) / 2, cz
+      );
+      pane.name = 'restGlass';
+      pane.castShadow = false;
+      pane.receiveShadow = false;
+      partition.add(pane);
+      // 기둥 (양 끝 + 중간 멀리언)
+      const bays = Math.max(1, Math.round(length / 1.2));
+      for (let i = 0; i <= bays; i += 1) {
+        const t = i / bays;
+        const px = alongZ ? cx : x1 + (x2 - x1) * t;
+        const pz = alongZ ? z1 + (z2 - z1) * t : cz;
+        partition.add(box(0.11, h, 0.11, woodDark, px, h / 2, pz));
       }
-      // 양 끝 기둥
-      [[x1, z1], [x2, z2]].forEach(([px, pz]) => {
-        partition.add(box(0.12, h + 0.05, 0.12, woodDark, px, (h + 0.05) / 2, pz));
-      });
     };
-    // 서쪽 벽 (뒤쪽 벽 ~ 남쪽 벽)
-    slatWall(P.westX, REST_AREA.minZ, P.westX, P.southZ);
-    // 남쪽 벽 — 가운데는 열린 출입구
-    slatWall(P.westX, P.southZ, P.doorX1, P.southZ);
-    slatWall(P.doorX2, P.southZ, REST_AREA.maxX, P.southZ);
+    // 동쪽 벽 (뒤쪽 벽 ~ 남쪽 벽) — 왼쪽·뒤쪽은 건물 벽
+    frameWall(P.eastX, REST_AREA.minZ, P.eastX, P.southZ);
+    // 남쪽 벽 — 가운데는 1.4m 열린 출입구 하나
+    frameWall(REST_AREA.minX, P.southZ, P.doorX1, P.southZ);
+    frameWall(P.doorX2, P.southZ, P.eastX, P.southZ);
 
-    // 열린 출입구 문틀 (위쪽 상인방만 있고 가운데는 뚫려 있음)
+    // 출입구 문틀 (문 위 상인방 + 트랜섬 유리, 가운데는 활짝 뚫림)
     const doorway = new THREE.Group();
     doorway.name = 'restDoorway';
     partition.add(doorway);
-    doorway.add(box(P.doorX2 - P.doorX1 + 0.16, 0.12, 0.16, woodDark, (P.doorX1 + P.doorX2) / 2, P.height - 0.02, P.southZ));
     [P.doorX1, P.doorX2].forEach((x) => {
-      doorway.add(box(0.07, 0.16, 0.07, wood, x, P.height - 0.16, P.southZ));
+      doorway.add(box(0.11, P.doorTop, 0.15, woodDark, x, P.doorTop / 2, P.southZ));
     });
+    doorway.add(box(P.doorX2 - P.doorX1 + 0.16, 0.12, 0.16, woodDark, (P.doorX1 + P.doorX2) / 2, P.doorTop + 0.06, P.southZ));
+    const transom = box(P.doorX2 - P.doorX1 - 0.04, P.height - P.doorTop - 0.16, 0.03, restGlass,
+      (P.doorX1 + P.doorX2) / 2, (P.height + P.doorTop + 0.12) / 2, P.southZ);
+    transom.name = 'restTransom';
+    transom.castShadow = false;
+    doorway.add(transom);
 
     const zone = new THREE.Group();
     zone.name = 'restArea';
     room.add(zone);
 
-    // 아늑한 러그
-    const rug = box(2.5, 0.02, 1.45, standard('#ffffff', { map: restRugTexture(), roughness: 1 }), -0.72, 0.013, -2.55);
-    rug.name = 'restRug';
-    rug.castShadow = false;
-    zone.add(rug);
+    // 따뜻한 내추럴 라이트 우드 바닥 (사무실 카펫과 한눈에 구분되는 방)
+    const restFloor = new THREE.Mesh(
+      new THREE.BoxGeometry(REST_AREA.maxX - REST_AREA.minX + 0.02, 0.02, REST_AREA.maxZ - REST_AREA.minZ + 0.02),
+      standard('#ffffff', { map: lightWoodFloorTexture(), roughness: 0.72 })
+    );
+    restFloor.name = 'restFloor';
+    restFloor.position.set((REST_AREA.minX + REST_AREA.maxX) / 2, 0.014, (REST_AREA.minZ + REST_AREA.maxZ) / 2);
+    restFloor.receiveShadow = true;
+    zone.add(restFloor);
+    // 출입구 문턱 (월넛)
+    zone.add(box(P.doorX2 - P.doorX1 + 0.06, 0.03, 0.1, woodDark, (P.doorX1 + P.doorX2) / 2, 0.02, P.southZ));
 
     // 침대 하나 (머리는 서쪽 벽, 발치는 동쪽 출입구 쪽)
     const bed = new THREE.Group();
@@ -3276,7 +3096,7 @@ export class OfficeScene {
     this._restLightLevel = 1;
     this.restSleepers = 0;
 
-    // 벽면 '휴게실' 명패
+    // 벽면 '휴게실' 명패 (뒤쪽 벽 · 파티션 위로 보임)
     const sign = new THREE.Group();
     sign.name = 'restSign';
     sign.position.set(-1.58, 0, -3.36);
@@ -3294,12 +3114,6 @@ export class OfficeScene {
       rod.position.set(offset, 2.02, 0.02);
       sign.add(rod);
     });
-
-    // 입구 옆 작은 화분
-    const plant = this._makePlant(0.16, 0.4, 0.22);
-    plant.name = 'restPlant';
-    plant.position.set(0.42, 0, -1.95);
-    zone.add(plant);
   }
 
   /* 휴게실 조명: 자는 사람이 한 명이라도 있으면 OFF, 일어나 나오면 다시 ON */
@@ -3412,7 +3226,7 @@ export class OfficeScene {
       r.mode = 'exit';
       r.spot = spot;
       r.next = next || spot.id;
-      r.path = [{ x: DIRECTOR_EXIT.x, z: DIRECTOR_EXIT.z }];
+      r.path = DIRECTOR_EXIT.map((p) => ({ x: p.x, z: p.z }));
       r.pathIndex = 0;
       r.target = r.path[0];
       r.walk = r.path;
@@ -3421,8 +3235,10 @@ export class OfficeScene {
     }
     // 돌아올 때는 통로 웨이포인트를 거쳐 의자로
     if (spot.id === 'desk') {
-      const back = this._findPath({ x: r.x, z: r.z }, DIRECTOR_EXIT);
-      r.path = (back || []).concat([{ x: spot.x, z: spot.z }]);
+      const back = this._findPath({ x: r.x, z: r.z }, DIRECTOR_EXIT[DIRECTOR_EXIT.length - 1]);
+      const reverse = DIRECTOR_EXIT.slice(0, DIRECTOR_EXIT.length - 1).reverse()
+        .map((p) => ({ x: p.x, z: p.z }));
+      r.path = (back || []).concat(reverse, [{ x: spot.x, z: spot.z }]);
       r.pathIndex = 0;
       r.mode = 'walk';
       r.spot = spot;
@@ -3730,37 +3546,6 @@ export class OfficeScene {
       c.head.rotation.y = mix(c.head.rotation.y, Math.sin(t * 0.5) * 0.06);
     }
     this.directorSit = sit;
-  }
-
-  _makePlant(potRadius, height, potHeight) {
-    const group = new THREE.Group();
-    const pot = new THREE.Mesh(new THREE.CylinderGeometry(potRadius * 0.8, potRadius, potHeight, 18), standard(COLORS.pot));
-    pot.position.y = potHeight / 2;
-    pot.castShadow = true;
-    pot.receiveShadow = true;
-    group.add(pot);
-    const soil = new THREE.Mesh(new THREE.CylinderGeometry(potRadius * 0.72, potRadius * 0.72, 0.04, 16), standard('#6b4b34'));
-    soil.position.y = potHeight;
-    group.add(soil);
-    const leafMat = standard(COLORS.leaf, { roughness: 0.9 });
-    const leafMat2 = standard(COLORS.leafDark, { roughness: 0.9 });
-    const stem = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.035, height * 0.55, 8), standard('#6c8a52'));
-    stem.position.y = potHeight + height * 0.26;
-    group.add(stem);
-    const blobs = [
-      [0, height * 0.72, 0, potRadius * 0.95],
-      [potRadius * 0.55, height * 0.58, 0.1, potRadius * 0.65],
-      [-potRadius * 0.5, height * 0.62, -0.08, potRadius * 0.6],
-      [0.1, height * 0.92, -0.12, potRadius * 0.55],
-    ];
-    blobs.forEach(([x, y, z, r], i) => {
-      const leaf = new THREE.Mesh(new THREE.SphereGeometry(r, 12, 10), i % 2 ? leafMat2 : leafMat);
-      leaf.position.set(x, y, z);
-      leaf.scale.y = 0.85;
-      leaf.castShadow = true;
-      group.add(leaf);
-    });
-    return group;
   }
 
   /* ── 캐릭터 & 책상 ─────────────────────────────────────── */
@@ -4432,11 +4217,6 @@ export class OfficeScene {
     stickyTop.rotation.y = -0.12;
     group.add(stickyTop);
 
-    // 작은 화분
-    const tinyPlant = this._makePlant(0.11, 0.24, 0.14);
-    tinyPlant.position.set(0.55, 0.8, -0.28);
-    group.add(tinyPlant);
-
     // 스탠드
     const lamp = new THREE.Group();
     lamp.position.set(-0.58, 0.8, -0.18);
@@ -4483,6 +4263,7 @@ export class OfficeScene {
       new THREE.RingGeometry(0.95, 1.06, 40),
       new THREE.MeshBasicMaterial({ color: accent, transparent: true, opacity: 0.75, side: THREE.DoubleSide })
     );
+    ring.name = 'selectRing';
     ring.rotation.x = -Math.PI / 2;
     ring.position.set(0, 0.02, -0.15);
     ring.visible = false;
@@ -5043,6 +4824,38 @@ export class OfficeScene {
     return !!owner && owner !== myId;
   }
 
+  /* 1인 자리가 다른 비서에게 잡혔는지 — 예약(claimed) + 지금 걷는 목적지(targetSpot) 모두 검사
+   * (함께 쓸 수 있는 곳은 카페 티타임 의자뿐 — 그건 의자마다 key 가 따로 있어 각자 한 자리) */
+  _spotBusy(spot, myId) {
+    if (!spot) return false;
+    const id = String(myId);
+    if (spot.key) {
+      const owner = this._claims.get(spot.key);
+      if (owner && owner !== id) return true;
+    }
+    let busy = false;
+    this.objects.forEach((other) => {
+      if (busy || !other.routine) return;
+      if (String(other.assistant.id) === id) return;
+      const o = other.routine;
+      if (spot.key && o.claim === spot.key) { busy = true; return; }
+      if (spot.key && o.spot && o.spot.key === spot.key
+        && (o.mode === 'walk' || o.mode === 'return' || o.mode === spot.id)) { busy = true; }
+    });
+    return busy;
+  }
+
+  /* 지금 다른 비서가 보고 중이거나 보고하러 걸어가는 중인지 (보고는 한 번에 한 명) */
+  _reportBusy(obj) {
+    let busy = false;
+    this.objects.forEach((other) => {
+      if (busy || other === obj || !other.routine) return;
+      const o = other.routine;
+      if (o.mode === 'report' || (o.mode === 'walk' && o.next === 'report')) busy = true;
+    });
+    return busy;
+  }
+
   _claimSpot(obj, spot) {
     this._releaseSpot(obj);
     if (!spot || !spot.key) return;
@@ -5233,7 +5046,7 @@ export class OfficeScene {
       ROAM_SPOTS.forEach((spot) => {
         if (blocked.indexOf(spot) >= 0) return;
         if (spot.seatKey) return;                 // 카페 의자는 티타임 자리 (대화 자리로는 안 씀)
-        if (this._isClaimedByOther(spot, myId)) return;
+        if (this._spotBusy(spot, myId)) return;
         const d = Math.hypot(spot.x - refX, spot.z - refZ);
         if (d < 0.7 || d > 1.5) return;
         let free = true;
@@ -5260,7 +5073,7 @@ export class OfficeScene {
     // 그 자리에 몸이 부딪히지 않는지, 다른 비서와 얼마나 떨어져 있는지
     const clearance = (spot) => {
       if (blocked.indexOf(spot) >= 0) return -1;
-      if (this._isClaimedByOther(spot, myId)) return -1;
+      if (this._spotBusy(spot, myId)) return -1;
       let nearest = 99;
       let free = true;
       this.objects.forEach((other) => {
@@ -5281,7 +5094,7 @@ export class OfficeScene {
     // 마주 보는 카페 짝자리에 동료가 앉아 있으면 같이 티타임하러 감
     const teaSpots = ROAM_SPOTS.filter((s) => s.id === 'cafe' && s.pair
       && this._cafePartnerWaiting(s.pair, obj)
-      && !this._isClaimedByOther(s, myId)
+      && !this._spotBusy(s, myId)
       && clearance(s) >= 0);
     if ((r.cafeCooldown || 0) <= 0 && teaSpots.length && (r.idCounts.cafe || 0) < 14 && r.rng() < 0.85) return teaSpots[0];
     const scored = [];
@@ -5353,6 +5166,8 @@ export class OfficeScene {
     if (!r || this._isBusy(obj)) return false;
     if (this.focus && this.focus.active) return false;
     if (r.reportCooldown > 0) return false;
+    // 보고는 한 번에 한 명 — 다른 비서가 보고 중이거나 보고하러 가는 중이면 양보
+    if (this._reportBusy(obj)) return false;
     // 소장님이 밖에 나가 있거나 걸어가는 중이면 보고 출발 금지 (빈 의자에 보고하지 않도록)
     if (!this._directorSeated()) return false;
     return r.mode === 'desk' || r.mode === 'idle' || r.mode === 'coffee' || r.mode === 'lounge' || r.mode === 'tea' || r.mode === 'window' || r.mode === 'cafe';
@@ -5361,8 +5176,8 @@ export class OfficeScene {
   _goReport(obj) {
     const r = obj.routine;
     const myId = String(obj.assistant.id);
-    // 다른 비서가 서 있거나 가고 있는 보고 자리는 피함 — 둘 다 차 있으면 잠시 뒤 다시
-    const free = REPORT_SPOTS.filter((spot) => !this._isClaimedByOther(spot, myId));
+    // 다른 비서가 서 있거나 가고 있는 보고 자리는 피함 — 보고는 한 번에 한 명
+    const free = REPORT_SPOTS.filter((spot) => !this._isClaimedByOther(spot, myId) && !this._spotBusy(spot, myId));
     if (!free.length) {
       r.reportCooldown = 6 + r.rng() * 6;
       this._waitInPlace(obj);
@@ -5491,8 +5306,35 @@ export class OfficeScene {
       this._failErrand(obj);
       return;
     }
-    r.x = r.target.x;
-    r.z = r.target.z;
+    // 도착 자리에 다른 사람이 바짝 붙어 있으면 살짝 비켜서 도착 (사람 사이 0.52m 유지)
+    const strict = r.spot && (r.spot.id === 'cafe' || r.spot.id === 'report');
+    if (!strict && !this._gapOk(obj, r.target.x, r.target.z, 0.52)) {
+      const others = this._otherPeople(obj);
+      let best = null;
+      others.forEach((other) => {
+        const base = Math.atan2(r.target.z - other.z, r.target.x - other.x);
+        for (let k = 0; k < 24; k += 1) {
+          const off = (Math.ceil(k / 2) / 24) * Math.PI * (k % 2 ? 1 : -1);
+          const nx = other.x + Math.cos(base + off) * 0.56;
+          const nz = other.z + Math.sin(base + off) * 0.56;
+          if (!this._isFreeFor(obj, nx, nz)) continue;
+          if (!this._gapOk(obj, nx, nz, 0.52)) continue;
+          const d = Math.hypot(nx - r.target.x, nz - r.target.z);
+          if (d > 0.9) continue;
+          if (!best || d < best.d) best = { x: nx, z: nz, d };
+        }
+      });
+      if (best) {
+        r.x = best.x;
+        r.z = best.z;
+      } else {
+        r.x = r.target.x;
+        r.z = r.target.z;
+      }
+    } else {
+      r.x = r.target.x;
+      r.z = r.target.z;
+    }
     if (r.next === 'sleep') {
       this._startSleep(obj);
       return;
@@ -5688,7 +5530,7 @@ export class OfficeScene {
         else { first = b; second = a; }
         const other = (agent) => (agent === a ? b : a);
         const tryPush = (agent, awayX, awayZ, amount) => {
-          const angles = [0, 0.6, -0.6, 1.2, -1.2, 1.8, -1.8];
+          const angles = [0, 0.45, -0.45, 0.9, -0.9, 1.35, -1.35, 1.8, -1.8, 2.4, -2.4, Math.PI];
           const base = Math.hypot(awayX, awayZ) || 1;
           let bestRes = null;
           for (let k = 0; k < angles.length; k += 1) {
@@ -5696,13 +5538,20 @@ export class OfficeScene {
             const sn = Math.sin(angles[k]);
             const ux = (awayX * c - awayZ * sn) / base;
             const uz = (awayX * sn + awayZ * c) / base;
-            for (let m = 0; m < 2; m += 1) {
-              const amt = amount * (m ? 1.6 : 1);
+            for (let m = 0; m < 3; m += 1) {
+              const amt = amount * (m === 0 ? 1 : (m === 1 ? 1.6 : 2.4));
               const nx = agent.r.x + ux * amt;
               const nz = agent.r.z + uz * amt;
               if (!this._agentCanStand(agent, nx, nz)) continue;
               const o = other(agent);
               const gap = Math.hypot(nx - o.r.x, nz - o.r.z);
+              // 세 번째 사람과도 0.52m 를 지키는 자리만
+              let clear = true;
+              agents.forEach((third) => {
+                if (third === agent || third === o) return;
+                if (Math.hypot(nx - third.r.x, nz - third.r.z) < MIN_GAP - 0.005) clear = false;
+              });
+              if (!clear) continue;
               if (gap >= MIN_GAP - 0.005) {
                 agent.r.x = nx;
                 agent.r.z = nz;
@@ -5711,6 +5560,33 @@ export class OfficeScene {
               }
               if (!bestRes || gap > bestRes.gap) bestRes = { gap, x: nx, z: nz };
             }
+          }
+          // 상대를 중심으로 MIN_GAP 원 위의 자리를 찾아 내려놓기 (세 번째 사람과의 충돌은 최소화)
+          const o = other(agent);
+          const rad = MIN_GAP + 0.03;
+          let ringBest = null;
+          for (let k = 0; k < 36; k += 1) {
+            const ang2 = (k / 36) * Math.PI * 2;
+            const nx = o.r.x + Math.cos(ang2) * rad;
+            const nz = o.r.z + Math.sin(ang2) * rad;
+            if (!this._agentCanStand(agent, nx, nz)) continue;
+            let clash = 0;
+            let lowest = Infinity;
+            agents.forEach((third) => {
+              if (third === agent || third === o) return;
+              const dd = Math.hypot(nx - third.r.x, nz - third.r.z);
+              if (dd < lowest) lowest = dd;
+              if (dd < MIN_GAP - 0.005) clash += 1;
+            });
+            if (clash) continue;
+            const cost = Math.hypot(nx - agent.r.x, nz - agent.r.z) + (lowest < 0.7 ? 0.5 : 0);
+            if (!ringBest || cost < ringBest.cost) ringBest = { nx, nz, cost };
+          }
+          if (ringBest) {
+            agent.r.x = ringBest.nx;
+            agent.r.z = ringBest.nz;
+            agent.moved = true;
+            return true;
           }
           if (bestRes) {
             agent.r.x = bestRes.x;
@@ -6291,7 +6167,7 @@ export class OfficeScene {
     // 내 순번 자리부터 빈 의자를 찾음 (남의 자리는 절대 빼앗지 않음)
     for (let i = 0; i < chairs.length; i += 1) {
       const spot = chairs[(index + i) % chairs.length];
-      if (!this._isClaimedByOther(spot, myId)) return spot;
+      if (!this._spotBusy(spot, myId)) return spot;
     }
     return null;
   }
@@ -6308,7 +6184,7 @@ export class OfficeScene {
       return { key: 'rest-bed', id: 'rest', x: bed.approach.x, z: bed.approach.z, yaw: bed.yaw, wait: [20, 30] };
     }
     const restSpots = ROAM_SPOTS.filter((spot) => ['lounge-1', 'lounge-2', 'quiet-1', 'tea-1', 'window-1', 'window-2']
-      .indexOf(spot.key) >= 0 && !this._isClaimedByOther(spot, myId));
+      .indexOf(spot.key) >= 0 && !this._spotBusy(spot, myId));
     if (!restSpots.length) return null;
     return restSpots[(index + restSpots.length) % restSpots.length];
   }
@@ -6985,13 +6861,14 @@ export class OfficeScene {
       this._updateDirector(dt);
       this._updateFocusState();
       this._updateRestLight(dt);
-      // 모든 위치가 정해진 뒤 — 실제로 0.42m 안으로 겹쳤을 때만 살짝 떼어 놓음
-      this._resolveOverlaps();
-
       this.objects.forEach((obj) => {
         if (obj.character) this._animateCharacter(obj.character, obj, time);
       });
       this._animateDirector(time);
+      // 모든 위치·모션이 정해진 뒤 — 실제로 가까워진 사람을 마지막에 한 번 더 떼어 놓음
+      // (프레임이 끝날 때 사람 사이 거리가 0.52m 아래로 남지 않도록)
+      this._resolveOverlaps();
+
       this.renderer.render(this.scene, this.camera);
       this.frameCount += 1;
 

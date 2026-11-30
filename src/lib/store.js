@@ -525,6 +525,7 @@ export class LiveStore {
     });
     await Promise.all(jobs);
     this.subscribeRealtime();
+    this.startLivePolling();
     this.emit('data', { scope: 'all' });
     return this.state;
   }
@@ -540,8 +541,20 @@ export class LiveStore {
       console.warn(table + ' 새로고침 실패:', error.message);
       return;
     }
-    this.state[table] = data || [];
+    const prev = this.state[table] || [];
+    const next = data || [];
+    if (JSON.stringify(prev) === JSON.stringify(next)) return;
+    this.state[table] = next;
     this.emit('change', { table });
+  }
+
+  startLivePolling() {
+    if (this.pollTimer || typeof window === 'undefined') return;
+    this.pollTimer = window.setInterval(() => {
+      if (typeof document !== 'undefined' && document.visibilityState === 'hidden') return;
+      if (!this.client || !this.session) return;
+      ['assistant_messages', 'tasks', 'schedules'].forEach((t) => this.reload(t));
+    }, 3000);
   }
 
   scheduleReload(table) {
@@ -585,8 +598,28 @@ export class LiveStore {
     return data;
   }
 
+  async invokeAiChat(payload) {
+    if (!this.client || !this.session) return null;
+    try {
+      const { data, error } = await this.client.functions.invoke('ai-chat', { body: payload });
+      if (error || !data || !data.ok) return null;
+      await Promise.all([
+        this.reload('assistant_messages'),
+        this.reload('tasks'),
+        this.reload('schedules'),
+      ]);
+      return data;
+    } catch (_) {
+      return null;
+    }
+  }
+
   async signOut() {
     if (!this.client) return;
+    if (this.pollTimer) {
+      clearInterval(this.pollTimer);
+      this.pollTimer = null;
+    }
     await this.client.auth.signOut();
     this.session = null;
     this.state = emptyState();

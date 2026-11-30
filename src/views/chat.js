@@ -192,11 +192,26 @@ export function createChatView(app, assistant) {
         message.task_id = task.id;
       }
       await app.store.save('assistant_messages', message);
+      const historySnapshot = messages().slice(-8).map((m) => ({
+        sender: m.sender,
+        content: m.content,
+      }));
       draft = '';
       app.drafts[assistant.id] = '';
       textarea.value = '';
       // 방금 보낸 메시지가 목록 맨 아래에 보이도록 강제로 스크롤
       renderMessages(true);
+      if (typeof app.store.invokeAiChat === 'function') {
+        app.store.invokeAiChat({
+          assistant_id: assistant.id,
+          role: assistant.role || 'chief',
+          assistant_name: assistant.name || '',
+          message: text,
+          history: historySnapshot,
+        }).then((res) => {
+          if (res && res.ok) renderMessages(true);
+        });
+      }
       textarea.focus();
       app.toast(asTask ? '업무 카드로 등록했어요.' : '메시지를 보냈어요.', 'success');
     } catch (err) {
