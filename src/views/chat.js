@@ -108,6 +108,15 @@ export function createChatView(app, assistant) {
       app.drafts[assistant.id] = draft;
     });
 
+    // PC: Enter 로 바로 전송, Shift+Enter 는 줄바꿈 (한글 조합 중 Enter 는 전송하지 않음)
+    textarea.addEventListener('keydown', (event) => {
+      if (event.key !== 'Enter') return;
+      if (event.shiftKey || event.altKey || event.ctrlKey || event.metaKey) return;
+      if (event.isComposing || event.keyCode === 229) return;
+      event.preventDefault();
+      send(false);
+    });
+
     container.querySelector('#chat-form').addEventListener('submit', (event) => {
       event.preventDefault();
       send(false);
@@ -155,7 +164,9 @@ export function createChatView(app, assistant) {
       draft = '';
       app.drafts[assistant.id] = '';
       textarea.value = '';
+      // 방금 보낸 메시지가 목록 맨 아래에 보이도록 강제로 스크롤
       renderMessages(true);
+      textarea.focus();
       app.toast(asTask ? '업무 카드로 등록했어요.' : '메시지를 보냈어요.', 'success');
     } catch (err) {
       console.error(err);

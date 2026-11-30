@@ -11,6 +11,7 @@ import { createBoardView, openTaskModal } from './views/board.js';
 import { createScheduleView } from './views/schedule.js';
 import { createBlogView } from './views/blog.js';
 import { openAssistantManager, openAssistantForm } from './views/manage.js';
+import { openDirectorRecommendations } from './views/director.js';
 import { openNotificationModal } from './views/notifications.js';
 import { formatDateTimeKo } from './lib/date-parser.js';
 import { expandSchedules } from './lib/schedule-utils.js';
@@ -69,6 +70,7 @@ async function boot() {
 function cacheElements() {
   els.connectionPill = document.getElementById('connection-pill');
   els.addAssistant = document.getElementById('add-assistant-btn');
+  els.directorBtn = document.getElementById('director-btn');
   els.manageAssistants = document.getElementById('manage-assistants-btn');
   els.notifyBtn = document.getElementById('notify-btn');
   els.assistantSelect = document.getElementById('assistant-select');
@@ -80,8 +82,6 @@ function cacheElements() {
   els.office = document.getElementById('office3d');
   els.bubbles = document.getElementById('bubbles');
   els.officeFallback = document.getElementById('office-fallback');
-  els.mealBadge = document.getElementById('meal-badge');
-  els.mealBadgeText = document.getElementById('meal-badge-text');
 }
 
 function bindChrome() {
@@ -94,6 +94,9 @@ function bindChrome() {
       if (!ensureAuthorized()) return;
       openAssistantManager(app);
     });
+  }
+  if (els.directorBtn) {
+    els.directorBtn.addEventListener('click', () => openDirector());
   }
   els.notifyBtn.addEventListener('click', () => openNotificationModal(app));
   els.connectionPill.addEventListener('click', () => openSetupHelp());
@@ -114,9 +117,6 @@ function bindChrome() {
     const bubble = event.target.closest('[data-bubble-id]');
     if (bubble) selectAssistant(bubble.getAttribute('data-bubble-id'));
   });
-  if (els.mealBadge) {
-    els.mealBadge.addEventListener('click', () => openMealModal());
-  }
   // 다른 탭에 다녀오면 날짜가 바뀌었는지 확인해 오늘 급식을 다시 불러옵니다.
   document.addEventListener('visibilitychange', () => {
     if (document.visibilityState !== 'visible') return;
@@ -407,6 +407,7 @@ async function initOffice() {
       onSelect: (id) => selectAssistant(id),
       onProject: (points) => positionBubbles(points),
       onMeal: () => openMealModal(),
+      onDirector: () => openDirector(),
     });
     app.office.setAssistants(activeAssistants());
     app.office.select(app.selectedId);
@@ -504,7 +505,6 @@ let mealRequestId = 0;
 
 async function loadTodayMeal() {
   const requestId = ++mealRequestId;
-  renderMealBadge({ loading: true });
   if (app.office && typeof app.office.setMealMenu === 'function') {
     app.office.setMealMenu({ loading: true });
   }
@@ -527,33 +527,13 @@ async function loadTodayMeal() {
 
 function applyMeal(meal) {
   app.meal = meal && typeof meal === 'object' ? meal : null;
-  renderMealBadge(app.meal || { loading: true });
   if (app.office && typeof app.office.setMealMenu === 'function') {
     app.office.setMealMenu(app.meal);
   }
   return app.meal;
 }
 
-function renderMealBadge(meal) {
-  if (!els.mealBadge || !els.mealBadgeText) return;
-  const data = meal || {};
-  const items = Array.isArray(data.items) ? data.items : [];
-  let text = '오늘의 급식';
-  let stateClass = '';
-  if (data.loading) {
-    text = '급식 불러오는 중…';
-    stateClass = 'is-loading';
-  } else if (items.length) {
-    const first = typeof items[0] === 'string' ? items[0] : (items[0] && items[0].name) || '';
-    text = first + (items.length > 1 ? ' 외 ' + (items.length - 1) : '');
-  } else if (data.emptyMessage) {
-    text = data.emptyMessage;
-    stateClass = data.ok === false ? 'is-error' : 'is-empty';
-  }
-  els.mealBadgeText.textContent = text;
-  els.mealBadge.className = 'meal-badge' + (stateClass ? ' ' + stateClass : '');
-  els.mealBadge.title = '오늘의 급식 보기' + (data.dateLabel ? ' · ' + data.dateLabel : '');
-}
+/* 3D 벽의 '오늘의 메뉴' 팻말(또는 다른 진입점)을 누르면 상세 모달 */
 
 function openMealModal(input) {
   const meal = input || app.meal || {};
@@ -683,6 +663,13 @@ async function notifySchedule(schedule) {
   }
 }
 
+/* ── 👔 소장실 (새 비서·새 업무 추천) ──────────────────────── */
+
+function openDirector() {
+  if (!ensureAuthorized()) return null;
+  return openDirectorRecommendations(app);
+}
+
 /* ── 서비스 워커 ───────────────────────────────────────────── */
 
 function registerServiceWorker() {
@@ -707,6 +694,8 @@ app.toast = toast;
 app.activeAssistants = activeAssistants;
 app.selectAssistant = selectAssistant;
 app.applyMeal = applyMeal;
+app.openDirector = openDirector;
+app.openDirectorRecommendations = openDirectorRecommendations;
 app.loadTodayMeal = loadTodayMeal;
 app.openMealModal = openMealModal;
 app.openTaskDetail = (task) => openTaskModal(app, { task });

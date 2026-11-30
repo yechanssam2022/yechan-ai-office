@@ -133,7 +133,8 @@ export function openTaskModal(app, options = {}) {
 
 export function createBoardView(app) {
   let container = null;
-  let onlySelected = false;
+  // 기본은 선택한 비서의 업무만 (필요할 때 토글로 전체 보기)
+  let onlySelected = true;
 
   function visibleTasks() {
     const tasks = app.state.tasks || [];

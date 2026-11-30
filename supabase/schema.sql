@@ -236,7 +236,7 @@ insert into public.assistants (id, name, role, emoji, color, desk_x, desk_z, sta
 values
   (
     '11111111-1111-4111-8111-111111111111',
-    '일정관리 비서', 'schedule', '📅', '#e08a5b', -1.65, 0.35, '대기',
+    '일정관리 비서', 'schedule', '📅', '#e08a5b', -1.60, -0.55, '대기',
     '오늘 일정을 정리해 두었어요',
     '[{"id":"rule-daily","type":"daily_briefing","enabled":true,"time":"07:00"},
       {"id":"rule-remind","type":"schedule_reminder","enabled":true,"minutes_before":10}]'::jsonb,
@@ -244,7 +244,7 @@ values
   ),
   (
     '22222222-2222-4222-8222-222222222222',
-    '블로그 관리 비서', 'blog', '📊', '#7aa8a0', 1.65, 0.35, '대기',
+    '블로그 관리 비서', 'blog', '📊', '#7aa8a0', 0.65, 1.85, '대기',
     '11/28 조회수 268 (+155.2%)',
     '[{"id":"rule-weekly","type":"weekly_report","enabled":true,"weekday":0,"time":"19:00"},
       {"id":"rule-alert","type":"blog_alert","enabled":true,"threshold_percent":50}]'::jsonb,

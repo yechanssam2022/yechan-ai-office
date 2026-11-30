@@ -48,6 +48,82 @@ export const ASSISTANT_KINDS = {
     quickPrompts: ['맡은 업무를 정리해 줘', '오늘 할 일을 알려 줘'],
     defaultAutomation: [],
   },
+  learning: {
+    label: '학습자료 연구',
+    emoji: '📚',
+    color: '#8f9bd4',
+    view: null,
+    description: '학습지·활동지·지도 자료를 찾아 아이 수준에 맞게 정리해요',
+    quickPrompts: [
+      '문장제 지도 활동지 후보를 정리해 줘',
+      '받아쓰기 오류 유형별 연습 자료를 찾아 줘',
+      '이번 단원 기초학력 보충 자료를 모아 줘',
+    ],
+    defaultAutomation: [
+      { type: 'daily_briefing', enabled: true, time: '07:30' },
+    ],
+  },
+  admin: {
+    label: '가정·행정',
+    emoji: '🧾',
+    color: '#c98aa8',
+    view: null,
+    description: '가정통신문·제출 서류·학사일정 마감과 집안 살림 일정을 챙겨요',
+    quickPrompts: [
+      '이번 주 가정통신문과 제출물을 정리해 줘',
+      '이번 달 마감되는 서류를 알려 줘',
+      '집안 살림 일정을 이번 주에 맞춰 정리해 줘',
+    ],
+    defaultAutomation: [
+      { type: 'schedule_reminder', enabled: true, minutes_before: 30 },
+    ],
+  },
+  content: {
+    label: '홍보·콘텐츠',
+    emoji: '🎨',
+    color: '#d4b25e',
+    view: null,
+    description: '블로그·인스타에 올릴 카드뉴스 문구와 홍보 아이디어를 준비해요',
+    quickPrompts: [
+      '이번 주 카드뉴스 문구 3개를 써 줘',
+      '연구소 소개 글을 짧게 써 줘',
+      '블로그 글을 인스타용으로 줄여 줘',
+    ],
+    defaultAutomation: [
+      { type: 'weekly_report', enabled: true, weekday: 5, time: '17:00' },
+    ],
+  },
+  school_event: {
+    label: '학교 행사 알림',
+    emoji: '🏫',
+    color: '#6b9ed4',
+    view: 'schedule',
+    description: '온전히 학교 행사만 따로 모아 챙기고 알림해 줘요',
+    quickPrompts: [
+      '이번 달 학교 행사 등록해 줘',
+      '이번 주 학교 행사만 알려 줘',
+      '학예회·현장체험학습 알림 1시간 전으로',
+    ],
+    defaultAutomation: [
+      { type: 'daily_briefing', enabled: true, time: '07:00' },
+      { type: 'schedule_reminder', enabled: true, minutes_before: 60 },
+    ],
+  },
+  todo: {
+    label: '해야할일 관리',
+    emoji: '✅',
+    color: '#d49a56',
+    view: null,
+    description: '투두리스트 할 일을 마감 전까지 완료할 때까지 계속 챙겨 알려 줘요',
+    quickPrompts: [
+      '이번 주 금요일까지 제출할 서류 추가해 줘',
+      '아직 안 끝난 해야할 일 보여 줘',
+      '오늘 마감인 할 일 다시 알려 줘',
+    ],
+    defaultAutomation: [
+      { type: 'todo_reminder', enabled: true },
+    ],
+  },
 };
 
 export function getKind(role) {

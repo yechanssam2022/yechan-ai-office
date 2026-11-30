@@ -1,0 +1,240 @@
+/**
+ * 👔 소장실 — 새 비서 · 새 업무 추천
+ * ------------------------------------------------------------
+ *  - 3D 소장실의 소장 캐릭터를 누르거나 상단 "소장" 버튼을 누르면 열립니다.
+ *  - 소장이 느린학습자 배움연구소 & 예찬쌤 일상에 맞춰
+ *    · 아직 없는 비서(학습자료 연구 · 가정·행정 · 홍보·콘텐츠)를 원클릭으로 추가
+ *    · 지금 바로 맡길 만한 업무를 원클릭으로 "대기" 업무로 등록
+ *  - 추천은 화면에서 계산해 보여 주기만 하고, 실제 저장은 버튼을 눌렀을 때만 합니다.
+ */
+import { escapeHtml, openModal, toast } from '../lib/ui.js';
+import { uuid } from '../lib/store.js';
+import { roleLabel, defaultAutomation } from '../assistants/registry.js';
+import { withAvatar, defaultAvatarForRole } from '../lib/avatar.js';
+
+/* 소장이 추천하는 새 비서 (아직 없는 역할만 추가) */
+export const DIRECTOR_ASSISTANT_IDEAS = [
+  {
+    key: 'learning',
+    name: '학습자료 연구 비서',
+    role: 'learning',
+    emoji: '📚',
+    color: '#8f9bd4',
+    pitch: '문장제·받아쓰기·기초학력 자료를 찾아 아이 수준에 맞춰 정리하고, 활동지 후보를 모아 와요.',
+    greeting: '학습자료를 찾아 정리해 둘게요',
+  },
+  {
+    key: 'admin',
+    name: '가정·행정 비서',
+    role: 'admin',
+    emoji: '🧾',
+    color: '#c98aa8',
+    pitch: '가정통신문·제출 서류·학사일정 마감을 챙기고, 집안 살림 일정까지 한 줄로 정리해요.',
+    greeting: '제출 서류와 마감일을 챙겨 둘게요',
+  },
+  {
+    key: 'content',
+    name: '홍보·콘텐츠 비서',
+    role: 'content',
+    emoji: '🎨',
+    color: '#d4b25e',
+    pitch: '블로그·인스타에 올릴 카드뉴스 문구와 홍보 이미지 아이디어를 미리 준비해요.',
+    greeting: '이번 주 콘텐츠 초안을 준비할게요',
+  },
+];
+
+/* 소장이 추천하는 이번 주 업무 (원클릭으로 "대기" 업무 등록) */
+export const DIRECTOR_TASK_IDEAS = [
+  {
+    title: '이번 주 일정 정리',
+    role: 'schedule',
+    description: '이번 주(월~일) 학사·연구소 일정을 모아 정리하고, 시간이 겹치는 일정을 표시해 주세요.',
+  },
+  {
+    title: '블로그 키워드 리서치',
+    role: 'blog',
+    description: '느린학습자·경계선지능·문장제·받아쓰기 관련 검색 키워드 10개와 검색 의도를 표로 정리해 주세요.',
+  },
+  {
+    title: '송산초 가정통신문·일정 체크',
+    role: 'school_event',
+    description: '송산초 이번 주 가정통신문과 학사일정(행사·준비물·제출물)을 확인해 챙길 것만 뽑아 주세요.',
+  },
+  {
+    title: '이번 주 학습자료 준비물 점검',
+    role: 'learning',
+    description: '이번 주 수업에 쓸 활동지·교구 목록을 만들고, 부족한 자료를 표시해 주세요.',
+  },
+  {
+    title: '12월 학부모 상담 안내문 초안',
+    role: 'admin',
+    description: '12월 학부모 상담 일정과 준비사항을 담은 안내문 초안을 써 주세요. (가정통신문 문체)',
+  },
+];
+
+function activeAssistants(app) {
+  return (app.state.assistants || []).filter((a) => a.is_active !== false);
+}
+
+/* 역할에 맞는 비서 (없으면 지금 근무 중인 첫 비서) */
+export function pickAssistantForRole(app, role) {
+  const list = activeAssistants(app);
+  return list.find((a) => a.role === role) || list[0] || null;
+}
+
+function roleHasAssistant(app, role) {
+  return activeAssistants(app).some((a) => a.role === role);
+}
+
+function pendingTaskTitles(app) {
+  return new Set(
+    (app.state.tasks || [])
+      .filter((t) => t.status === '대기' || t.status === '진행 중')
+      .map((t) => String(t.title || ''))
+  );
+}
+
+/* 새 비서 원클릭 추가 */
+export async function addDirectorAssistant(app, key) {
+  const idea = DIRECTOR_ASSISTANT_IDEAS.find((item) => item.key === key);
+  if (!idea) return null;
+  if (roleHasAssistant(app, idea.role)) {
+    toast('이미 ' + roleLabel(idea.role) + ' 비서가 근무 중이에요.', 'info');
+    return null;
+  }
+  const id = uuid();
+  const row = {
+    id,
+    name: idea.name,
+    role: idea.role,
+    emoji: idea.emoji,
+    color: idea.color,
+    desk_x: null,
+    desk_z: null,
+    status: '대기',
+    status_bubble: idea.greeting,
+    automation_rules: withAvatar(defaultAutomation(idea.role), defaultAvatarForRole(idea.role, id)),
+    is_active: true,
+    created_at: new Date().toISOString(),
+  };
+  await app.store.save('assistants', row);
+  toast('달붕이: "' + idea.name + '"을(를) 예찬쌤 소장님 비서실에 들였어요.', 'success', 3800);
+  if (typeof app.selectAssistant === 'function') app.selectAssistant(row.id);
+  return row;
+}
+
+/* 새 업무 원클릭 등록 (대기 업무) */
+export async function addDirectorTask(app, index) {
+  const idea = DIRECTOR_TASK_IDEAS[index];
+  if (!idea) return null;
+  const assistant = pickAssistantForRole(app, idea.role);
+  if (!assistant) {
+    toast('맡길 비서가 아직 없어요. 먼저 새 비서를 추가해 주세요.', 'error');
+    return null;
+  }
+  const task = await app.createTask({
+    assistant_id: assistant.id,
+    title: idea.title,
+    description: idea.description,
+    status: '대기',
+  });
+  toast('달붕이: "' + idea.title + '" 업무를 ' + assistant.name + '에게 맡겼어요.', 'success', 3800);
+  return task;
+}
+
+export function openDirectorRecommendations(app) {
+  const modal = openModal({
+    title: '👔 소장실 — 예찬쌤 소장님',
+    subtitle: '달붕이가 예찬쌤 소장님께 새 비서·새 업무를 추천드려요.',
+    wide: true,
+    content: '<div id="director-body"></div>',
+    footer: '<span class="meta-line">소장님 결재는 버튼 한 번이면 돼요.</span>' +
+      '<div class="foot-right"><button type="button" class="btn primary" data-close>확인</button></div>',
+  });
+
+  const body = modal.body.querySelector('#director-body');
+
+  function render() {
+    const assistants = activeAssistants(app);
+    const pending = pendingTaskTitles(app);
+    const pendingCount = (app.state.tasks || []).filter((t) => t.status === '대기').length;
+    const working = assistants.filter((a) => a.status === '진행 중' || a.status === '검토 대기').length;
+
+    body.innerHTML =
+      '<div class="director-hero">' +
+        '<div class="director-hero-mark" aria-hidden="true">👔</div>' +
+        '<div class="director-hero-text">' +
+          '<strong>예찬쌤 소장님, 달붕이가 골라 왔어요</strong>' +
+          '<p>지금 근무 중인 비서 <b>' + assistants.length + '명</b> · 일하는 중 <b>' + working + '명</b> · 대기 업무 <b>' + pendingCount + '건</b></p>' +
+          '<p class="meta-line">느린학습자 배움연구소와 예찬쌤 일상에 맞춰, 필요한 비서와 이번 주에 바로 맡길 업무를 준비했어요.</p>' +
+        '</div>' +
+      '</div>' +
+
+      '<h3 class="section-title">새 비서 추천 <span>' + DIRECTOR_ASSISTANT_IDEAS.length + '가지</span></h3>' +
+      '<div class="director-grid">' +
+        DIRECTOR_ASSISTANT_IDEAS.map((idea) => {
+          const exists = roleHasAssistant(app, idea.role);
+          return '<div class="idea-card' + (exists ? ' is-done' : '') + '" data-idea="' + idea.key + '">' +
+              '<div class="idea-head">' +
+                '<span class="idea-emoji" aria-hidden="true">' + idea.emoji + '</span>' +
+                '<div class="idea-title"><strong>' + escapeHtml(idea.name) + '</strong>' +
+                  '<small>' + escapeHtml(roleLabel(idea.role)) + '</small></div>' +
+              '</div>' +
+              '<p class="idea-pitch">' + escapeHtml(idea.pitch) + '</p>' +
+              (exists
+                ? '<span class="badge badge-muted">이미 근무 중</span>'
+                : '<button type="button" class="btn primary small" data-director-add="' + idea.key + '">➕ 원클릭 추가</button>') +
+            '</div>';
+        }).join('') +
+      '</div>' +
+
+      '<h3 class="section-title">새 업무 추천 <span>' + DIRECTOR_TASK_IDEAS.length + '건</span></h3>' +
+      '<div class="director-grid">' +
+        DIRECTOR_TASK_IDEAS.map((idea, index) => {
+          const owner = pickAssistantForRole(app, idea.role);
+          const done = pending.has(idea.title);
+          return '<div class="idea-card task-idea' + (done ? ' is-done' : '') + '" data-task-idea="' + index + '">' +
+              '<div class="idea-head">' +
+                '<span class="idea-emoji" aria-hidden="true">🗂</span>' +
+                '<div class="idea-title"><strong>' + escapeHtml(idea.title) + '</strong>' +
+                  '<small>' + escapeHtml(owner ? owner.emoji + ' ' + owner.name : '맡을 비서 없음') + '</small></div>' +
+              '</div>' +
+              '<p class="idea-pitch">' + escapeHtml(idea.description) + '</p>' +
+              (done
+                ? '<span class="badge badge-info">이미 대기 중</span>'
+                : '<button type="button" class="btn ghost small" data-director-task="' + index + '"' + (owner ? '' : ' disabled') + '>대기 업무로 등록</button>') +
+            '</div>';
+        }).join('') +
+      '</div>';
+
+    body.querySelectorAll('[data-director-add]').forEach((btn) => {
+      btn.addEventListener('click', async () => {
+        btn.disabled = true;
+        try {
+          const row = await addDirectorAssistant(app, btn.getAttribute('data-director-add'));
+          if (row) modal.close();
+        } catch (err) {
+          btn.disabled = false;
+          toast('비서를 추가하지 못했어요: ' + err.message, 'error');
+        }
+      });
+    });
+
+    body.querySelectorAll('[data-director-task]').forEach((btn) => {
+      btn.addEventListener('click', async () => {
+        btn.disabled = true;
+        try {
+          await addDirectorTask(app, Number(btn.getAttribute('data-director-task')));
+        } catch (err) {
+          toast('업무를 등록하지 못했어요: ' + err.message, 'error');
+        }
+        render();
+      });
+    });
+  }
+
+  render();
+  const close = modal.footer.querySelector('[data-close]');
+  if (close) close.addEventListener('click', modal.close);
+  return modal;
+}

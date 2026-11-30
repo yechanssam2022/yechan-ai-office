@@ -191,8 +191,8 @@ function demoData(now) {
         role: 'schedule',
         emoji: '📅',
         color: '#e08a5b',
-        desk_x: -1.65,
-        desk_z: 0.35,
+        desk_x: -1.6,
+        desk_z: -0.55,
         status: '대기',
         status_bubble: '오늘 일정을 정리해 두었어요',
         automation_rules: [
@@ -208,8 +208,8 @@ function demoData(now) {
         role: 'blog',
         emoji: '📊',
         color: '#7aa8a0',
-        desk_x: 1.65,
-        desk_z: 0.35,
+        desk_x: 0.65,
+        desk_z: 1.85,
         status: '검토 대기',
         status_bubble: '11/28 조회수 268 (+155.2%)',
         automation_rules: [

@@ -30,6 +30,9 @@
         <button id="connection-pill" class="pill warn" type="button" title="연결 상태">
           <i></i>연결 대기 (데모 모드)
         </button>
+        <button id="director-btn" class="btn ghost small director-btn" type="button" aria-label="소장실 — 새 비서·새 업무 추천" title="소장실 — 새 비서·새 업무 추천">
+          <span class="director-btn-icon" aria-hidden="true">👔</span><span class="director-btn-label">소장</span>
+        </button>
         <button id="manage-assistants-btn" class="icon-btn" type="button" aria-label="비서 관리" title="비서 관리">⚙️</button>
         <button id="notify-btn" class="icon-btn" type="button" aria-label="알림 설정" title="알림 설정">🔔</button>
         <button id="add-assistant-btn" class="btn primary small" type="button">+ 새 비서 추가</button>
@@ -41,11 +44,7 @@
         <div id="office3d" class="office-canvas"></div>
         <div id="bubbles" class="bubble-layer" aria-live="polite"></div>
         <div id="office-fallback" class="office-fallback hidden"></div>
-        <div class="office-hint">책상을 눌러 비서 선택 · 드래그로 회전 · 휠/핀치로 확대</div>
-        <button id="meal-badge" class="meal-badge" type="button" title="오늘의 급식 보기" aria-label="오늘의 급식 보기">
-          <span class="meal-badge-icon" aria-hidden="true">🍱</span>
-          <span id="meal-badge-text" class="meal-badge-text">오늘의 급식</span>
-        </button>
+        <div class="office-hint">책상·소장을 눌러 보기 · 드래그로 회전 · 휠/핀치로 확대</div>
         <div class="status-legend" aria-hidden="true">
           <span><i style="background:#c9a78c"></i>대기</span>
           <span><i style="background:#43a596"></i>진행 중</span>

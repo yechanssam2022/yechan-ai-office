@@ -9,12 +9,15 @@ import { getKind, kindOptions, roleLabel } from '../assistants/registry.js';
 import { readAvatar, readRules, withAvatar, avatarLabel, defaultAvatarForRole } from '../lib/avatar.js';
 import { escapeHtml, openModal, confirmModal, toast, statusChip } from '../lib/ui.js';
 
+/* 1열 3명 + 2열 3명으로 정돈되는 기본 책상 자리 (추가 비서는 앞줄에 이어서) */
 const DESK_SPOTS = [
   { value: 'auto', label: '자동 배치', x: null, z: null },
-  { value: 'left', label: '왼쪽 책상', x: -1.65, z: 0.35 },
-  { value: 'right', label: '오른쪽 책상', x: 1.65, z: 0.35 },
-  { value: 'front-left', label: '앞쪽 왼편', x: -1.95, z: 1.75 },
-  { value: 'front-right', label: '앞쪽 오른편', x: 2.1, z: 1.75 },
+  { value: 'desk-1', label: '1열 1번 (왼쪽)', x: -1.6, z: -0.55 },
+  { value: 'desk-2', label: '1열 2번 (가운데)', x: 0.65, z: -0.55 },
+  { value: 'desk-3', label: '1열 3번 (오른쪽)', x: 2.9, z: -0.55 },
+  { value: 'desk-4', label: '앞줄 1번 (가운데)', x: 0.65, z: 1.85 },
+  { value: 'desk-5', label: '앞줄 2번 (왼쪽)', x: -1.6, z: 1.85 },
+  { value: 'desk-6', label: '앞줄 3번 (오른쪽)', x: 2.9, z: 1.85 },
 ];
 
 const EMOJI_CHOICES = ['📅', '📊', '📚', '🏫', '✏️', '🎨', '🔍', '💌', '🧾', '🗂️', '🤖', '🌱', '📝', '🎒', '💡', '🧑‍🏫'];

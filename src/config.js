@@ -119,6 +119,7 @@ export const CHARACTER_ACCESSORY_ORDER = ['none', 'glasses', 'headset', 'necktie
 export const AUTOMATION_TYPES = {
   daily_briefing: { label: '아침 브리핑', fields: ['time'] },
   schedule_reminder: { label: '일정 알림', fields: ['minutes_before'] },
+  todo_reminder: { label: '할 일 알림', fields: [] },
   weekly_report: { label: '주간 보고서', fields: ['weekday', 'time'] },
   blog_alert: { label: '블로그 급증·급감 알림', fields: ['threshold_percent'] },
   stats_snapshot: { label: '통계 정리', fields: ['time'] },
