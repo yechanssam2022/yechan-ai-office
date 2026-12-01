@@ -52,6 +52,19 @@ export const ASSISTANT_KINDS = {
     ],
     defaultAutomation: [],
   },
+  worksheet: {
+    label: '맞춤 학습지',
+    emoji: '📝',
+    color: '#e0798c',
+    view: null,
+    description: '아이의 학년·어려워하는 부분에 맞춰 활동지 구성을 잡고 A4 인쇄용 파일까지 챙겨요',
+    quickPrompts: [
+      '받아쓰기 자꾸 틀리는 2학년 아이 활동지 구성해 줘',
+      '문장제 문제 단계별로 나눈 학습지 만들어 줘',
+      '이번 단원 기초학력 보충 학습지 A4로 뽑아 줘',
+    ],
+    defaultAutomation: [],
+  },
   custom: {
     label: '일반 업무',
     emoji: '🤖',
