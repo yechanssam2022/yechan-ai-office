@@ -1,0 +1,1001 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>한글 브루마블 · 느린학습자 배움연구소</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Jua&family=Noto+Sans+KR:wght@400;600;700;900&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg: #fffaf0;
+      --card: #ffffff;
+      --ink: #252b3b;
+      --muted: #6b7280;
+      --border: #eadfcd;
+      --accent: #ff7b54;
+      --accent-2: #4f86f7;
+      --mint: #2ec4b6;
+      --gold: #ffb703;
+      --p1: #ff6b6b;
+      --p2: #4f86f7;
+      --p3: #2ec4b6;
+      --p4: #a855f7;
+    }
+
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    body {
+      margin: 0;
+      font-family: 'Noto Sans KR', 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif;
+      background: radial-gradient(circle at top, #fffdf7 0%, #f8efe0 100%);
+      color: var(--ink);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 12px;
+    }
+
+    .title-font { font-family: 'Jua', 'Noto Sans KR', sans-serif; }
+
+    header {
+      width: 100%;
+      max-width: 980px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 12px;
+      background: var(--card);
+      border: 2px solid var(--border);
+      border-radius: 18px;
+      padding: 10px 16px;
+      box-shadow: 0 4px 14px rgba(37, 43, 59, 0.06);
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .brand-badge {
+      background: linear-gradient(135deg, #ff7b54, #ffb26b);
+      color: #fff;
+      font-size: 20px;
+      width: 40px;
+      height: 40px;
+      border-radius: 12px;
+      display: grid;
+      place-items: center;
+      box-shadow: 0 3px 8px rgba(255, 123, 84, 0.3);
+    }
+    .brand h1 {
+      margin: 0;
+      font-size: 21px;
+      letter-spacing: 0.3px;
+    }
+    .brand small {
+      display: block;
+      font-size: 12px;
+      color: var(--muted);
+    }
+
+    .controls {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .seg {
+      display: inline-flex;
+      background: #f3ede0;
+      border-radius: 12px;
+      padding: 3px;
+      gap: 3px;
+    }
+    .seg button {
+      border: 0;
+      background: transparent;
+      padding: 7px 12px;
+      border-radius: 9px;
+      font-size: 13px;
+      font-weight: 700;
+      color: #5c574d;
+      cursor: pointer;
+      transition: all .15s ease;
+    }
+    .seg button.active {
+      background: #fff;
+      color: var(--ink);
+      box-shadow: 0 2px 6px rgba(0,0,0,0.08);
+    }
+
+    .btn-pill {
+      border: 2px solid var(--border);
+      background: #fff;
+      color: var(--ink);
+      border-radius: 12px;
+      padding: 7px 12px;
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .btn-pill:hover { background: #fff7eb; }
+
+    /* Players scoreboard */
+    .players-bar {
+      width: 100%;
+      max-width: 980px;
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+    .player-card {
+      background: var(--card);
+      border: 2px solid var(--border);
+      border-radius: 14px;
+      padding: 8px 12px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      transition: transform .15s, border-color .15s, box-shadow .15s;
+    }
+    .player-card.active {
+      border-color: var(--accent);
+      box-shadow: 0 6px 16px rgba(255, 123, 84, 0.18);
+      transform: translateY(-2px);
+    }
+    .player-info { display: flex; align-items: center; gap: 8px; }
+    .player-avatar {
+      width: 32px; height: 32px; border-radius: 10px;
+      display: grid; place-items: center; font-size: 18px; color: #fff;
+    }
+    .player-name { font-weight: 800; font-size: 14px; }
+    .player-sub { font-size: 11px; color: var(--muted); }
+    .player-score {
+      font-family: 'Jua', sans-serif;
+      font-size: 20px;
+      color: var(--accent);
+    }
+
+    /* Main board wrapper */
+    .board-wrap {
+      width: 100%;
+      max-width: 980px;
+      background: var(--card);
+      border: 3px solid var(--border);
+      border-radius: 24px;
+      padding: 12px;
+      box-shadow: 0 10px 30px rgba(37, 43, 59, 0.08);
+    }
+
+    /* 6x6 Perimeter Board (20 cells: top 6, right 4, bottom 6, left 4) */
+    .board {
+      display: grid;
+      grid-template-columns: repeat(6, 1fr);
+      grid-template-rows: repeat(6, minmax(66px, 1fr));
+      gap: 6px;
+      position: relative;
+    }
+
+    .cell {
+      border: 2px solid #e7decb;
+      border-radius: 14px;
+      background: #fffdf8;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 4px;
+      position: relative;
+      min-height: 66px;
+      user-select: none;
+      transition: transform .15s, box-shadow .15s;
+    }
+    .cell.highlight {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px rgba(255, 123, 84, 0.25);
+      transform: scale(1.03);
+      z-index: 2;
+    }
+    .cell-num {
+      position: absolute;
+      top: 3px; left: 6px;
+      font-size: 10px;
+      color: #a39b8b;
+      font-weight: 700;
+    }
+    .cell-main {
+      font-family: 'Jua', sans-serif;
+      font-size: clamp(20px, 3.2vw, 30px);
+      line-height: 1.1;
+      color: var(--ink);
+    }
+    .cell-sub {
+      font-size: 10px;
+      font-weight: 700;
+      color: var(--muted);
+      margin-top: 2px;
+      text-align: center;
+    }
+
+    .cell.start { background: #e8f8f5; border-color: #9be0d6; }
+    .cell.start .cell-main { font-size: clamp(14px, 2vw, 18px); color: #0f766e; }
+    .cell.special-gold { background: #fff7db; border-color: #fcd34d; }
+    .cell.special-bonus { background: #eef4ff; border-color: #93c5fd; }
+    .cell.special-rest { background: #fdf2f8; border-color: #f9a8d4; }
+    .cell.special-back { background: #fef2f2; border-color: #fca5a5; }
+    .cell.special-gold .cell-main,
+    .cell.special-bonus .cell-main,
+    .cell.special-rest .cell-main,
+    .cell.special-back .cell-main { font-size: clamp(18px, 2.5vw, 24px); }
+
+    .tokens {
+      position: absolute;
+      bottom: 3px;
+      right: 4px;
+      display: flex;
+      gap: 2px;
+      flex-wrap: wrap;
+      justify-content: flex-end;
+    }
+    .token {
+      width: 20px;
+      height: 20px;
+      border-radius: 50%;
+      display: grid;
+      place-items: center;
+      font-size: 12px;
+      color: #fff;
+      border: 1.5px solid #fff;
+      box-shadow: 0 2px 4px rgba(0,0,0,0.2);
+    }
+
+    /* Center 4x4 stage */
+    .center-stage {
+      grid-column: 2 / 6;
+      grid-row: 2 / 6;
+      background: linear-gradient(160deg, #fff9ee 0%, #ffffff 100%);
+      border: 2px dashed #e2d4ba;
+      border-radius: 20px;
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      gap: 10px;
+    }
+
+    .turn-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 5px 14px;
+      border-radius: 999px;
+      font-size: 13px;
+      font-weight: 800;
+      background: #fff3e6;
+      color: #c2410c;
+      border: 1px solid #fed7aa;
+    }
+
+    .stage-title {
+      font-size: clamp(16px, 2.4vw, 22px);
+      font-weight: 800;
+      margin: 0;
+    }
+    .stage-desc {
+      margin: 0;
+      font-size: 13px;
+      color: var(--muted);
+      line-height: 1.45;
+    }
+
+    .dice-box {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      margin: 4px 0;
+    }
+    .dice {
+      width: 68px;
+      height: 68px;
+      border-radius: 18px;
+      background: #fff;
+      border: 3px solid var(--ink);
+      display: grid;
+      place-items: center;
+      font-family: 'Jua', sans-serif;
+      font-size: 34px;
+      box-shadow: 0 6px 0 var(--ink);
+      transition: transform .15s;
+    }
+    .dice.rolling {
+      animation: shake 0.35s infinite;
+    }
+    @keyframes shake {
+      0% { transform: rotate(0deg) scale(1.05); }
+      25% { transform: rotate(-12deg) scale(1.1); }
+      50% { transform: rotate(12deg) scale(1.05); }
+      75% { transform: rotate(-8deg) scale(1.1); }
+      100% { transform: rotate(0deg) scale(1); }
+    }
+
+    .btn-primary {
+      border: 0;
+      background: linear-gradient(135deg, #ff7b54, #ff5d3a);
+      color: #fff;
+      font-family: 'Jua', sans-serif;
+      font-size: 19px;
+      padding: 12px 24px;
+      border-radius: 16px;
+      cursor: pointer;
+      box-shadow: 0 5px 0 #d94826;
+      transition: transform .1s, box-shadow .1s;
+    }
+    .btn-primary:active {
+      transform: translateY(3px);
+      box-shadow: 0 2px 0 #d94826;
+    }
+    .btn-primary:disabled {
+      opacity: 0.55;
+      cursor: not-allowed;
+    }
+
+    .btn-blue {
+      border: 0;
+      background: linear-gradient(135deg, #4f86f7, #3b6fd8);
+      color: #fff;
+      font-family: 'Jua', sans-serif;
+      font-size: 17px;
+      padding: 10px 20px;
+      border-radius: 14px;
+      cursor: pointer;
+      box-shadow: 0 4px 0 #2b54ad;
+    }
+    .btn-green {
+      border: 0;
+      background: linear-gradient(135deg, #2ec4b6, #1ca396);
+      color: #fff;
+      font-family: 'Jua', sans-serif;
+      font-size: 17px;
+      padding: 10px 20px;
+      border-radius: 14px;
+      cursor: pointer;
+      box-shadow: 0 4px 0 #147a70;
+    }
+    .btn-soft {
+      border: 2px solid var(--border);
+      background: #fff;
+      color: var(--ink);
+      font-weight: 800;
+      font-size: 14px;
+      padding: 9px 14px;
+      border-radius: 12px;
+      cursor: pointer;
+    }
+
+    /* Combine Card Stage */
+    .combine-area {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin: 4px 0;
+    }
+    .tile {
+      width: 68px;
+      height: 76px;
+      border-radius: 16px;
+      background: #fff;
+      border: 3px solid #d9cbb3;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      font-family: 'Jua', sans-serif;
+      font-size: 36px;
+      box-shadow: 0 4px 10px rgba(0,0,0,0.06);
+    }
+    .tile.base { border-color: #93c5fd; background: #eff6ff; color: #1d4ed8; }
+    .tile.card-pick { border-color: #fdba74; background: #fff7ed; color: #c2410c; }
+    .tile.result {
+      width: 84px;
+      height: 88px;
+      border-color: #34d399;
+      background: #ecfdf5;
+      color: #065f46;
+      font-size: 46px;
+      animation: popIn .35s cubic-bezier(.18,.89,.32,1.28);
+    }
+    .op-sign {
+      font-family: 'Jua', sans-serif;
+      font-size: 26px;
+      color: var(--muted);
+    }
+    @keyframes popIn {
+      0% { transform: scale(0.5); opacity: 0; }
+      100% { transform: scale(1); opacity: 1; }
+    }
+
+    .card-choices {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 6px;
+      max-width: 460px;
+    }
+    .pick-btn {
+      min-width: 44px;
+      height: 44px;
+      border-radius: 12px;
+      border: 2px solid #fed7aa;
+      background: #fff7ed;
+      color: #9a3412;
+      font-family: 'Jua', sans-serif;
+      font-size: 20px;
+      cursor: pointer;
+    }
+    .pick-btn:hover { background: #ffedd5; transform: translateY(-2px); }
+
+    .action-row {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 8px;
+      margin-top: 4px;
+    }
+
+    .word-log {
+      width: 100%;
+      max-width: 980px;
+      margin-top: 12px;
+      background: var(--card);
+      border: 2px solid var(--border);
+      border-radius: 16px;
+      padding: 10px 14px;
+    }
+    .word-log h3 {
+      margin: 0 0 8px 0;
+      font-size: 14px;
+      color: var(--muted);
+    }
+    .chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+    .word-chip {
+      background: #f3f8ff;
+      border: 1.5px solid #bfdbfe;
+      color: #1e40af;
+      border-radius: 999px;
+      padding: 4px 11px;
+      font-family: 'Jua', sans-serif;
+      font-size: 16px;
+      cursor: pointer;
+    }
+
+    footer {
+      margin-top: 14px;
+      font-size: 12px;
+      color: var(--muted);
+      text-align: center;
+    }
+
+    @media (max-width: 680px) {
+      .board { gap: 4px; grid-template-rows: repeat(6, minmax(54px, 1fr)); }
+      .cell { min-height: 54px; border-radius: 10px; }
+      .cell-sub { display: none; }
+      .center-stage { padding: 10px 8px; gap: 6px; }
+      .dice { width: 54px; height: 54px; font-size: 28px; }
+      .tile { width: 52px; height: 60px; font-size: 28px; }
+      .tile.result { width: 66px; height: 70px; font-size: 36px; }
+      .token { width: 15px; height: 15px; font-size: 9px; }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand">
+      <div class="brand-badge">🎲</div>
+      <div>
+        <h1 class="title-font">한글 브루마블</h1>
+        <small>주사위를 굴려 글자를 합체하고 소리 내어 읽어봐요!</small>
+      </div>
+    </div>
+    <div class="controls">
+      <div class="seg" role="group" aria-label="게임 모드">
+        <button id="mode-cv" class="active" onclick="setMode('cv')">🧩 자음+모음</button>
+        <button id="mode-batchim" onclick="setMode('batchim')">🧱 받침 합체</button>
+      </div>
+      <div class="seg" role="group" aria-label="플레이어 수">
+        <button class="pcount-btn" data-n="1" onclick="setPlayerCount(1)">1인</button>
+        <button class="pcount-btn active" data-n="2" onclick="setPlayerCount(2)">2인</button>
+        <button class="pcount-btn" data-n="3" onclick="setPlayerCount(3)">3인</button>
+        <button class="pcount-btn" data-n="4" onclick="setPlayerCount(4)">4인</button>
+      </div>
+      <button class="btn-pill" onclick="resetGame()">🔄 새 게임</button>
+    </div>
+  </header>
+
+  <section class="players-bar" id="playersBar"></section>
+
+  <main class="board-wrap">
+    <div class="board" id="board">
+      <!-- 20 perimeter cells injected by JS -->
+      <div class="center-stage" id="centerStage"></div>
+    </div>
+  </main>
+
+  <section class="word-log">
+    <h3>✨ 지금까지 만든 글자 (눌러서 다시 들어볼 수 있어요!)</h3>
+    <div class="chips" id="wordLog">
+      <span style="font-size:13px; color:#9ca3af;">아직 만든 글자가 없어요. 주사위를 굴려 출발해 보세요!</span>
+    </div>
+  </section>
+
+  <footer>
+    느린학습자 배움연구소 · 초등 기초한글 & 느린학습자 지도용 웹 보드게임
+  </footer>
+
+  <script>
+    // Unicode Hangul composition tables
+    const CHOSEONG = ['ㄱ','ㄲ','ㄴ','ㄷ','ㄸ','ㄹ','ㅁ','ㅂ','ㅃ','ㅅ','ㅆ','ㅇ','ㅈ','ㅉ','ㅊ','ㅋ','ㅌ','ㅍ','ㅎ'];
+    const JUNGSEONG = ['ㅏ','ㅐ','ㅑ','ㅒ','ㅓ','ㅔ','ㅕ','ㅖ','ㅗ','ㅘ','ㅙ','ㅚ','ㅛ','ㅜ','ㅝ','ㅞ','ㅟ','ㅠ','ㅡ','ㅢ','ㅣ'];
+    const JONGSEONG = ['','ㄱ','ㄲ','ㄳ','ㄴ','ㄵ','ㄶ','ㄷ','ㄹ','ㄺ','ㄻ','ㄼ','ㄽ','ㄾ','ㄿ','ㅀ','ㅁ','ㅂ','ㅄ','ㅅ','ㅆ','ㅇ','ㅈ','ㅊ','ㅋ','ㅌ','ㅍ','ㅎ'];
+
+    // Basic cards for kids
+    const VOWEL_CARDS = ['ㅏ','ㅑ','ㅓ','ㅕ','ㅗ','ㅛ','ㅜ','ㅠ','ㅡ','ㅣ'];
+    const BATCHIM_CARDS = ['ㄱ','ㄴ','ㄹ','ㅁ','ㅂ','ㅅ','ㅇ'];
+
+    // 20-cell perimeter grid coordinates (1-based CSS grid col, row)
+    // Top: (1,1)..(6,1) [0..5]
+    // Right: (6,2)..(6,5) [6..9]
+    // Bottom: (6,6)..(1,6) [10..15]
+    // Left: (1,5)..(1,2) [16..19]
+    const PERIMETER_COORDS = [
+      [1,1],[2,1],[3,1],[4,1],[5,1],[6,1],
+      [6,2],[6,3],[6,4],[6,5],
+      [6,6],[5,6],[4,6],[3,6],[2,6],[1,6],
+      [1,5],[1,4],[1,3],[1,2]
+    ];
+
+    const BOARD_CV = [
+      { type: 'start', label: '출발!', sub: '완주 +3점' },
+      { type: 'char', label: 'ㄱ', sub: '기역' },
+      { type: 'char', label: 'ㄴ', sub: '니은' },
+      { type: 'char', label: 'ㄷ', sub: '디귿' },
+      { type: 'bonus', label: '⚡', sub: '한 번 더!' },
+      { type: 'char', label: 'ㄹ', sub: '리을' },
+      { type: 'char', label: 'ㅁ', sub: '미음' },
+      { type: 'gold', label: '🎁', sub: '보너스 +2' },
+      { type: 'char', label: 'ㅂ', sub: '비읍' },
+      { type: 'char', label: 'ㅅ', sub: '시옷' },
+      { type: 'rest', label: '☕', sub: '잠깐 휴식' },
+      { type: 'char', label: 'ㅇ', sub: '이응' },
+      { type: 'char', label: 'ㅈ', sub: '지읒' },
+      { type: 'char', label: 'ㅊ', sub: '치읓' },
+      { type: 'back', label: '↩️', sub: '뒤로 1칸' },
+      { type: 'char', label: 'ㅋ', sub: '키읔' },
+      { type: 'char', label: 'ㅌ', sub: '티읕' },
+      { type: 'bonus', label: '🚀', sub: '앞으로 2칸' },
+      { type: 'char', label: 'ㅍ', sub: '피읖' },
+      { type: 'char', label: 'ㅎ', sub: '히읗' }
+    ];
+
+    const BOARD_BATCHIM = [
+      { type: 'start', label: '출발!', sub: '완주 +3점' },
+      { type: 'char', label: '가', sub: '기본 글자' },
+      { type: 'char', label: '나', sub: '기본 글자' },
+      { type: 'char', label: '다', sub: '기본 글자' },
+      { type: 'bonus', label: '⚡', sub: '한 번 더!' },
+      { type: 'char', label: '고', sub: '기본 글자' },
+      { type: 'char', label: '사', sub: '기본 글자' },
+      { type: 'gold', label: '🎁', sub: '보너스 +2' },
+      { type: 'char', label: '마', sub: '기본 글자' },
+      { type: 'char', label: '바', sub: '기본 글자' },
+      { type: 'rest', label: '☕', sub: '잠깐 휴식' },
+      { type: 'char', label: '아', sub: '기본 글자' },
+      { type: 'char', label: '자', sub: '기본 글자' },
+      { type: 'char', label: '노', sub: '기본 글자' },
+      { type: 'back', label: '↩️', sub: '뒤로 1칸' },
+      { type: 'char', label: '소', sub: '기본 글자' },
+      { type: 'char', label: '모', sub: '기본 글자' },
+      { type: 'bonus', label: '🚀', sub: '앞으로 2칸' },
+      { type: 'char', label: '구', sub: '기본 글자' },
+      { type: 'char', label: '수', sub: '기본 글자' }
+    ];
+
+    const PLAYER_PRESETS = [
+      { name: '강아지', icon: '🐶', color: 'var(--p1)' },
+      { name: '고양이', icon: '🐱', color: 'var(--p2)' },
+      { name: '토끼',   icon: '🐰', color: 'var(--p3)' },
+      { name: '곰돌이', icon: '🐻', color: 'var(--p4)' }
+    ];
+
+    let state = {
+      mode: 'cv', // 'cv' | 'batchim'
+      playerCount: 2,
+      players: [],
+      turn: 0,
+      phase: 'roll', // 'roll' | 'moving' | 'pick' | 'combined' | 'event'
+      dice: 1,
+      pickedCard: null,
+      combinedChar: null,
+      eventMsg: '',
+      madeWords: []
+    };
+
+    function composeCV(c, v) {
+      const ci = CHOSEONG.indexOf(c);
+      const vi = JUNGSEONG.indexOf(v);
+      if (ci < 0 || vi < 0) return c + v;
+      return String.fromCharCode(0xAC00 + ci * 588 + vi * 28);
+    }
+
+    function composeBatchim(syllable, b) {
+      const code = syllable.charCodeAt(0) - 0xAC00;
+      if (code < 0 || code > 11171) return syllable + b;
+      const ci = Math.floor(code / 588);
+      const vi = Math.floor((code % 588) / 28);
+      const bi = JONGSEONG.indexOf(b);
+      if (bi < 0) return syllable;
+      return String.fromCharCode(0xAC00 + ci * 588 + vi * 28 + bi);
+    }
+
+    function speakKorean(text) {
+      if (!('speechSynthesis' in window)) {
+        alert('이 브라우저는 음성 읽기를 지원하지 않아요.');
+        return;
+      }
+      window.speechSynthesis.cancel();
+      const u = new SpeechSynthesisUtterance(text);
+      u.lang = 'ko-KR';
+      u.rate = 0.85;
+      u.pitch = 1.05;
+      window.speechSynthesis.speak(u);
+    }
+
+    function currentBoard() {
+      return state.mode === 'cv' ? BOARD_CV : BOARD_BATCHIM;
+    }
+
+    function initPlayers() {
+      state.players = [];
+      for (let i = 0; i < state.playerCount; i++) {
+        state.players.push({
+          ...PLAYER_PRESETS[i],
+          pos: 0,
+          score: 0,
+          laps: 0,
+          skipNext: false
+        });
+      }
+      state.turn = 0;
+      state.phase = 'roll';
+      state.pickedCard = null;
+      state.combinedChar = null;
+      state.eventMsg = '';
+    }
+
+    function setMode(mode) {
+      state.mode = mode;
+      document.getElementById('mode-cv').classList.toggle('active', mode === 'cv');
+      document.getElementById('mode-batchim').classList.toggle('active', mode === 'batchim');
+      resetGame();
+    }
+
+    function setPlayerCount(n) {
+      state.playerCount = n;
+      document.querySelectorAll('.pcount-btn').forEach(b => {
+        b.classList.toggle('active', Number(b.dataset.n) === n);
+      });
+      resetGame();
+    }
+
+    function resetGame() {
+      state.madeWords = [];
+      initPlayers();
+      renderAll();
+    }
+
+    function renderPlayers() {
+      const bar = document.getElementById('playersBar');
+      bar.innerHTML = '';
+      state.players.forEach((p, idx) => {
+        const div = document.createElement('div');
+        div.className = 'player-card' + (idx === state.turn ? ' active' : '');
+        div.innerHTML = `
+          <div class="player-info">
+            <div class="player-avatar" style="background:${p.color}">${p.icon}</div>
+            <div>
+              <div class="player-name">${p.name} ${p.skipNext ? '💤' : ''}</div>
+              <div class="player-sub">${p.laps}바퀴째 · ${p.pos}번 칸</div>
+            </div>
+          </div>
+          <div class="player-score">${p.score}점</div>
+        `;
+        bar.appendChild(div);
+      });
+    }
+
+    function renderBoard() {
+      const boardEl = document.getElementById('board');
+      // remove existing cells, keep centerStage
+      boardEl.querySelectorAll('.cell').forEach(c => c.remove());
+      const cells = currentBoard();
+      const curPos = state.players[state.turn]?.pos ?? 0;
+
+      cells.forEach((c, idx) => {
+        const [col, row] = PERIMETER_COORDS[idx];
+        const div = document.createElement('div');
+        let cls = 'cell';
+        if (c.type === 'start') cls += ' start';
+        if (c.type === 'gold') cls += ' special-gold';
+        if (c.type === 'bonus') cls += ' special-bonus';
+        if (c.type === 'rest') cls += ' special-rest';
+        if (c.type === 'back') cls += ' special-back';
+        if (idx === curPos && state.phase !== 'roll') cls += ' highlight';
+
+        div.className = cls;
+        div.style.gridColumn = col;
+        div.style.gridRow = row;
+
+        const tokensHtml = state.players
+          .map((p, pi) => p.pos === idx ? `<span class="token" style="background:${p.color}" title="${p.name}">${p.icon}</span>` : '')
+          .join('');
+
+        div.innerHTML = `
+          <span class="cell-num">${idx === 0 ? 'S' : idx}</span>
+          <div class="cell-main">${c.label}</div>
+          <div class="cell-sub">${c.sub}</div>
+          <div class="tokens">${tokensHtml}</div>
+        `;
+        boardEl.appendChild(div);
+      });
+    }
+
+    function renderCenter() {
+      const stage = document.getElementById('centerStage');
+      const p = state.players[state.turn];
+      const cell = currentBoard()[p.pos];
+
+      const turnBadge = `<div class="turn-pill">${p.icon} ${p.name} 차례</div>`;
+
+      if (state.phase === 'roll' || state.phase === 'moving') {
+        const diceFaces = ['','⚀','⚁','⚂','⚃','⚄','⚅'];
+        stage.innerHTML = `
+          ${turnBadge}
+          <h2 class="stage-title title-font">주사위를 굴려 주세요!</h2>
+          <p class="stage-desc">${state.mode === 'cv'
+            ? '도착한 자음 칸에서 모음 카드를 뽑아 글자를 만들어요.'
+            : '도착한 글자 칸에서 받침 카드를 뽑아 합체해요.'}</p>
+          <div class="dice-box">
+            <div class="dice ${state.phase === 'moving' ? 'rolling' : ''}" id="diceEl">${state.phase === 'moving' ? '🎲' : diceFaces[state.dice]}</div>
+          </div>
+          <button class="btn-primary" onclick="rollDice()" ${state.phase === 'moving' ? 'disabled' : ''}>
+            🎲 주사위 굴리기
+          </button>
+        `;
+        return;
+      }
+
+      if (state.phase === 'pick') {
+        const deck = state.mode === 'cv' ? VOWEL_CARDS : BATCHIM_CARDS;
+        const cardTitle = state.mode === 'cv' ? '모음 카드를 뽑아 합체하세요!' : '받침 카드를 뽑아 합체하세요!';
+        stage.innerHTML = `
+          ${turnBadge}
+          <h2 class="stage-title title-font">‘${cell.label}’ 칸 도착!</h2>
+          <div class="combine-area">
+            <div class="tile base">${cell.label}</div>
+            <div class="op-sign">+</div>
+            <div class="tile card-pick">?</div>
+          </div>
+          <p class="stage-desc">${cardTitle} (직접 고르거나 랜덤 뽑기!)</p>
+          <div class="card-choices">
+            ${deck.map(k => `<button class="pick-btn" onclick="pickCard('${k}')">${k}</button>`).join('')}
+          </div>
+          <div class="action-row">
+            <button class="btn-primary" style="font-size:16px; padding:9px 18px;" onclick="pickRandomCard()">🃏 카드 랜덤 뽑기</button>
+          </div>
+        `;
+        return;
+      }
+
+      if (state.phase === 'combined') {
+        stage.innerHTML = `
+          ${turnBadge}
+          <h2 class="stage-title title-font">합체 성공! 먼저 소리 내어 읽어보세요</h2>
+          <div class="combine-area">
+            <div class="tile base">${cell.label}</div>
+            <div class="op-sign">+</div>
+            <div class="tile card-pick">${state.pickedCard}</div>
+            <div class="op-sign">=</div>
+            <div class="tile result">${state.combinedChar}</div>
+          </div>
+          <div class="action-row">
+            <button class="btn-blue" onclick="speakKorean('${state.combinedChar}')">🔊 소리 확인하기</button>
+            <button class="btn-green" onclick="finishRead(true)">⭕ 잘 읽었어요 (+1점)</button>
+            <button class="btn-soft" onclick="finishRead(false)">다음에 다시</button>
+          </div>
+        `;
+        return;
+      }
+
+      if (state.phase === 'event') {
+        stage.innerHTML = `
+          ${turnBadge}
+          <h2 class="stage-title title-font">${cell.label} ${cell.sub}</h2>
+          <p class="stage-desc" style="font-size:15px; color:var(--ink); font-weight:700;">${state.eventMsg}</p>
+          <div class="action-row">
+            <button class="btn-primary" onclick="confirmEvent()">확인</button>
+          </div>
+        `;
+      }
+    }
+
+    function renderWordLog() {
+      const log = document.getElementById('wordLog');
+      if (state.madeWords.length === 0) {
+        log.innerHTML = '<span style="font-size:13px; color:#9ca3af;">아직 만든 글자가 없어요. 주사위를 굴려 출발해 보세요!</span>';
+        return;
+      }
+      log.innerHTML = state.madeWords.map(w =>
+        `<button class="word-chip" onclick="speakKorean('${w.char}')" title="눌러서 소리 듣기">${w.icon} ${w.char}</button>`
+      ).join('');
+    }
+
+    function renderAll() {
+      renderPlayers();
+      renderBoard();
+      renderCenter();
+      renderWordLog();
+    }
+
+    function rollDice() {
+      if (state.phase !== 'roll') return;
+      state.phase = 'moving';
+      renderCenter();
+
+      const steps = Math.floor(Math.random() * 6) + 1;
+      state.dice = steps;
+
+      setTimeout(() => {
+        moveCurrentPlayer(steps);
+      }, 450);
+    }
+
+    function moveCurrentPlayer(steps) {
+      const p = state.players[state.turn];
+      let remaining = steps;
+
+      const stepTimer = setInterval(() => {
+        if (remaining <= 0) {
+          clearInterval(stepTimer);
+          handleLanding();
+          return;
+        }
+        p.pos += 1;
+        if (p.pos >= 20) {
+          p.pos = 0;
+          p.laps += 1;
+          p.score += 3;
+        }
+        remaining -= 1;
+        renderPlayers();
+        renderBoard();
+      }, 170);
+    }
+
+    function handleLanding() {
+      const p = state.players[state.turn];
+      const cell = currentBoard()[p.pos];
+
+      if (cell.type === 'char') {
+        state.phase = 'pick';
+        renderAll();
+        return;
+      }
+
+      state.phase = 'event';
+      if (cell.type === 'start') {
+        state.eventMsg = '출발 칸에 딱 멈췄어요! 한 바퀴 완주 보너스를 받았어요 🎉';
+      } else if (cell.type === 'gold') {
+        p.score += 2;
+        state.eventMsg = '반짝이는 보물상자! 보너스 점수 +2점을 얻었어요 🎁';
+      } else if (cell.type === 'bonus') {
+        if (cell.label === '⚡') {
+          state.eventMsg = '번개 찬스! 주사위를 한 번 더 굴릴 수 있어요 ⚡';
+        } else {
+          state.eventMsg = '로켓 찬스! 앞으로 2칸 더 점프해요 🚀';
+        }
+      } else if (cell.type === 'rest') {
+        p.skipNext = true;
+        state.eventMsg = '잠깐 물 한 모금 쉬어가요! 다음 차례는 한 번 쉬어요 ☕';
+      } else if (cell.type === 'back') {
+        p.pos = (p.pos - 1 + 20) % 20;
+        state.eventMsg = '앗, 뒤로 1칸 물러났어요! ↩️';
+      }
+      renderAll();
+    }
+
+    function confirmEvent() {
+      const p = state.players[state.turn];
+      const cell = currentBoard()[p.pos];
+      if (cell.label === '⚡') {
+        state.phase = 'roll';
+        renderAll();
+        return;
+      }
+      if (cell.label === '🚀') {
+        state.phase = 'moving';
+        renderCenter();
+        moveCurrentPlayer(2);
+        return;
+      }
+      nextTurn();
+    }
+
+    function pickRandomCard() {
+      const deck = state.mode === 'cv' ? VOWEL_CARDS : BATCHIM_CARDS;
+      const picked = deck[Math.floor(Math.random() * deck.length)];
+      pickCard(picked);
+    }
+
+    function pickCard(card) {
+      const p = state.players[state.turn];
+      const cell = currentBoard()[p.pos];
+      state.pickedCard = card;
+      state.combinedChar = state.mode === 'cv'
+        ? composeCV(cell.label, card)
+        : composeBatchim(cell.label, card);
+      state.phase = 'combined';
+      renderCenter();
+    }
+
+    function finishRead(success) {
+      const p = state.players[state.turn];
+      if (success) {
+        p.score += 1;
+      }
+      state.madeWords.unshift({ char: state.combinedChar, icon: p.icon });
+      if (state.madeWords.length > 24) state.madeWords.pop();
+      nextTurn();
+    }
+
+    function nextTurn() {
+      state.pickedCard = null;
+      state.combinedChar = null;
+      state.eventMsg = '';
+      state.phase = 'roll';
+
+      if (state.playerCount > 1) {
+        let tries = 0;
+        do {
+          state.turn = (state.turn + 1) % state.playerCount;
+          if (state.players[state.turn].skipNext) {
+            state.players[state.turn].skipNext = false;
+            tries++;
+          } else {
+            break;
+          }
+        } while (tries < state.playerCount);
+      } else {
+        state.players[0].skipNext = false;
+      }
+      renderAll();
+    }
+
+    // Boot
+    initPlayers();
+    renderAll();
+  </script>
+</body>
+</html>
