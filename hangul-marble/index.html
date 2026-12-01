@@ -3,28 +3,17 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>한글 브루마블 · 느린학습자 배움연구소</title>
+  <title>한글 부루마블 · 느린학습자 배움연구소</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Jua&family=Pretendard:wght@400;600;700;800;900&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Jua&family=Pretendard:wght@500;700;800;900&display=swap" rel="stylesheet">
   <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
   <style>
     :root {
-      --bg-1: #eef2ff;
-      --bg-2: #fdf4ff;
-      --bg-3: #fff7ed;
-      --surface: rgba(255, 255, 255, 0.92);
+      --gold: #fbbf24;
+      --gold-dark: #d97706;
       --ink: #1e293b;
       --muted: #64748b;
-      --line: #e2e8f0;
-      --primary: #6366f1;
-      --primary-dark: #4338ca;
-      --coral: #f97316;
-      --coral-dark: #c2410c;
-      --mint: #10b981;
-      --mint-dark: #047857;
-      --sky: #0ea5e9;
-      --sky-dark: #0369a1;
       --p1: #ef4444;
       --p2: #3b82f6;
       --p3: #10b981;
@@ -37,423 +26,356 @@
       margin: 0;
       font-family: 'Pretendard', 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif;
       background:
-        radial-gradient(circle at 15% 15%, rgba(99, 102, 241, 0.14), transparent 40%),
-        radial-gradient(circle at 85% 20%, rgba(249, 115, 22, 0.12), transparent 38%),
-        radial-gradient(circle at 50% 90%, rgba(16, 185, 129, 0.12), transparent 45%),
-        linear-gradient(160deg, #f8fafc 0%, #f1f5f9 100%);
+        radial-gradient(circle at 20% 10%, rgba(251, 191, 36, 0.22), transparent 36%),
+        radial-gradient(circle at 80% 15%, rgba(56, 189, 248, 0.20), transparent 38%),
+        linear-gradient(155deg, #0f172a 0%, #1e1b4b 48%, #0f2942 100%);
       color: var(--ink);
       min-height: 100vh;
       display: flex;
       flex-direction: column;
       align-items: center;
-      padding: 14px;
+      padding: 12px;
     }
 
     .jua { font-family: 'Jua', 'Pretendard', sans-serif; }
+    .hidden { display: none !important; }
 
-    /* Top Header */
+    /* Topbar */
     .topbar {
       width: 100%;
-      max-width: 1020px;
-      background: var(--surface);
+      max-width: 1120px;
+      background: rgba(15, 23, 42, 0.72);
       backdrop-filter: blur(12px);
-      border: 1.5px solid rgba(255,255,255,0.9);
+      border: 1.5px solid rgba(251, 191, 36, 0.35);
       border-radius: 20px;
       padding: 10px 18px;
       display: flex;
       align-items: center;
       justify-content: space-between;
-      gap: 12px;
-      box-shadow: 0 8px 24px rgba(15, 23, 42, 0.06);
+      gap: 10px;
       margin-bottom: 12px;
       flex-wrap: wrap;
-    }
-
-    .logo {
-      display: flex;
-      align-items: center;
-      gap: 10px;
-    }
-    .logo-icon {
-      width: 42px; height: 42px;
-      border-radius: 14px;
-      background: linear-gradient(135deg, #6366f1 0%, #8b5cf6 100%);
       color: #fff;
-      font-size: 22px;
-      display: grid;
-      place-items: center;
-      box-shadow: 0 4px 12px rgba(99, 102, 241, 0.35);
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.35);
     }
-    .logo h1 { margin: 0; font-size: 21px; font-weight: 800; letter-spacing: -0.3px; }
-    .logo p { margin: 0; font-size: 12px; color: var(--muted); }
+    .brand { display: flex; align-items: center; gap: 10px; }
+    .brand-gem {
+      width: 44px; height: 44px; border-radius: 14px;
+      background: linear-gradient(135deg, #fbbf24 0%, #f97316 100%);
+      display: grid; place-items: center; font-size: 24px;
+      box-shadow: 0 4px 14px rgba(251, 191, 36, 0.45);
+    }
+    .brand h1 {
+      margin: 0; font-size: 22px;
+      background: linear-gradient(90deg, #fde68a, #ffffff, #93c5fd);
+      -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+    }
+    .brand p { margin: 0; font-size: 12px; color: #cbd5e1; }
 
-    .top-actions {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-      flex-wrap: wrap;
-    }
-    .badge-room {
-      background: #eef2ff;
-      color: #4338ca;
-      border: 1.5px solid #c7d2fe;
+    .top-btns { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .room-pill {
+      background: rgba(251, 191, 36, 0.2);
+      border: 1.5px solid #fbbf24;
+      color: #fde68a;
       border-radius: 999px;
-      padding: 6px 12px;
-      font-size: 13px;
-      font-weight: 800;
+      padding: 6px 12px; font-size: 13px; font-weight: 800;
     }
-    .btn-ghost {
-      border: 1.5px solid var(--line);
-      background: #fff;
-      color: var(--ink);
-      border-radius: 12px;
-      padding: 8px 13px;
-      font-size: 13px;
-      font-weight: 700;
-      cursor: pointer;
-      transition: all .15s;
+    .btn-top {
+      border: 1.5px solid rgba(255,255,255,0.22);
+      background: rgba(255,255,255,0.1);
+      color: #fff;
+      border-radius: 12px; padding: 8px 13px;
+      font-size: 13px; font-weight: 700; cursor: pointer;
     }
-    .btn-ghost:hover { background: #f8fafc; border-color: #cbd5e1; }
+    .btn-top:hover { background: rgba(255,255,255,0.2); }
 
-    /* Lobby Card */
+    /* Lobby */
     .lobby-card {
-      width: 100%;
-      max-width: 560px;
-      background: var(--surface);
-      backdrop-filter: blur(14px);
-      border: 2px solid #fff;
+      width: 100%; max-width: 640px;
+      background: linear-gradient(180deg, #ffffff 0%, #f8fafc 100%);
+      border: 3px solid #fbbf24;
       border-radius: 28px;
       padding: 24px;
-      box-shadow: 0 20px 50px rgba(15, 23, 42, 0.09);
-      margin-top: 10px;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.45);
+      margin-top: 8px;
     }
     .lobby-tabs {
-      display: grid;
-      grid-template-columns: repeat(3, 1fr);
-      background: #f1f5f9;
-      border-radius: 16px;
-      padding: 4px;
-      gap: 4px;
-      margin-bottom: 18px;
+      display: grid; grid-template-columns: repeat(3, 1fr);
+      background: #e2e8f0; border-radius: 16px; padding: 4px; gap: 4px; margin-bottom: 16px;
     }
     .lobby-tabs button {
-      border: 0;
-      background: transparent;
-      padding: 10px 6px;
-      border-radius: 12px;
-      font-size: 13px;
-      font-weight: 700;
-      color: var(--muted);
-      cursor: pointer;
-      transition: all .15s;
+      border: 0; background: transparent; padding: 10px 6px; border-radius: 12px;
+      font-size: 13px; font-weight: 800; color: #475569; cursor: pointer;
     }
     .lobby-tabs button.active {
-      background: #fff;
-      color: var(--ink);
-      box-shadow: 0 2px 8px rgba(15, 23, 42, 0.08);
+      background: linear-gradient(135deg, #4f46e5, #6366f1); color: #fff;
+      box-shadow: 0 3px 10px rgba(79, 70, 229, 0.3);
     }
 
-    .field-label {
-      display: block;
-      font-size: 13px;
-      font-weight: 800;
-      color: #475569;
-      margin-bottom: 8px;
-      margin-top: 14px;
+    .sec-title {
+      display: block; font-size: 13px; font-weight: 800; color: #475569;
+      margin: 14px 0 8px 0;
     }
-
-    .mode-grid {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 10px;
-    }
+    .mode-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
     .mode-card {
-      border: 2px solid var(--line);
-      background: #fff;
-      border-radius: 16px;
-      padding: 14px 12px;
-      text-align: left;
-      cursor: pointer;
-      transition: all .15s;
+      border: 2px solid #cbd5e1; background: #fff; border-radius: 16px;
+      padding: 13px; text-align: left; cursor: pointer; transition: all .15s;
     }
     .mode-card.active {
-      border-color: var(--primary);
-      background: #eef2ff;
-      box-shadow: 0 4px 14px rgba(99, 102, 241, 0.16);
+      border-color: #f97316; background: #fff7ed;
+      box-shadow: 0 4px 14px rgba(249, 115, 22, 0.2);
     }
     .mode-card strong { display: block; font-size: 15px; margin-bottom: 3px; }
     .mode-card span { font-size: 12px; color: var(--muted); }
 
-    .count-row {
-      display: grid;
-      grid-template-columns: repeat(4, 1fr);
-      gap: 8px;
-    }
+    .count-row { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
     .count-btn {
-      border: 2px solid var(--line);
-      background: #fff;
-      border-radius: 14px;
-      padding: 10px;
-      font-size: 14px;
-      font-weight: 800;
-      cursor: pointer;
+      border: 2px solid #cbd5e1; background: #fff; border-radius: 13px;
+      padding: 10px; font-size: 14px; font-weight: 800; cursor: pointer;
     }
-    .count-btn.active {
-      border-color: var(--primary);
-      background: #eef2ff;
-      color: var(--primary-dark);
-    }
+    .count-btn.active { border-color: #4f46e5; background: #eef2ff; color: #3730a3; }
 
-    .names-grid {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 8px;
-    }
-    .name-input-wrap {
+    /* Player Setup with Student Avatars */
+    .player-setup-list { display: flex; flex-direction: column; gap: 10px; }
+    .player-setup-row {
+      background: #f8fafc;
+      border: 2px solid #e2e8f0;
+      border-radius: 16px;
+      padding: 10px 12px;
       display: flex;
+      flex-wrap: wrap;
       align-items: center;
-      gap: 8px;
-      background: #fff;
-      border: 1.5px solid var(--line);
-      border-radius: 14px;
-      padding: 7px 10px;
+      gap: 10px;
     }
-    .name-input-wrap span {
-      width: 28px; height: 28px; border-radius: 9px;
-      display: grid; place-items: center; font-size: 16px; color: #fff; flex-shrink: 0;
+    .avatar-picker {
+      display: flex; gap: 5px; flex-wrap: wrap;
     }
-    .name-input-wrap input {
-      border: 0; outline: 0; width: 100%;
-      font-size: 14px; font-weight: 700; color: var(--ink);
-      background: transparent;
+    .av-opt {
+      width: 38px; height: 38px; border-radius: 50%;
+      border: 2.5px solid transparent;
+      background: #fff; padding: 2px; cursor: pointer;
+      display: grid; place-items: center;
+      transition: transform .12s, border-color .12s;
     }
+    .av-opt.selected {
+      border-color: #f97316;
+      background: #fff7ed;
+      transform: scale(1.1);
+      box-shadow: 0 3px 8px rgba(249, 115, 22, 0.3);
+    }
+    .av-opt svg { width: 100%; height: 100%; display: block; }
+
+    .name-box {
+      flex: 1; min-width: 130px;
+      border: 2px solid #cbd5e1; border-radius: 12px; background: #fff;
+      padding: 8px 12px; font-size: 14px; font-weight: 800; outline: 0;
+    }
+    .name-box:focus { border-color: #4f46e5; }
 
     .code-box {
-      background: linear-gradient(135deg, #eef2ff, #f5f3ff);
-      border: 2px dashed #a5b4fc;
-      border-radius: 18px;
-      padding: 16px;
-      text-align: center;
-      margin-top: 12px;
+      background: linear-gradient(135deg, #eef2ff, #fef3c7);
+      border: 2px dashed #f59e0b;
+      border-radius: 18px; padding: 16px; text-align: center; margin-top: 12px;
     }
     .code-big {
-      font-family: 'Jua', sans-serif;
-      font-size: 40px;
-      letter-spacing: 6px;
-      color: var(--primary-dark);
-      margin: 4px 0;
+      font-family: 'Jua', sans-serif; font-size: 42px; letter-spacing: 6px;
+      color: #b45309; margin: 4px 0;
     }
-
     .join-input {
-      width: 100%;
-      text-align: center;
-      font-family: 'Jua', sans-serif;
-      font-size: 32px;
-      letter-spacing: 8px;
-      padding: 12px;
-      border-radius: 16px;
-      border: 2px solid var(--line);
-      outline: 0;
-      margin-bottom: 10px;
+      width: 100%; text-align: center; font-family: 'Jua', sans-serif;
+      font-size: 32px; letter-spacing: 8px; padding: 12px;
+      border-radius: 16px; border: 2px solid #cbd5e1; outline: 0; margin-bottom: 10px;
     }
-    .join-input:focus { border-color: var(--primary); }
 
-    /* 3D Tactile Buttons */
+    /* 3D Glossy Buttons */
     .btn-3d {
-      border: 0;
-      border-radius: 16px;
-      padding: 13px 20px;
-      font-size: 16px;
-      font-weight: 800;
-      color: #fff;
-      cursor: pointer;
+      border: 0; border-radius: 16px; padding: 13px 20px;
+      font-size: 16px; font-weight: 800; color: #fff; cursor: pointer;
+      display: inline-flex; align-items: center; justify-content: center; gap: 6px;
       transition: transform .1s, box-shadow .1s;
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      gap: 6px;
     }
     .btn-3d:active:not(:disabled) { transform: translateY(3px); }
-    .btn-3d:disabled { opacity: 0.5; cursor: not-allowed; }
+    .btn-3d:disabled { opacity: 0.55; cursor: not-allowed; }
+    .btn-gold { background: linear-gradient(180deg, #fbbf24, #f59e0b); color: #451a03; box-shadow: 0 5px 0 #b45309; }
+    .btn-gold:active:not(:disabled) { box-shadow: 0 2px 0 #b45309; }
+    .btn-indigo { background: linear-gradient(180deg, #6366f1, #4f46e5); box-shadow: 0 5px 0 #3730a3; }
+    .btn-indigo:active:not(:disabled) { box-shadow: 0 2px 0 #3730a3; }
+    .btn-coral { background: linear-gradient(180deg, #fb7185, #e11d48); box-shadow: 0 5px 0 #9f1239; }
+    .btn-coral:active:not(:disabled) { box-shadow: 0 2px 0 #9f1239; }
+    .btn-mint { background: linear-gradient(180deg, #34d399, #10b981); box-shadow: 0 5px 0 #047857; }
+    .btn-mint:active:not(:disabled) { box-shadow: 0 2px 0 #047857; }
+    .btn-sky { background: linear-gradient(180deg, #38bdf8, #0284c7); box-shadow: 0 5px 0 #0369a1; }
+    .btn-sky:active:not(:disabled) { box-shadow: 0 2px 0 #0369a1; }
+    .btn-slate { background: linear-gradient(180deg, #94a3b8, #64748b); box-shadow: 0 5px 0 #334155; }
+    .btn-slate:active:not(:disabled) { box-shadow: 0 2px 0 #334155; }
 
-    .btn-indigo { background: linear-gradient(180deg, #6366f1, #4f46e5); box-shadow: 0 5px 0 var(--primary-dark); }
-    .btn-indigo:active:not(:disabled) { box-shadow: 0 2px 0 var(--primary-dark); }
-
-    .btn-coral { background: linear-gradient(180deg, #fb923c, #f97316); box-shadow: 0 5px 0 var(--coral-dark); }
-    .btn-coral:active:not(:disabled) { box-shadow: 0 2px 0 var(--coral-dark); }
-
-    .btn-mint { background: linear-gradient(180deg, #34d399, #10b981); box-shadow: 0 5px 0 var(--mint-dark); }
-    .btn-mint:active:not(:disabled) { box-shadow: 0 2px 0 var(--mint-dark); }
-
-    .btn-sky { background: linear-gradient(180deg, #38bdf8, #0ea5e9); box-shadow: 0 5px 0 var(--sky-dark); }
-    .btn-sky:active:not(:disabled) { box-shadow: 0 2px 0 var(--sky-dark); }
-
-    .btn-slate { background: linear-gradient(180deg, #94a3b8, #64748b); box-shadow: 0 5px 0 #475569; }
-    .btn-slate:active:not(:disabled) { box-shadow: 0 2px 0 #475569; }
-
-    /* Game View */
-    .hidden { display: none !important; }
-
+    /* Players Bar */
     .players-grid {
-      width: 100%;
-      max-width: 1020px;
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
-      gap: 10px;
-      margin-bottom: 12px;
+      width: 100%; max-width: 1120px;
+      display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+      gap: 10px; margin-bottom: 12px;
     }
     .p-card {
-      background: var(--surface);
-      border: 2px solid rgba(255,255,255,0.9);
-      border-radius: 18px;
-      padding: 10px 14px;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      box-shadow: 0 6px 18px rgba(15, 23, 42, 0.05);
+      background: rgba(255, 255, 255, 0.94);
+      border: 2.5px solid rgba(255,255,255,0.6);
+      border-radius: 18px; padding: 9px 13px;
+      display: flex; align-items: center; justify-content: space-between;
+      box-shadow: 0 8px 20px rgba(0, 0, 0, 0.2);
       transition: all .2s;
     }
     .p-card.active {
-      border-color: var(--primary);
-      background: #ffffff;
-      box-shadow: 0 10px 25px rgba(99, 102, 241, 0.18);
+      border-color: #fbbf24;
+      background: linear-gradient(135deg, #fffbeb 0%, #ffffff 100%);
+      box-shadow: 0 0 0 3px rgba(251, 191, 36, 0.45), 0 12px 24px rgba(0,0,0,0.3);
       transform: translateY(-2px);
     }
     .p-left { display: flex; align-items: center; gap: 10px; }
-    .p-avatar {
-      width: 38px; height: 38px; border-radius: 12px;
-      display: grid; place-items: center; font-size: 20px; color: #fff;
-      box-shadow: 0 3px 8px rgba(0,0,0,0.12);
+    .p-av {
+      width: 42px; height: 42px; border-radius: 50%;
+      padding: 2px; border: 2.5px solid #fff;
+      box-shadow: 0 3px 8px rgba(0,0,0,0.2); flex-shrink: 0;
     }
-    .p-name { font-weight: 800; font-size: 15px; }
-    .p-meta { font-size: 11px; color: var(--muted); font-weight: 600; }
-    .p-score { font-family: 'Jua', sans-serif; font-size: 24px; color: var(--primary); }
+    .p-av svg { width: 100%; height: 100%; display: block; }
+    .p-name { font-weight: 900; font-size: 15px; }
+    .p-meta { font-size: 11px; color: var(--muted); font-weight: 700; }
+    .p-score { font-family: 'Jua', sans-serif; font-size: 25px; color: #d97706; }
 
-    /* 3D Board Container */
-    .board-shell {
-      width: 100%;
-      max-width: 1020px;
-      background: linear-gradient(180deg, #ffffff 0%, #f8fafc 100%);
-      border: 2px solid #fff;
+    /* 9x9 Marble Board (32 Perimeter Cells!) */
+    .board-frame {
+      width: 100%; max-width: 1120px;
+      background: linear-gradient(145deg, #065f46 0%, #047857 50%, #064e3b 100%);
+      border: 4px solid #fbbf24;
       border-radius: 28px;
-      padding: 14px;
-      box-shadow: 0 18px 44px rgba(15, 23, 42, 0.08);
+      padding: 12px;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.5), inset 0 0 30px rgba(0, 0, 0, 0.25);
     }
 
     .board {
       display: grid;
-      grid-template-columns: repeat(6, 1fr);
-      grid-template-rows: repeat(6, minmax(72px, 1fr));
-      gap: 8px;
+      grid-template-columns: repeat(9, 1fr);
+      grid-template-rows: repeat(9, minmax(56px, 1fr));
+      gap: 5px;
     }
 
     .cell {
       background: #ffffff;
-      border: 1.5px solid #e2e8f0;
-      border-radius: 16px;
-      box-shadow: 0 4px 0 #cbd5e1;
+      border-radius: 12px;
+      border: 1.5px solid #cbd5e1;
+      box-shadow: 0 3px 0 #94a3b8;
       display: flex;
       flex-direction: column;
       align-items: center;
-      justify-content: center;
-      padding: 4px;
+      justify-content: flex-start;
+      overflow: hidden;
       position: relative;
-      min-height: 72px;
+      min-height: 58px;
       user-select: none;
       transition: transform .15s, box-shadow .15s;
     }
-    .cell.active-cell {
-      border-color: var(--primary);
-      background: #eef2ff;
-      box-shadow: 0 4px 0 #818cf8, 0 0 0 3px rgba(99, 102, 241, 0.22);
-      transform: translateY(-2px);
-      z-index: 2;
+    .cell-band {
+      width: 100%;
+      height: 11px;
+      flex-shrink: 0;
     }
-    .cell-idx {
-      position: absolute;
-      top: 4px; left: 7px;
-      font-size: 10px; font-weight: 800; color: #94a3b8;
+    .band-top { background: linear-gradient(90deg, #f43f5e, #fb7185); }
+    .band-right { background: linear-gradient(90deg, #0ea5e9, #38bdf8); }
+    .band-bottom { background: linear-gradient(90deg, #10b981, #34d399); }
+    .band-left { background: linear-gradient(90deg, #8b5cf6, #a78bfa); }
+
+    .cell.corner {
+      justify-content: center;
+      border-width: 2px;
+    }
+    .cell.corner .cell-band { display: none; }
+    .cell.start-c { background: linear-gradient(135deg, #fef08a, #fde047); border-color: #eab308; box-shadow: 0 4px 0 #ca8a04; }
+    .cell.island-c { background: linear-gradient(135deg, #bae6fd, #7dd3fc); border-color: #0284c7; box-shadow: 0 4px 0 #0369a1; }
+    .cell.plane-c { background: linear-gradient(135deg, #e0e7ff, #c7d2fe); border-color: #4f46e5; box-shadow: 0 4px 0 #3730a3; }
+    .cell.fest-c { background: linear-gradient(135deg, #fbcfe8, #f9a8d4); border-color: #db2777; box-shadow: 0 4px 0 #9d174d; }
+
+    .cell.key-c { background: linear-gradient(180deg, #fef9c3, #fef08a); border-color: #f59e0b; }
+    .cell.key-c .cell-band { background: linear-gradient(90deg, #f59e0b, #fbbf24); }
+    .cell.ev-c { background: #f8fafc; }
+
+    .cell.active-cell {
+      box-shadow: 0 0 0 3px #fbbf24, 0 5px 14px rgba(251, 191, 36, 0.7);
+      transform: scale(1.06);
+      z-index: 5;
+    }
+    .cell.fly-target {
+      cursor: pointer;
+      animation: pulseFly 0.8s infinite alternate;
+      box-shadow: 0 0 0 3px #38bdf8;
+    }
+    @keyframes pulseFly {
+      from { transform: scale(1); }
+      to { transform: scale(1.06); }
+    }
+
+    .cell-body {
+      flex: 1;
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      padding: 2px;
     }
     .cell-main {
       font-family: 'Jua', sans-serif;
-      font-size: clamp(22px, 3.2vw, 32px);
+      font-size: clamp(18px, 2.3vw, 25px);
+      line-height: 1;
       color: var(--ink);
-      line-height: 1.05;
     }
+    .cell.corner .cell-main { font-size: clamp(19px, 2.5vw, 26px); }
     .cell-sub {
-      font-size: 10px; font-weight: 700; color: var(--muted); margin-top: 2px;
+      font-size: 9px; font-weight: 800; color: #475569; margin-top: 2px; text-align: center;
     }
-
-    .cell.start { background: #ecfdf5; border-color: #6ee7b7; box-shadow: 0 4px 0 #34d399; }
-    .cell.start .cell-main { font-size: clamp(14px, 2vw, 18px); color: #047857; }
-    .cell.gold { background: #fffbeb; border-color: #fcd34d; box-shadow: 0 4px 0 #f59e0b; }
-    .cell.bonus { background: #eff6ff; border-color: #93c5fd; box-shadow: 0 4px 0 #3b82f6; }
-    .cell.rest { background: #fdf2f8; border-color: #f9a8d4; box-shadow: 0 4px 0 #ec4899; }
-    .cell.back { background: #fef2f2; border-color: #fca5a5; box-shadow: 0 4px 0 #ef4444; }
 
     .tokens {
-      position: absolute;
-      bottom: 4px; right: 5px;
-      display: flex; gap: 3px;
+      position: absolute; bottom: 2px; right: 2px;
+      display: flex; gap: 2px; flex-wrap: wrap; justify-content: flex-end;
     }
     .token {
       width: 22px; height: 22px; border-radius: 50%;
-      display: grid; place-items: center; font-size: 12px; color: #fff;
       border: 2px solid #fff;
-      box-shadow: 0 2px 5px rgba(0,0,0,0.22);
+      box-shadow: 0 2px 5px rgba(0,0,0,0.35);
+      overflow: hidden; background: #fff;
     }
+    .token svg { width: 100%; height: 100%; display: block; }
 
-    /* Center Stage */
+    /* Center 7x7 Stage */
     .center-stage {
-      grid-column: 2 / 6;
-      grid-row: 2 / 6;
-      background: radial-gradient(circle at top, #ffffff 0%, #f8fafc 100%);
-      border: 2px solid #e2e8f0;
+      grid-column: 2 / 9;
+      grid-row: 2 / 9;
+      background:
+        radial-gradient(circle at center, rgba(255,255,255,0.97) 0%, rgba(241,245,249,0.95) 100%);
+      border: 3px solid #fbbf24;
       border-radius: 22px;
       padding: 18px;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      justify-content: center;
-      text-align: center;
-      gap: 12px;
-      box-shadow: inset 0 2px 10px rgba(15, 23, 42, 0.03);
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      text-align: center; gap: 11px;
+      box-shadow: inset 0 4px 20px rgba(15, 23, 42, 0.08);
+      position: relative;
     }
 
     .turn-chip {
-      display: inline-flex; align-items: center; gap: 7px;
-      padding: 6px 15px; border-radius: 999px;
-      background: #eef2ff; color: #3730a3;
-      border: 1.5px solid #c7d2fe;
-      font-size: 14px; font-weight: 800;
+      display: inline-flex; align-items: center; gap: 8px;
+      padding: 6px 16px; border-radius: 999px;
+      background: linear-gradient(90deg, #eef2ff, #fef3c7);
+      border: 2px solid #fbbf24;
+      font-size: 14px; font-weight: 900; color: #1e293b;
     }
+    .turn-chip-av { width: 24px; height: 24px; border-radius: 50%; overflow: hidden; }
+    .turn-chip-av svg { width: 100%; height: 100%; display: block; }
 
-    .stage-title {
-      margin: 0;
-      font-size: clamp(18px, 2.5vw, 24px);
-      font-weight: 800;
-      color: var(--ink);
-    }
-    .stage-sub {
-      margin: 0;
-      font-size: 13px;
-      color: var(--muted);
-    }
+    .stage-title { margin: 0; font-size: clamp(18px, 2.5vw, 25px); color: var(--ink); }
+    .stage-sub { margin: 0; font-size: 13px; color: #475569; font-weight: 600; }
 
-    /* 3D Dice */
     .dice-wrap {
-      width: 78px; height: 78px;
-      border-radius: 22px;
-      background: linear-gradient(145deg, #ffffff, #f1f5f9);
-      border: 2.5px solid #cbd5e1;
-      box-shadow: 0 8px 0 #94a3b8, 0 14px 24px rgba(15, 23, 42, 0.12);
-      display: grid;
-      place-items: center;
-      font-size: 42px;
-      font-family: 'Jua', sans-serif;
-      color: var(--ink);
+      width: 82px; height: 82px; border-radius: 22px;
+      background: linear-gradient(145deg, #ffffff, #e2e8f0);
+      border: 3px solid #f59e0b;
+      box-shadow: 0 8px 0 #b45309, 0 14px 24px rgba(0, 0, 0, 0.22);
+      display: grid; place-items: center;
+      font-family: 'Jua', sans-serif; font-size: 46px; color: var(--ink);
     }
-    .dice-wrap.rolling { animation: diceSpin .35s infinite linear; }
+    .dice-wrap.rolling { animation: diceSpin .3s infinite linear; }
     @keyframes diceSpin {
       0% { transform: rotate(0deg) scale(1.06); }
       25% { transform: rotate(-14deg) scale(1.12); }
@@ -462,25 +384,20 @@
       100% { transform: rotate(0deg) scale(1); }
     }
 
-    /* Combine Tiles */
-    .combine-row {
-      display: flex; align-items: center; justify-content: center;
-      gap: 10px; flex-wrap: wrap;
-    }
+    /* Combine & Golden Key Cards */
+    .combine-row { display: flex; align-items: center; justify-content: center; gap: 10px; flex-wrap: wrap; }
     .c-tile {
       width: 72px; height: 80px; border-radius: 18px;
       display: grid; place-items: center;
       font-family: 'Jua', sans-serif; font-size: 38px;
-      border: 2px solid #cbd5e1;
-      background: #fff;
-      box-shadow: 0 5px 0 #cbd5e1;
+      border: 2.5px solid #cbd5e1; background: #fff; box-shadow: 0 5px 0 #94a3b8;
     }
-    .c-tile.base { background: #eff6ff; border-color: #93c5fd; color: #1d4ed8; box-shadow: 0 5px 0 #60a5fa; }
-    .c-tile.pick { background: #fff7ed; border-color: #fdba74; color: #c2410c; box-shadow: 0 5px 0 #fb923c; }
+    .c-tile.base { background: #eff6ff; border-color: #60a5fa; color: #1d4ed8; box-shadow: 0 5px 0 #3b82f6; }
+    .c-tile.pick { background: #fff7ed; border-color: #fb923c; color: #c2410c; box-shadow: 0 5px 0 #ea580c; }
     .c-tile.result {
-      width: 90px; height: 94px; font-size: 48px;
-      background: #ecfdf5; border-color: #34d399; color: #047857;
-      box-shadow: 0 6px 0 #10b981;
+      width: 92px; height: 96px; font-size: 50px;
+      background: #ecfdf5; border-color: #10b981; color: #047857;
+      box-shadow: 0 6px 0 #059669;
       animation: popScale .32s cubic-bezier(.18,.89,.32,1.28);
     }
     @keyframes popScale {
@@ -488,77 +405,73 @@
       100% { transform: scale(1); opacity: 1; }
     }
 
-    .deck-grid {
-      display: flex; flex-wrap: wrap; justify-content: center; gap: 7px; max-width: 440px;
+    .golden-box {
+      background: linear-gradient(135deg, #fef08a 0%, #fde047 100%);
+      border: 3px solid #d97706;
+      border-radius: 22px;
+      padding: 18px 24px;
+      box-shadow: 0 10px 25px rgba(217, 119, 6, 0.3);
+      max-width: 360px;
+      animation: popScale .32s cubic-bezier(.18,.89,.32,1.28);
     }
-    .deck-btn {
-      width: 46px; height: 46px; border-radius: 13px;
-      border: 2px solid #fdba74;
-      background: #fff7ed; color: #9a3412;
-      box-shadow: 0 3px 0 #fb923c;
-      font-family: 'Jua', sans-serif; font-size: 21px;
-      cursor: pointer;
-    }
-    .deck-btn:active { transform: translateY(2px); box-shadow: 0 1px 0 #fb923c; }
 
-    /* Equal-size Action Buttons */
+    .deck-grid { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; max-width: 450px; }
+    .deck-btn {
+      width: 44px; height: 44px; border-radius: 12px;
+      border: 2px solid #fb923c; background: #fff7ed; color: #9a3412;
+      box-shadow: 0 3px 0 #ea580c; font-family: 'Jua', sans-serif; font-size: 20px; cursor: pointer;
+    }
+    .deck-btn:active { transform: translateY(2px); box-shadow: 0 1px 0 #ea580c; }
+
     .equal-actions {
-      display: flex;
-      gap: 10px;
-      width: 100%;
-      max-width: 380px;
+      display: flex; gap: 10px; width: 100%; max-width: 380px;
     }
     .equal-actions .btn-3d {
-      flex: 1;
-      font-size: 16px;
-      padding: 12px 10px;
-      white-space: nowrap;
+      flex: 1; font-size: 16px; padding: 12px 10px; white-space: nowrap;
     }
 
     .word-bank {
-      width: 100%; max-width: 1020px;
-      margin-top: 12px;
-      background: var(--surface);
-      border: 1.5px solid #fff;
-      border-radius: 18px;
-      padding: 12px 16px;
-      box-shadow: 0 6px 18px rgba(15, 23, 42, 0.04);
+      width: 100%; max-width: 1120px; margin-top: 12px;
+      background: rgba(255,255,255,0.92); border: 2px solid rgba(251,191,36,0.5);
+      border-radius: 18px; padding: 12px 16px;
     }
-    .word-bank h3 { margin: 0 0 8px 0; font-size: 13px; color: var(--muted); }
+    .word-bank h3 { margin: 0 0 8px 0; font-size: 13px; color: #475569; }
     .chips { display: flex; flex-wrap: wrap; gap: 7px; }
     .chip {
       border: 1.5px solid #c7d2fe; background: #eef2ff; color: #3730a3;
-      border-radius: 999px; padding: 5px 12px;
-      font-family: 'Jua', sans-serif; font-size: 16px; cursor: pointer;
+      border-radius: 999px; padding: 5px 12px; font-family: 'Jua', sans-serif; font-size: 16px; cursor: pointer;
     }
 
-    footer { margin-top: 14px; font-size: 12px; color: var(--muted); }
+    footer { margin-top: 14px; font-size: 12px; color: #cbd5e1; }
 
-    @media (max-width: 700px) {
-      .board { gap: 5px; grid-template-rows: repeat(6, minmax(56px, 1fr)); }
-      .cell { min-height: 56px; border-radius: 12px; box-shadow: 0 3px 0 #cbd5e1; }
+    @media (max-width: 760px) {
+      .board { gap: 3px; grid-template-rows: repeat(9, minmax(42px, 1fr)); }
+      .cell { min-height: 42px; border-radius: 8px; }
+      .cell-band { height: 7px; }
       .cell-sub { display: none; }
-      .center-stage { padding: 10px; gap: 8px; }
-      .c-tile { width: 54px; height: 62px; font-size: 28px; }
-      .c-tile.result { width: 70px; height: 74px; font-size: 38px; }
+      .cell-main { font-size: 15px; }
+      .cell.corner .cell-main { font-size: 16px; }
+      .center-stage { padding: 10px 8px; gap: 7px; }
+      .c-tile { width: 48px; height: 54px; font-size: 25px; }
+      .c-tile.result { width: 64px; height: 68px; font-size: 34px; }
       .equal-actions .btn-3d { font-size: 14px; padding: 11px 6px; }
-      .names-grid { grid-template-columns: 1fr; }
+      .token { width: 15px; height: 15px; }
     }
   </style>
 </head>
 <body>
   <header class="topbar">
-    <div class="logo">
-      <div class="logo-icon">🎲</div>
+    <div class="brand">
+      <div class="brand-gem">🎲</div>
       <div>
-        <h1>한글 브루마블</h1>
-        <p>느린학습자 배움연구소 · 글자 합체 보드게임</p>
+        <h1 class="jua">한글 부루마블</h1>
+        <p>느린학습자 배움연구소 · 32칸 어드벤처 보드게임</p>
       </div>
     </div>
-    <div class="top-actions">
-      <span id="roomBadge" class="badge-room hidden"></span>
-      <button id="soundToggleBtn" class="btn-ghost" onclick="toggleSound()">🔊 소리 켜짐</button>
-      <button id="backLobbyBtn" class="btn-ghost hidden" onclick="leaveToLobby()">🏠 처음으로</button>
+    <div class="top-btns">
+      <span id="roomBadge" class="room-pill hidden"></span>
+      <button id="soundToggleBtn" class="btn-top" onclick="toggleSound()">🔊 소리 켜짐</button>
+      <button id="backLobbyBtn" class="btn-top hidden" onclick="leaveToLobby()">🏠 처음으로</button>
     </div>
   </header>
 
@@ -570,74 +483,67 @@
       <button id="tab-join" onclick="setLobbyTab('join')">🔑 방 들어가기</button>
     </div>
 
-    <!-- Mode Select (for local & host) -->
     <div id="modeSection">
-      <label class="field-label">어떤 보드판으로 놀까요?</label>
+      <label class="sec-title">어떤 보드판으로 모험할까요?</label>
       <div class="mode-grid">
         <button id="lmode-cv" class="mode-card active" onclick="selectLobbyMode('cv')">
           <strong>🧩 자음 + 모음 합체</strong>
-          <span>ㄱ + ㅏ = 가 · 기초 읽기</span>
+          <span>32칸 · 자음+쌍자음+특수칸</span>
         </button>
         <button id="lmode-batchim" class="mode-card" onclick="selectLobbyMode('batchim')">
-          <strong>🧱 받침 브루마블</strong>
-          <span>가 + ㅁ = 감 · 대표 7받침</span>
+          <strong>🧱 받침 부루마블</strong>
+          <span>32칸 · 글자+대표 7받침</span>
         </button>
       </div>
     </div>
 
     <!-- Local Setup -->
     <div id="localSetup">
-      <label class="field-label">몇 명이서 하나요?</label>
+      <label class="sec-title">몇 명이서 하나요?</label>
       <div class="count-row">
         <button class="count-btn" data-c="1" onclick="selectLocalCount(1)">1명</button>
         <button class="count-btn active" data-c="2" onclick="selectLocalCount(2)">2명</button>
         <button class="count-btn" data-c="3" onclick="selectLocalCount(3)">3명</button>
         <button class="count-btn" data-c="4" onclick="selectLocalCount(4)">4명</button>
       </div>
-      <label class="field-label">플레이어 이름</label>
-      <div class="names-grid" id="localNamesGrid"></div>
-      <button class="btn-3d btn-indigo" style="width:100%; margin-top:18px;" onclick="startLocalGame()">
-        🎲 게임 시작하기
+      <label class="sec-title">캐릭터 고르기 & 이름 쓰기</label>
+      <div class="player-setup-list" id="localPlayersList"></div>
+      <button class="btn-3d btn-gold" style="width:100%; margin-top:18px; font-size:18px;" onclick="startLocalGame()">
+        🎲 모험 출발하기!
       </button>
     </div>
 
-    <!-- Host Multi Setup -->
+    <!-- Host Multi -->
     <div id="hostSetup" class="hidden">
-      <label class="field-label">내 이름 (방장)</label>
-      <div class="name-input-wrap">
-        <span style="background:var(--p1)">🐶</span>
-        <input id="hostNameInput" type="text" value="선생님" maxlength="10" />
-      </div>
+      <label class="sec-title">방장 캐릭터 & 이름</label>
+      <div class="player-setup-row" id="hostProfileRow"></div>
 
       <div id="hostRoomBox" class="hidden">
         <div class="code-box">
-          <div style="font-size:13px; font-weight:700; color:#4338ca;">친구들에게 이 방 코드를 알려주세요!</div>
+          <div style="font-size:13px; font-weight:800; color:#92400e;">친구들에게 이 방 코드를 알려주세요!</div>
           <div class="code-big" id="hostCodeDisplay">----</div>
-          <button class="btn-ghost" onclick="copyInviteLink()">🔗 초대 링크 복사하기</button>
+          <button class="btn-3d btn-indigo" style="padding:8px 16px; font-size:13px;" onclick="copyInviteLink()">🔗 초대 링크 복사</button>
         </div>
-        <label class="field-label">현재 들어온 친구들 (<span id="hostPlayerCount">1</span>/4명)</label>
-        <div id="hostPlayersList" style="font-size:14px; font-weight:700; color:var(--ink); line-height:1.8;"></div>
+        <label class="sec-title">들어온 친구들 (<span id="hostPlayerCount">1</span>/4명)</label>
+        <div id="hostPlayersList" style="font-size:14px; font-weight:700; line-height:1.9;"></div>
         <button class="btn-3d btn-mint" style="width:100%; margin-top:14px;" onclick="startHostedGame()">
           🚀 다 모였어요! 게임 시작
         </button>
       </div>
 
-      <button id="createRoomBtn" class="btn-3d btn-indigo" style="width:100%; margin-top:16px;" onclick="createMultiRoom()">
+      <button id="createRoomBtn" class="btn-3d btn-gold" style="width:100%; margin-top:16px;" onclick="createMultiRoom()">
         🌐 4자리 방 코드 만들기
       </button>
     </div>
 
-    <!-- Join Multi Setup -->
+    <!-- Join Multi -->
     <div id="joinSetup" class="hidden">
-      <label class="field-label">내 이름</label>
-      <div class="name-input-wrap" style="margin-bottom:12px;">
-        <span style="background:var(--p2)">🐱</span>
-        <input id="joinNameInput" type="text" value="친구" maxlength="10" />
-      </div>
-      <label class="field-label">방 코드 4자리 입력</label>
+      <label class="sec-title">내 캐릭터 & 이름</label>
+      <div class="player-setup-row" id="joinProfileRow" style="margin-bottom:12px;"></div>
+      <label class="sec-title">방 코드 4자리 입력</label>
       <input id="joinCodeInput" class="join-input" type="tel" maxlength="4" placeholder="0000" />
-      <div id="joinStatus" style="text-align:center; font-size:13px; font-weight:700; color:var(--primary); min-height:20px; margin-bottom:8px;"></div>
-      <button class="btn-3d btn-indigo" style="width:100%;" onclick="joinMultiRoom()">
+      <div id="joinStatus" style="text-align:center; font-size:13px; font-weight:800; color:#4f46e5; min-height:20px; margin-bottom:8px;"></div>
+      <button class="btn-3d btn-gold" style="width:100%;" onclick="joinMultiRoom()">
         🚪 방 들어가기
       </button>
     </div>
@@ -646,90 +552,165 @@
   <!-- GAME VIEW -->
   <section id="gameView" class="hidden" style="width:100%; display:flex; flex-direction:column; align-items:center;">
     <div class="players-grid" id="playersGrid"></div>
-    <div class="board-shell">
+    <div class="board-frame">
       <div class="board" id="board">
         <div class="center-stage" id="centerStage"></div>
       </div>
     </div>
     <div class="word-bank">
-      <h3>✨ 만든 글자 모음 (터치하면 소리를 다시 들려드려요!)</h3>
+      <h3>✨ 모험에서 만든 글자 모음 (눌러서 소리 다시 듣기)</h3>
       <div class="chips" id="wordChips">
         <span style="font-size:13px; color:#94a3b8;">주사위를 굴려 첫 글자를 만들어 보세요!</span>
       </div>
     </div>
   </section>
 
-  <footer>느린학습자 배움연구소 · 모든 태블릿·스마트폰·PC 브라우저 지원</footer>
+  <footer>느린학습자 배움연구소 · 모든 기기에서 무료로 함께 즐기는 한글 부루마블</footer>
 
   <script>
-    // ---------- Hangul Math ----------
+    // ---------- 6 Cute Student Face SVGs (3 Boys + 3 Girls) ----------
+    const AVATARS = [
+      {
+        id: 'boy1', name: '민준', bg: '#dbeafe',
+        svg: `<svg viewBox="0 0 64 64"><circle cx="32" cy="32" r="30" fill="#dbeafe"/><circle cx="32" cy="36" r="18" fill="#fde0c8"/><path d="M14 29c2-11 10-16 18-16s16 5 18 16c-5-4-11-5-18-5s-13 1-18 5z" fill="#1e293b"/><path d="M13 24c4-9 12-13 19-13s15 4 19 13H13z" fill="#2563eb"/><rect x="13" y="22" width="38" height="4" rx="2" fill="#1d4ed8"/><circle cx="25" cy="36" r="2.6" fill="#1e293b"/><circle cx="39" cy="36" r="2.6" fill="#1e293b"/><circle cx="20" cy="40" r="3" fill="#fda4af" opacity="0.7"/><circle cx="44" cy="40" r="3" fill="#fda4af" opacity="0.7"/><path d="M27 43c2.5 2.5 7.5 2.5 10 0" stroke="#9a3412" stroke-width="2.4" fill="none" stroke-linecap="round"/></svg>`
+      },
+      {
+        id: 'boy2', name: '서준', bg: '#dcfce7',
+        svg: `<svg viewBox="0 0 64 64"><circle cx="32" cy="32" r="30" fill="#dcfce7"/><circle cx="32" cy="36" r="18" fill="#fde0c8"/><path d="M14 33c0-13 8-20 18-20s18 7 18 20c-3-6-9-9-18-9s-15 3-18 9z" fill="#334155"/><circle cx="24.5" cy="36" r="5.5" fill="none" stroke="#1e293b" stroke-width="2"/><circle cx="39.5" cy="36" r="5.5" fill="none" stroke="#1e293b" stroke-width="2"/><line x1="30" y1="36" x2="34" y2="36" stroke="#1e293b" stroke-width="2"/><circle cx="24.5" cy="36" r="2.2" fill="#1e293b"/><circle cx="39.5" cy="36" r="2.2" fill="#1e293b"/><path d="M27 44c2.5 2 7.5 2 10 0" stroke="#9a3412" stroke-width="2.2" fill="none" stroke-linecap="round"/></svg>`
+      },
+      {
+        id: 'boy3', name: '도윤', bg: '#fef3c7',
+        svg: `<svg viewBox="0 0 64 64"><circle cx="32" cy="32" r="30" fill="#fef3c7"/><circle cx="32" cy="36" r="18" fill="#fbd3b6"/><path d="M14 32c1-13 9-19 18-19 10 0 17 6 18 19-4-5-9-7-13-6l-5-4-5 4c-4-1-9 1-13 6z" fill="#451a03"/><circle cx="25" cy="36" r="2.6" fill="#1e293b"/><circle cx="39" cy="36" r="2.6" fill="#1e293b"/><circle cx="20" cy="40" r="3" fill="#fb7185" opacity="0.55"/><circle cx="44" cy="40" r="3" fill="#fb7185" opacity="0.55"/><path d="M26 42c3 3.5 9 3.5 12 0z" fill="#ef4444"/></svg>`
+      },
+      {
+        id: 'girl1', name: '서연', bg: '#fce7f3',
+        svg: `<svg viewBox="0 0 64 64"><circle cx="32" cy="32" r="30" fill="#fce7f3"/><circle cx="13" cy="24" r="7" fill="#3b2314"/><circle cx="51" cy="24" r="7" fill="#3b2314"/><circle cx="32" cy="36" r="18" fill="#fde0c8"/><path d="M14 34c0-13 8-20 18-20s18 7 18 20c-4-6-10-9-18-9s-14 3-18 9z" fill="#3b2314"/><circle cx="16" cy="21" r="3" fill="#ec4899"/><circle cx="48" cy="21" r="3" fill="#ec4899"/><circle cx="25" cy="36" r="2.6" fill="#1e293b"/><circle cx="39" cy="36" r="2.6" fill="#1e293b"/><circle cx="20" cy="40" r="3.2" fill="#f472b6" opacity="0.6"/><circle cx="44" cy="40" r="3.2" fill="#f472b6" opacity="0.6"/><path d="M27 43c2.5 2.5 7.5 2.5 10 0" stroke="#be185d" stroke-width="2.3" fill="none" stroke-linecap="round"/></svg>`
+      },
+      {
+        id: 'girl2', name: '지우', bg: '#ede9fe',
+        svg: `<svg viewBox="0 0 64 64"><circle cx="32" cy="32" r="30" fill="#ede9fe"/><path d="M13 38c0-16 8-24 19-24s19 8 19 24v8H13v-8z" fill="#27272a"/><circle cx="32" cy="36" r="17" fill="#fde0c8"/><path d="M15 32c2-10 8-15 17-15s15 5 17 15c-4-4-10-6-17-6s-13 2-17 6z" fill="#27272a"/><path d="M16 25c5-7 27-7 32 0" stroke="#f43f5e" stroke-width="4" fill="none" stroke-linecap="round"/><circle cx="25" cy="36" r="2.5" fill="#1e293b"/><circle cx="39" cy="36" r="2.5" fill="#1e293b"/><circle cx="20" cy="40" r="3" fill="#fda4af" opacity="0.7"/><circle cx="44" cy="40" r="3" fill="#fda4af" opacity="0.7"/><path d="M28 43c2 2 6 2 8 0" stroke="#be123c" stroke-width="2.2" fill="none" stroke-linecap="round"/></svg>`
+      },
+      {
+        id: 'girl3', name: '하은', bg: '#ffedd5',
+        svg: `<svg viewBox="0 0 64 64"><circle cx="32" cy="32" r="30" fill="#ffedd5"/><path d="M14 40c0-17 8-25 18-25s18 8 18 25v6H14v-6z" fill="#5c3a21"/><circle cx="32" cy="36" r="17" fill="#fde0c8"/><path d="M15 31c2-9 9-14 17-14s15 5 17 14c-4-4-10-6-17-6s-13 2-17 6z" fill="#5c3a21"/><polygon points="43,20 44.5,23 48,23.5 45.5,25.5 46,29 43,27.2 40,29 40.5,25.5 38,23.5 41.5,23" fill="#fbbf24"/><circle cx="25" cy="36" r="2.5" fill="#1e293b"/><circle cx="39" cy="36" r="2.5" fill="#1e293b"/><circle cx="20" cy="40" r="3" fill="#fb7185" opacity="0.6"/><circle cx="44" cy="40" r="3" fill="#fb7185" opacity="0.6"/><path d="M27 43c2.5 2.5 7.5 2.5 10 0" stroke="#9a3412" stroke-width="2.3" fill="none" stroke-linecap="round"/></svg>`
+      }
+    ];
+
+    const COLORS = ['var(--p1)', 'var(--p2)', 'var(--p3)', 'var(--p4)'];
+
+    // ---------- 9x9 Perimeter Coordinates (32 cells clockwise from top-left) ----------
+    const COORDS = [
+      // Top row: 0..8
+      [1,1],[2,1],[3,1],[4,1],[5,1],[6,1],[7,1],[8,1],[9,1],
+      // Right col: 9..15
+      [9,2],[9,3],[9,4],[9,5],[9,6],[9,7],[9,8],
+      // Bottom row: 16..24 (right to left)
+      [9,9],[8,9],[7,9],[6,9],[5,9],[4,9],[3,9],[2,9],[1,9],
+      // Left col: 25..31 (bottom to top)
+      [1,8],[1,7],[1,6],[1,5],[1,4],[1,3],[1,2]
+    ];
+
+    function edgeSide(idx) {
+      if (idx >= 1 && idx <= 7) return 'band-top';
+      if (idx >= 9 && idx <= 15) return 'band-right';
+      if (idx >= 17 && idx <= 23) return 'band-bottom';
+      if (idx >= 25 && idx <= 31) return 'band-left';
+      return '';
+    }
+
+    // 32 cells per mode (Every edge has a Golden Key!)
+    const BOARD_CV = [
+      { type:'start', label:'🏁 출발', sub:'완주 +3점', corner:'start-c' },
+      { type:'char', label:'ㄱ', sub:'기역' },
+      { type:'char', label:'ㄴ', sub:'니은' },
+      { type:'char', label:'ㄷ', sub:'디귿' },
+      { type:'key',  label:'🔑', sub:'황금열쇠' },
+      { type:'char', label:'ㄹ', sub:'리을' },
+      { type:'char', label:'ㅁ', sub:'미음' },
+      { type:'char', label:'ㅂ', sub:'비읍' },
+      { type:'island', label:'🏝️ 무인도', sub:'1턴 쉬기', corner:'island-c' },
+
+      { type:'char', label:'ㅅ', sub:'시옷' },
+      { type:'char', label:'ㅇ', sub:'이응' },
+      { type:'key',  label:'🔑', sub:'황금열쇠' },
+      { type:'char', label:'ㅈ', sub:'지읒' },
+      { type:'char', label:'ㅊ', sub:'치읓' },
+      { type:'bonus', label:'⚡', sub:'한번 더!' },
+      { type:'char', label:'ㅋ', sub:'키읔' },
+      { type:'plane', label:'✈️ 비행기', sub:'원하는 칸!', corner:'plane-c' },
+
+      { type:'char', label:'ㅌ', sub:'티읕' },
+      { type:'char', label:'ㅍ', sub:'피읖' },
+      { type:'char', label:'ㅎ', sub:'히읗' },
+      { type:'key',  label:'🔑', sub:'황금열쇠' },
+      { type:'char', label:'ㄲ', sub:'쌍기역' },
+      { type:'char', label:'ㄸ', sub:'쌍디귿' },
+      { type:'back', label:'↩️', sub:'뒤로 2칸' },
+      { type:'fest', label:'🎡 축제', sub:'보너스 +3', corner:'fest-c' },
+
+      { type:'char', label:'ㅃ', sub:'쌍비읍' },
+      { type:'char', label:'ㅆ', sub:'쌍시옷' },
+      { type:'char', label:'ㅉ', sub:'쌍지읒' },
+      { type:'key',  label:'🔑', sub:'황금열쇠' },
+      { type:'char', label:'ㄱ', sub:'기역' },
+      { type:'char', label:'ㅁ', sub:'미음' },
+      { type:'gold', label:'🎁', sub:'보물 +2점' }
+    ];
+
+    const BOARD_BATCHIM = [
+      { type:'start', label:'🏁 출발', sub:'완주 +3점', corner:'start-c' },
+      { type:'char', label:'가', sub:'기본글자' },
+      { type:'char', label:'나', sub:'기본글자' },
+      { type:'char', label:'다', sub:'기본글자' },
+      { type:'key',  label:'🔑', sub:'황금열쇠' },
+      { type:'char', label:'라', sub:'기본글자' },
+      { type:'char', label:'마', sub:'기본글자' },
+      { type:'char', label:'바', sub:'기본글자' },
+      { type:'island', label:'🏝️ 무인도', sub:'1턴 쉬기', corner:'island-c' },
+
+      { type:'char', label:'사', sub:'기본글자' },
+      { type:'char', label:'아', sub:'기본글자' },
+      { type:'key',  label:'🔑', sub:'황금열쇠' },
+      { type:'char', label:'자', sub:'기본글자' },
+      { type:'char', label:'차', sub:'기본글자' },
+      { type:'bonus', label:'⚡', sub:'한번 더!' },
+      { type:'char', label:'하', sub:'기본글자' },
+      { type:'plane', label:'✈️ 비행기', sub:'원하는 칸!', corner:'plane-c' },
+
+      { type:'char', label:'고', sub:'기본글자' },
+      { type:'char', label:'노', sub:'기본글자' },
+      { type:'char', label:'도', sub:'기본글자' },
+      { type:'key',  label:'🔑', sub:'황금열쇠' },
+      { type:'char', label:'소', sub:'기본글자' },
+      { type:'char', label:'모', sub:'기본글자' },
+      { type:'back', label:'↩️', sub:'뒤로 2칸' },
+      { type:'fest', label:'🎡 축제', sub:'보너스 +3', corner:'fest-c' },
+
+      { type:'char', label:'구', sub:'기본글자' },
+      { type:'char', label:'두', sub:'기본글자' },
+      { type:'char', label:'수', sub:'기본글자' },
+      { type:'key',  label:'🔑', sub:'황금열쇠' },
+      { type:'char', label:'기', sub:'기본글자' },
+      { type:'char', label:'시', sub:'기본글자' },
+      { type:'gold', label:'🎁', sub:'보물 +2점' }
+    ];
+
+    const GOLDEN_CARDS = [
+      { title: '🎁 보물상자 발견!', desc: '반짝이는 보물을 찾았어요! +3점!', fn: (p) => { p.score += 3; return 'done'; } },
+      { title: '🚀 로켓 부스터!', desc: '앞으로 3칸 날아가요!', fn: () => 'move3' },
+      { title: '⚡ 번개 찬스!', desc: '주사위를 한 번 더 굴릴 수 있어요!', fn: () => 'rollAgain' },
+      { title: '🌟 칭찬 도장 쾅!', desc: '보너스 점수 +2점을 받았어요!', fn: (p) => { p.score += 2; return 'done'; } },
+      { title: '🏝️ 앗! 태풍을 만났어요', desc: '무인도(8번 칸)로 날아가서 잠깐 쉬어요!', fn: (p) => { p.pos = 8; p.skipNext = true; return 'done'; } },
+      { title: '✈️ 무료 비행기 티켓!', desc: '원하는 글자 칸을 클릭해서 날아가세요!', fn: () => 'fly' }
+    ];
+
     const CHOSEONG = ['ㄱ','ㄲ','ㄴ','ㄷ','ㄸ','ㄹ','ㅁ','ㅂ','ㅃ','ㅅ','ㅆ','ㅇ','ㅈ','ㅉ','ㅊ','ㅋ','ㅌ','ㅍ','ㅎ'];
     const JUNGSEONG = ['ㅏ','ㅐ','ㅑ','ㅒ','ㅓ','ㅔ','ㅕ','ㅖ','ㅗ','ㅘ','ㅙ','ㅚ','ㅛ','ㅜ','ㅝ','ㅞ','ㅟ','ㅠ','ㅡ','ㅢ','ㅣ'];
     const JONGSEONG = ['','ㄱ','ㄲ','ㄳ','ㄴ','ㄵ','ㄶ','ㄷ','ㄹ','ㄺ','ㄻ','ㄼ','ㄽ','ㄾ','ㄿ','ㅀ','ㅁ','ㅂ','ㅄ','ㅅ','ㅆ','ㅇ','ㅈ','ㅊ','ㅋ','ㅌ','ㅍ','ㅎ'];
     const VOWELS = ['ㅏ','ㅑ','ㅓ','ㅕ','ㅗ','ㅛ','ㅜ','ㅠ','ㅡ','ㅣ'];
     const BATCHIMS = ['ㄱ','ㄴ','ㄹ','ㅁ','ㅂ','ㅅ','ㅇ'];
 
-    const COORDS = [
-      [1,1],[2,1],[3,1],[4,1],[5,1],[6,1],
-      [6,2],[6,3],[6,4],[6,5],
-      [6,6],[5,6],[4,6],[3,6],[2,6],[1,6],
-      [1,5],[1,4],[1,3],[1,2]
-    ];
-
-    const BOARD_CV = [
-      { type:'start', label:'출발!', sub:'완주 +3' },
-      { type:'char', label:'ㄱ', sub:'기역' },
-      { type:'char', label:'ㄴ', sub:'니은' },
-      { type:'char', label:'ㄷ', sub:'디귿' },
-      { type:'bonus', label:'⚡', sub:'한번더' },
-      { type:'char', label:'ㄹ', sub:'리을' },
-      { type:'char', label:'ㅁ', sub:'미음' },
-      { type:'gold', label:'🎁', sub:'보너스+2' },
-      { type:'char', label:'ㅂ', sub:'비읍' },
-      { type:'char', label:'ㅅ', sub:'시옷' },
-      { type:'rest', label:'☕', sub:'휴식' },
-      { type:'char', label:'ㅇ', sub:'이응' },
-      { type:'char', label:'ㅈ', sub:'지읒' },
-      { type:'char', label:'ㅊ', sub:'치읓' },
-      { type:'back', label:'↩️', sub:'뒤로1칸' },
-      { type:'char', label:'ㅋ', sub:'키읔' },
-      { type:'char', label:'ㅌ', sub:'티읕' },
-      { type:'bonus', label:'🚀', sub:'앞으로2' },
-      { type:'char', label:'ㅍ', sub:'피읖' },
-      { type:'char', label:'ㅎ', sub:'히읗' }
-    ];
-
-    const BOARD_BATCHIM = [
-      { type:'start', label:'출발!', sub:'완주 +3' },
-      { type:'char', label:'가', sub:'기본글자' },
-      { type:'char', label:'나', sub:'기본글자' },
-      { type:'char', label:'다', sub:'기본글자' },
-      { type:'bonus', label:'⚡', sub:'한번더' },
-      { type:'char', label:'고', sub:'기본글자' },
-      { type:'char', label:'사', sub:'기본글자' },
-      { type:'gold', label:'🎁', sub:'보너스+2' },
-      { type:'char', label:'마', sub:'기본글자' },
-      { type:'char', label:'바', sub:'기본글자' },
-      { type:'rest', label:'☕', sub:'휴식' },
-      { type:'char', label:'아', sub:'기본글자' },
-      { type:'char', label:'자', sub:'기본글자' },
-      { type:'char', label:'노', sub:'기본글자' },
-      { type:'back', label:'↩️', sub:'뒤로1칸' },
-      { type:'char', label:'소', sub:'기본글자' },
-      { type:'char', label:'모', sub:'기본글자' },
-      { type:'bonus', label:'🚀', sub:'앞으로2' },
-      { type:'char', label:'구', sub:'기본글자' },
-      { type:'char', label:'수', sub:'기본글자' }
-    ];
-
-    const PRESETS = [
-      { icon:'🐶', color:'var(--p1)', def:'강아지' },
-      { icon:'🐱', color:'var(--p2)', def:'고양이' },
-      { icon:'🐰', color:'var(--p3)', def:'토끼' },
-      { icon:'🐻', color:'var(--p4)', def:'곰돌이' }
-    ];
-
-    // ---------- Audio & iOS TTS Unlock ----------
+    // ---------- Audio ----------
     let audioCtx = null;
     let soundOn = true;
     let koVoice = null;
@@ -760,42 +741,26 @@
       } catch(e) {}
     }
 
-    function playTone(freq, dur = 0.09, type = 'sine', vol = 0.14, delay = 0) {
+    function tone(freq, dur=0.09, type='sine', vol=0.14, delay=0) {
       if (!soundOn) return;
       try {
         if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
         if (audioCtx.state === 'suspended') audioCtx.resume();
         const t = audioCtx.currentTime + delay;
-        const osc = audioCtx.createOscillator();
-        const gain = audioCtx.createGain();
-        osc.type = type;
-        osc.frequency.setValueAtTime(freq, t);
-        gain.gain.setValueAtTime(vol, t);
-        gain.gain.exponentialRampToValueAtTime(0.001, t + dur);
-        osc.connect(gain);
-        gain.connect(audioCtx.destination);
-        osc.start(t);
-        osc.stop(t + dur);
+        const o = audioCtx.createOscillator(), g = audioCtx.createGain();
+        o.type = type; o.frequency.setValueAtTime(freq, t);
+        g.gain.setValueAtTime(vol, t);
+        g.gain.exponentialRampToValueAtTime(0.001, t + dur);
+        o.connect(g); g.connect(audioCtx.destination);
+        o.start(t); o.stop(t + dur);
       } catch(e) {}
     }
 
-    function sfxDice() {
-      [260, 330, 410, 350, 480].forEach((f, i) => playTone(f, 0.06, 'triangle', 0.12, i * 0.06));
-    }
-    function sfxStep() { playTone(520, 0.06, 'sine', 0.11); }
-    function sfxCombine() {
-      playTone(523, 0.1, 'triangle', 0.14, 0);
-      playTone(659, 0.1, 'triangle', 0.14, 0.08);
-      playTone(784, 0.18, 'triangle', 0.16, 0.16);
-    }
-    function sfxSuccess() {
-      playTone(587, 0.09, 'sine', 0.14, 0);
-      playTone(784, 0.18, 'sine', 0.16, 0.09);
-    }
-    function sfxSkip() {
-      playTone(360, 0.1, 'sine', 0.1, 0);
-      playTone(300, 0.14, 'sine', 0.1, 0.09);
-    }
+    const sfxDice = () => [280,350,430,380,520].forEach((f,i)=>tone(f,0.06,'triangle',0.12,i*0.055));
+    const sfxStep = () => tone(560,0.05,'sine',0.11);
+    const sfxFanfare = () => { tone(523,0.09,'triangle',0.15,0); tone(659,0.09,'triangle',0.15,0.08); tone(784,0.18,'triangle',0.17,0.16); };
+    const sfxGood = () => { tone(587,0.09,'sine',0.14,0); tone(880,0.18,'sine',0.16,0.09); };
+    const sfxSad = () => { tone(360,0.1,'sine',0.11,0); tone(290,0.15,'sine',0.11,0.09); };
 
     function speakText(txt) {
       unlockAudio();
@@ -807,14 +772,12 @@
           const u = new SpeechSynthesisUtterance(txt);
           u.lang = 'ko-KR';
           if (koVoice) u.voice = koVoice;
-          u.rate = 0.85;
-          u.pitch = 1.05;
-          u.volume = 1;
+          u.rate = 0.85; u.pitch = 1.05; u.volume = 1;
           window.speechSynthesis.speak(u);
           return;
         } catch(e) {}
       }
-      sfxCombine();
+      sfxFanfare();
     }
 
     function toggleSound() {
@@ -823,155 +786,150 @@
       if (soundOn) unlockAudio();
     }
 
-    // ---------- Lobby & Multi State ----------
-    let lobbyTab = 'local';
-    let lobbyMode = 'cv';
-    let localCount = 2;
+    // ---------- Lobby State ----------
+    let lobbyTab = 'local', lobbyMode = 'cv', localCount = 2;
+    let localProfiles = [
+      { avatarIdx: 0, name: '민준' },
+      { avatarIdx: 3, name: '서연' },
+      { avatarIdx: 1, name: '서준' },
+      { avatarIdx: 4, name: '지우' }
+    ];
+    let hostAvatarIdx = 0, joinAvatarIdx = 3;
 
-    // Network
-    let netRole = 'local'; // 'local' | 'host' | 'guest'
-    let peer = null;
-    let hostConns = [];
-    let guestConn = null;
-    let myPlayerIndex = 0;
-    let roomCode = '';
+    function renderAvatarPicker(selectedIdx, onClickCode) {
+      return `<div class="avatar-picker">` + AVATARS.map((av, idx) =>
+        `<button type="button" class="av-opt ${idx === selectedIdx ? 'selected' : ''}" onclick="${onClickCode}(${idx})" title="${av.name}">${av.svg}</button>`
+      ).join('') + `</div>`;
+    }
 
-    let game = {
-      started: false,
-      mode: 'cv',
-      players: [],
-      turn: 0,
-      phase: 'roll',
-      dice: 1,
-      pickedCard: null,
-      combinedChar: null,
-      eventMsg: '',
-      madeWords: []
-    };
-
-    function renderLocalNames() {
-      const grid = document.getElementById('localNamesGrid');
-      const prev = Array.from(grid.querySelectorAll('input')).map(i => i.value);
-      grid.innerHTML = '';
+    function renderLocalSetupRows() {
+      const box = document.getElementById('localPlayersList');
+      box.innerHTML = '';
       for (let i = 0; i < localCount; i++) {
-        const val = prev[i] || PRESETS[i].def;
-        grid.innerHTML += `
-          <div class="name-input-wrap">
-            <span style="background:${PRESETS[i].color}">${PRESETS[i].icon}</span>
-            <input type="text" value="${val}" maxlength="10" placeholder="이름 ${i+1}" />
+        const pr = localProfiles[i];
+        box.innerHTML += `
+          <div class="player-setup-row">
+            ${renderAvatarPicker(pr.avatarIdx, `pickLocalAvatar_${i}`)}
+            <input class="name-box" type="text" maxlength="10" value="${pr.name}" oninput="localProfiles[${i}].name=this.value" placeholder="이름 ${i+1}" />
           </div>
         `;
+        window[`pickLocalAvatar_${i}`] = (idx) => { localProfiles[i].avatarIdx = idx; renderLocalSetupRows(); };
       }
     }
 
+    function renderHostProfile() {
+      document.getElementById('hostProfileRow').innerHTML = `
+        ${renderAvatarPicker(hostAvatarIdx, 'pickHostAvatar')}
+        <input id="hostNameInput" class="name-box" type="text" maxlength="10" value="선생님" />
+      `;
+    }
+    window.pickHostAvatar = (idx) => { hostAvatarIdx = idx; renderHostProfile(); };
+
+    function renderJoinProfile() {
+      document.getElementById('joinProfileRow').innerHTML = `
+        ${renderAvatarPicker(joinAvatarIdx, 'pickJoinAvatar')}
+        <input id="joinNameInput" class="name-box" type="text" maxlength="10" value="친구" />
+      `;
+    }
+    window.pickJoinAvatar = (idx) => { joinAvatarIdx = idx; renderJoinProfile(); };
+
     function setLobbyTab(tab) {
       lobbyTab = tab;
-      ['local','host','join'].forEach(t => {
-        document.getElementById('tab-' + t).classList.toggle('active', t === tab);
-      });
+      ['local','host','join'].forEach(t => document.getElementById('tab-' + t).classList.toggle('active', t === tab));
       document.getElementById('localSetup').classList.toggle('hidden', tab !== 'local');
       document.getElementById('hostSetup').classList.toggle('hidden', tab !== 'host');
       document.getElementById('joinSetup').classList.toggle('hidden', tab !== 'join');
       document.getElementById('modeSection').classList.toggle('hidden', tab === 'join');
     }
-
     function selectLobbyMode(m) {
       lobbyMode = m;
       document.getElementById('lmode-cv').classList.toggle('active', m === 'cv');
       document.getElementById('lmode-batchim').classList.toggle('active', m === 'batchim');
     }
-
     function selectLocalCount(n) {
       localCount = n;
       document.querySelectorAll('.count-btn').forEach(b => b.classList.toggle('active', Number(b.dataset.c) === n));
-      renderLocalNames();
+      renderLocalSetupRows();
     }
 
-    // ---------- Local Start ----------
+    // ---------- Network & Game State ----------
+    let netRole = 'local', peer = null, hostConns = [], guestConn = null, myPlayerIndex = 0, roomCode = '';
+    let game = {
+      started: false, mode: 'cv', players: [], turn: 0,
+      phase: 'roll', // 'roll' | 'moving' | 'pick' | 'combined' | 'event' | 'golden' | 'fly'
+      dice: 1, pickedCard: null, combinedChar: null,
+      eventTitle: '', eventMsg: '', goldenIdx: 0, madeWords: []
+    };
+
     function startLocalGame() {
       unlockAudio();
       netRole = 'local';
-      const inputs = Array.from(document.querySelectorAll('#localNamesGrid input'));
       game = {
-        started: true,
-        mode: lobbyMode,
-        players: inputs.map((inp, i) => ({
-          name: inp.value.trim() || PRESETS[i].def,
-          icon: PRESETS[i].icon,
-          color: PRESETS[i].color,
+        started: true, mode: lobbyMode,
+        players: localProfiles.slice(0, localCount).map((pr, i) => ({
+          name: (pr.name || AVATARS[pr.avatarIdx].name).trim(),
+          avatarIdx: pr.avatarIdx,
+          color: COLORS[i],
           pos: 0, score: 0, laps: 0, skipNext: false
         })),
         turn: 0, phase: 'roll', dice: 1,
-        pickedCard: null, combinedChar: null, eventMsg: '', madeWords: []
+        pickedCard: null, combinedChar: null, eventTitle: '', eventMsg: '', goldenIdx: 0, madeWords: []
       };
       enterGameView();
     }
 
-    // ---------- Multi Host ----------
     function createMultiRoom() {
       unlockAudio();
       if (peer) peer.destroy();
       roomCode = String(Math.floor(1000 + Math.random() * 9000));
-      const peerId = 'yechan-hm-' + roomCode;
-      document.getElementById('createRoomBtn').disabled = true;
-      document.getElementById('createRoomBtn').textContent = '방 만드는 중...';
-
-      peer = new Peer(peerId);
+      const btn = document.getElementById('createRoomBtn');
+      btn.disabled = true; btn.textContent = '방 만드는 중...';
+      peer = new Peer('yechan-hm-' + roomCode);
       peer.on('open', () => {
-        netRole = 'host';
-        myPlayerIndex = 0;
-        const hostName = document.getElementById('hostNameInput').value.trim() || '선생님';
+        netRole = 'host'; myPlayerIndex = 0;
+        const hName = document.getElementById('hostNameInput').value.trim() || '선생님';
         game = {
-          started: false,
-          mode: lobbyMode,
-          players: [{ name: hostName, icon: PRESETS[0].icon, color: PRESETS[0].color, pos:0, score:0, laps:0, skipNext:false }],
-          turn: 0, phase: 'roll', dice: 1,
-          pickedCard: null, combinedChar: null, eventMsg: '', madeWords: []
+          started: false, mode: lobbyMode,
+          players: [{ name: hName, avatarIdx: hostAvatarIdx, color: COLORS[0], pos:0, score:0, laps:0, skipNext:false }],
+          turn: 0, phase: 'roll', dice: 1, pickedCard: null, combinedChar: null, eventTitle:'', eventMsg:'', goldenIdx:0, madeWords: []
         };
         hostConns = [];
-        document.getElementById('createRoomBtn').classList.add('hidden');
+        btn.classList.add('hidden');
         document.getElementById('hostRoomBox').classList.remove('hidden');
         document.getElementById('hostCodeDisplay').textContent = roomCode;
         updateHostList();
       });
-
       peer.on('connection', conn => {
-        conn.on('data', msg => handleHostMessage(conn, msg));
-        conn.on('close', () => {
-          hostConns = hostConns.filter(c => c !== conn);
-        });
+        conn.on('data', msg => handleHostMsg(conn, msg));
+        conn.on('close', () => { hostConns = hostConns.filter(c => c !== conn); });
       });
-
-      peer.on('error', err => {
-        alert('연결 오류: ' + err.type + '\n다시 시도해 주세요.');
-        document.getElementById('createRoomBtn').disabled = false;
-        document.getElementById('createRoomBtn').textContent = '🌐 4자리 방 코드 만들기';
+      peer.on('error', () => {
+        alert('연결 오류가 났어요. 다시 눌러주세요!');
+        btn.disabled = false; btn.textContent = '🌐 4자리 방 코드 만들기';
       });
     }
 
     function updateHostList() {
       document.getElementById('hostPlayerCount').textContent = game.players.length;
       document.getElementById('hostPlayersList').innerHTML = game.players
-        .map((p, i) => `<div>${p.icon} ${p.name} ${i === 0 ? '(방장)' : ''}</div>`).join('');
+        .map((p, i) => `<div>• ${p.name} (${AVATARS[p.avatarIdx].name}) ${i === 0 ? '👑' : ''}</div>`).join('');
     }
 
-    function handleHostMessage(conn, msg) {
+    function handleHostMsg(conn, msg) {
       if (msg.type === 'join') {
         if (game.started || game.players.length >= 4) {
-          conn.send({ type: 'rejected', reason: game.started ? '이미 게임이 시작되었어요.' : '방이 가득 찼어요(최대 4명).' });
+          conn.send({ type: 'rejected', reason: game.started ? '이미 시작된 방이에요.' : '방이 가득 찼어요(최대 4명).' });
           return;
         }
         const idx = game.players.length;
         game.players.push({
-          name: (msg.name || PRESETS[idx].def).slice(0, 10),
-          icon: PRESETS[idx].icon,
-          color: PRESETS[idx].color,
-          pos: 0, score: 0, laps: 0, skipNext: false
+          name: (msg.name || '친구').slice(0, 10),
+          avatarIdx: msg.avatarIdx ?? idx,
+          color: COLORS[idx], pos: 0, score: 0, laps: 0, skipNext: false
         });
         hostConns.push(conn);
         conn.send({ type: 'joined', index: idx, state: game });
-        updateHostList();
-        broadcastState();
+        updateHostList(); broadcastState();
       } else if (msg.type === 'action') {
         if (msg.playerIndex !== game.turn) return;
         dispatchAction(msg.action, msg.payload);
@@ -979,8 +937,7 @@
     }
 
     function broadcastState() {
-      const payload = { type: 'state', state: game };
-      hostConns.forEach(c => { try { c.send(payload); } catch(e) {} });
+      hostConns.forEach(c => { try { c.send({ type: 'state', state: game }); } catch(e) {} });
     }
 
     function startHostedGame() {
@@ -997,61 +954,43 @@
       alert('초대 링크가 복사되었어요!\n방 코드: ' + roomCode);
     }
 
-    // ---------- Multi Guest ----------
     function joinMultiRoom() {
       unlockAudio();
       const code = document.getElementById('joinCodeInput').value.trim();
-      if (code.length !== 4) {
-        document.getElementById('joinStatus').textContent = '4자리 숫자를 입력해 주세요!';
-        return;
-      }
+      if (code.length !== 4) { document.getElementById('joinStatus').textContent = '4자리 숫자를 입력해 주세요!'; return; }
       if (peer) peer.destroy();
-      document.getElementById('joinStatus').textContent = '방에 연결하는 중...';
+      document.getElementById('joinStatus').textContent = '방에 들어가는 중...';
       peer = new Peer();
       peer.on('open', () => {
         guestConn = peer.connect('yechan-hm-' + code);
         guestConn.on('open', () => {
-          netRole = 'guest';
-          roomCode = code;
-          const myName = document.getElementById('joinNameInput').value.trim() || '친구';
-          guestConn.send({ type: 'join', name: myName });
+          netRole = 'guest'; roomCode = code;
+          const nm = document.getElementById('joinNameInput').value.trim() || '친구';
+          guestConn.send({ type: 'join', name: nm, avatarIdx: joinAvatarIdx });
         });
         guestConn.on('data', msg => {
-          if (msg.type === 'rejected') {
-            document.getElementById('joinStatus').textContent = msg.reason;
-          } else if (msg.type === 'joined') {
-            myPlayerIndex = msg.index;
-            game = msg.state;
+          if (msg.type === 'rejected') document.getElementById('joinStatus').textContent = msg.reason;
+          else if (msg.type === 'joined') {
+            myPlayerIndex = msg.index; game = msg.state;
             document.getElementById('joinStatus').textContent = '✅ 입장 완료! 방장이 시작하길 기다리는 중...';
             if (game.started) enterGameView();
           } else if (msg.type === 'state') {
-            const wasStarted = game.started;
-            game = msg.state;
-            if (!wasStarted && game.started) {
-              enterGameView();
-            } else if (game.started) {
-              renderAll();
-            }
+            const was = game.started; game = msg.state;
+            if (!was && game.started) enterGameView();
+            else if (game.started) renderAll();
           }
         });
-        guestConn.on('error', () => {
-          document.getElementById('joinStatus').textContent = '방을 찾지 못했어요. 코드를 확인해 주세요.';
-        });
+        guestConn.on('error', () => { document.getElementById('joinStatus').textContent = '방을 찾지 못했어요.'; });
       });
     }
 
-    // ---------- View Transitions ----------
     function enterGameView() {
       document.getElementById('lobbyView').classList.add('hidden');
       document.getElementById('gameView').classList.remove('hidden');
       document.getElementById('backLobbyBtn').classList.remove('hidden');
       const rb = document.getElementById('roomBadge');
-      if (netRole !== 'local') {
-        rb.textContent = `🌐 방 ${roomCode} (${game.players[myPlayerIndex].name})`;
-        rb.classList.remove('hidden');
-      } else {
-        rb.classList.add('hidden');
-      }
+      if (netRole !== 'local') { rb.textContent = `🌐 방 ${roomCode} · ${game.players[myPlayerIndex].name}`; rb.classList.remove('hidden'); }
+      else rb.classList.add('hidden');
       renderAll();
     }
 
@@ -1068,23 +1007,19 @@
       document.getElementById('hostRoomBox').classList.add('hidden');
     }
 
-    // ---------- Game Engine ----------
+    // ---------- Engine ----------
     function currentBoard() { return game.mode === 'cv' ? BOARD_CV : BOARD_BATCHIM; }
+    function isMyTurn() { return netRole === 'local' || game.turn === myPlayerIndex; }
 
     function composeCV(c, v) {
       const ci = CHOSEONG.indexOf(c), vi = JUNGSEONG.indexOf(v);
       return (ci < 0 || vi < 0) ? c + v : String.fromCharCode(0xAC00 + ci * 588 + vi * 28);
     }
-
     function composeBatchim(s, b) {
       const code = s.charCodeAt(0) - 0xAC00;
       if (code < 0 || code > 11171) return s + b;
       const ci = Math.floor(code / 588), vi = Math.floor((code % 588) / 28), bi = JONGSEONG.indexOf(b);
       return bi < 0 ? s : String.fromCharCode(0xAC00 + ci * 588 + vi * 28 + bi);
-    }
-
-    function isMyTurn() {
-      return netRole === 'local' || game.turn === myPlayerIndex;
     }
 
     function sendAction(action, payload = null) {
@@ -1098,6 +1033,7 @@
     }
 
     function dispatchAction(action, payload) {
+      const total = 32;
       if (action === 'roll') {
         if (game.phase !== 'roll') return;
         game.phase = 'moving';
@@ -1108,86 +1044,94 @@
       } else if (action === 'pickCard') {
         if (game.phase !== 'pick') return;
         const cell = currentBoard()[game.players[game.turn].pos];
-        const card = payload || (game.mode === 'cv' ? VOWELS : BATCHIMS)[Math.floor(Math.random() * (game.mode === 'cv' ? VOWELS.length : BATCHIMS.length))];
+        const deck = game.mode === 'cv' ? VOWELS : BATCHIMS;
+        const card = payload || deck[Math.floor(Math.random() * deck.length)];
         game.pickedCard = card;
         game.combinedChar = game.mode === 'cv' ? composeCV(cell.label, card) : composeBatchim(cell.label, card);
         game.phase = 'combined';
-        sfxCombine();
+        sfxFanfare();
         syncAndRender();
       } else if (action === 'finishRead') {
         if (game.phase !== 'combined') return;
         const p = game.players[game.turn];
-        if (payload === true) { p.score += 1; sfxSuccess(); }
-        else { sfxSkip(); }
-        game.madeWords.unshift({ char: game.combinedChar, icon: p.icon });
-        if (game.madeWords.length > 24) game.madeWords.pop();
+        if (payload === true) { p.score += 1; sfxGood(); } else sfxSad();
+        game.madeWords.unshift({ char: game.combinedChar, avIdx: p.avatarIdx });
+        if (game.madeWords.length > 28) game.madeWords.pop();
         advanceTurn();
+      } else if (action === 'flyTo') {
+        if (game.phase !== 'fly') return;
+        const target = Number(payload);
+        if (currentBoard()[target]?.type !== 'char') return;
+        game.players[game.turn].pos = target;
+        sfxFanfare();
+        game.phase = 'pick';
+        syncAndRender();
+      } else if (action === 'confirmGolden') {
+        if (game.phase !== 'golden') return;
+        const card = GOLDEN_CARDS[game.goldenIdx];
+        const res = card.fn(game.players[game.turn]);
+        if (res === 'move3') { game.phase = 'moving'; syncAndRender(); moveSteps(3); }
+        else if (res === 'rollAgain') { game.phase = 'roll'; syncAndRender(); }
+        else if (res === 'fly') { game.phase = 'fly'; syncAndRender(); }
+        else advanceTurn();
       } else if (action === 'confirmEvent') {
         if (game.phase !== 'event') return;
         const cell = currentBoard()[game.players[game.turn].pos];
-        if (cell.label === '⚡') {
-          game.phase = 'roll';
-          syncAndRender();
-        } else if (cell.label === '🚀') {
-          game.phase = 'moving';
-          syncAndRender();
-          moveSteps(2);
-        } else {
-          advanceTurn();
-        }
+        if (cell.type === 'bonus') { game.phase = 'roll'; syncAndRender(); }
+        else if (cell.type === 'plane') { game.phase = 'fly'; syncAndRender(); }
+        else advanceTurn();
       }
     }
 
     function moveSteps(steps) {
       let rem = steps;
       const timer = setInterval(() => {
-        if (rem <= 0) {
-          clearInterval(timer);
-          landOnCell();
-          return;
-        }
+        if (rem <= 0) { clearInterval(timer); landOnCell(); return; }
         const p = game.players[game.turn];
         p.pos += 1;
-        if (p.pos >= 20) {
-          p.pos = 0; p.laps += 1; p.score += 3;
-        }
+        if (p.pos >= 32) { p.pos = 0; p.laps += 1; p.score += 3; }
         rem -= 1;
         sfxStep();
         syncAndRender();
-      }, 170);
+      }, 145);
     }
 
     function landOnCell() {
       const p = game.players[game.turn];
       const cell = currentBoard()[p.pos];
-      if (cell.type === 'char') {
-        game.phase = 'pick';
+      if (cell.type === 'char') { game.phase = 'pick'; syncAndRender(); return; }
+      if (cell.type === 'key') {
+        game.goldenIdx = Math.floor(Math.random() * GOLDEN_CARDS.length);
+        game.phase = 'golden';
+        sfxFanfare();
+        syncAndRender();
+        return;
+      }
+      if (cell.type === 'plane') {
+        game.phase = 'fly';
+        sfxFanfare();
         syncAndRender();
         return;
       }
       game.phase = 'event';
-      if (cell.type === 'start') game.eventMsg = '출발 칸에 딱! 완주 보너스를 받았어요 🎉';
-      else if (cell.type === 'gold') { p.score += 2; sfxSuccess(); game.eventMsg = '반짝이는 보물상자! +2점을 얻었어요 🎁'; }
-      else if (cell.label === '⚡') game.eventMsg = '번개 찬스! 주사위를 한 번 더 굴려요 ⚡';
-      else if (cell.label === '🚀') game.eventMsg = '로켓 찬스! 앞으로 2칸 더 날아가요 🚀';
-      else if (cell.type === 'rest') { p.skipNext = true; sfxSkip(); game.eventMsg = '잠깐 물 한 잔 쉬어가요! 다음 턴 1번 휴식 ☕'; }
-      else if (cell.type === 'back') { p.pos = (p.pos - 1 + 20) % 20; sfxSkip(); game.eventMsg = '앗! 뒤로 1칸 물러났어요 ↩️'; }
+      if (cell.type === 'start') { game.eventTitle = '🏁 출발선 도착!'; game.eventMsg = '한 바퀴 완주 보너스 +3점을 얻었어요!'; sfxGood(); }
+      else if (cell.type === 'island') { p.skipNext = true; game.eventTitle = '🏝️ 무인도에 갇혔어요!'; game.eventMsg = '다음 차례는 1번 쉬고 탈출할 수 있어요!'; sfxSad(); }
+      else if (cell.type === 'fest') { p.score += 3; game.eventTitle = '🎡 신나는 축제!'; game.eventMsg = '축하합니다! 보너스 점수 +3점을 얻었어요!'; sfxGood(); }
+      else if (cell.type === 'gold') { p.score += 2; game.eventTitle = '🎁 보물상자!'; game.eventMsg = '보물 +2점을 얻었어요!'; sfxGood(); }
+      else if (cell.type === 'bonus') { game.eventTitle = '⚡ 번개 찬스!'; game.eventMsg = '주사위를 한 번 더 굴려보세요!'; sfxFanfare(); }
+      else if (cell.type === 'back') { p.pos = (p.pos - 2 + 32) % 32; game.eventTitle = '↩️ 앗, 뒤로 2칸!'; game.eventMsg = '2칸 뒤로 물러났어요!'; sfxSad(); }
       syncAndRender();
     }
 
     function advanceTurn() {
-      game.pickedCard = null;
-      game.combinedChar = null;
-      game.eventMsg = '';
-      game.phase = 'roll';
+      game.pickedCard = null; game.combinedChar = null;
+      game.eventTitle = ''; game.eventMsg = ''; game.phase = 'roll';
       if (game.players.length > 1) {
         let tries = 0;
         do {
           game.turn = (game.turn + 1) % game.players.length;
-          if (game.players[game.turn].skipNext) {
-            game.players[game.turn].skipNext = false;
-            tries++;
-          } else break;
+          if (game.players[game.turn].skipNext) { game.players[game.turn].skipNext = false; tries++; }
+          else break;
         } while (tries < game.players.length);
       } else {
         game.players[0].skipNext = false;
@@ -1209,13 +1153,12 @@
     }
 
     function renderPlayers() {
-      const el = document.getElementById('playersGrid');
-      el.innerHTML = game.players.map((p, i) => `
+      document.getElementById('playersGrid').innerHTML = game.players.map((p, i) => `
         <div class="p-card ${i === game.turn ? 'active' : ''}">
           <div class="p-left">
-            <div class="p-avatar" style="background:${p.color}">${p.icon}</div>
+            <div class="p-av" style="background:${p.color}">${AVATARS[p.avatarIdx].svg}</div>
             <div>
-              <div class="p-name">${p.name} ${p.skipNext ? '💤' : ''}</div>
+              <div class="p-name">${p.name} ${p.skipNext ? '🏝️' : ''}</div>
               <div class="p-meta">${p.laps}바퀴 · ${p.pos}번 칸</div>
             </div>
           </div>
@@ -1229,22 +1172,35 @@
       boardEl.querySelectorAll('.cell').forEach(c => c.remove());
       const cells = currentBoard();
       const curPos = game.players[game.turn]?.pos ?? 0;
+      const canFly = game.phase === 'fly' && isMyTurn();
 
       cells.forEach((c, idx) => {
         const [col, row] = COORDS[idx];
         const div = document.createElement('div');
-        div.className = 'cell' + (c.type !== 'char' ? ' ' + c.type : '') + (idx === curPos && game.phase !== 'roll' ? ' active-cell' : '');
+        let cls = 'cell';
+        if (c.corner) cls += ' corner ' + c.corner;
+        else if (c.type === 'key') cls += ' key-c';
+        else if (c.type !== 'char') cls += ' ev-c';
+        if (idx === curPos && game.phase !== 'roll') cls += ' active-cell';
+        if (canFly && c.type === 'char') {
+          cls += ' fly-target';
+          div.onclick = () => sendAction('flyTo', idx);
+        }
+
+        div.className = cls;
         div.style.gridColumn = col;
         div.style.gridRow = row;
 
         const tokens = game.players
-          .map(p => p.pos === idx ? `<span class="token" style="background:${p.color}">${p.icon}</span>` : '')
+          .map(p => p.pos === idx ? `<div class="token" style="border-color:${p.color}">${AVATARS[p.avatarIdx].svg}</div>` : '')
           .join('');
 
         div.innerHTML = `
-          <span class="cell-idx">${idx === 0 ? 'S' : idx}</span>
-          <div class="cell-main">${c.label}</div>
-          <div class="cell-sub">${c.sub}</div>
+          <div class="cell-band ${edgeSide(idx)}"></div>
+          <div class="cell-body">
+            <div class="cell-main">${c.label}</div>
+            <div class="cell-sub">${c.sub}</div>
+          </div>
           <div class="tokens">${tokens}</div>
         `;
         boardEl.appendChild(div);
@@ -1256,18 +1212,39 @@
       const p = game.players[game.turn];
       const cell = currentBoard()[p.pos];
       const mine = isMyTurn();
-      const pill = `<div class="turn-chip">${p.icon} ${p.name} 차례 ${mine && netRole !== 'local' ? '(내 차례!)' : ''}</div>`;
+      const pill = `<div class="turn-chip"><div class="turn-chip-av">${AVATARS[p.avatarIdx].svg}</div>${p.name} 차례</div>`;
 
       if (game.phase === 'roll' || game.phase === 'moving') {
         const faces = ['','⚀','⚁','⚂','⚃','⚄','⚅'];
         st.innerHTML = `
           ${pill}
-          <h2 class="stage-title jua">${mine ? '주사위를 굴려 주세요!' : `${p.name}님이 주사위를 굴릴 차례예요`}</h2>
-          <p class="stage-sub">${game.mode === 'cv' ? '도착한 자음에 모음을 합쳐 읽어요' : '도착한 글자에 받침을 합쳐 읽어요'}</p>
+          <h2 class="stage-title jua">${mine ? '주사위를 굴려 모험을 떠나요!' : `${p.name}님이 주사위를 굴려요`}</h2>
+          <p class="stage-sub">${game.mode === 'cv' ? '32칸 보드 · 자음+모음 합체 · 황금열쇠 · 세계여행!' : '32칸 보드 · 글자+받침 합체 · 황금열쇠 · 세계여행!'}</p>
           <div class="dice-wrap ${game.phase === 'moving' ? 'rolling' : ''}">${game.phase === 'moving' ? '🎲' : faces[game.dice]}</div>
-          ${mine
-            ? `<button class="btn-3d btn-coral" onclick="sendAction('roll')" ${game.phase === 'moving' ? 'disabled' : ''}>🎲 주사위 굴리기</button>`
-            : `<div style="font-size:13px; font-weight:700; color:var(--muted);">잠시만 기다려 주세요...</div>`}
+          ${mine ? `<button class="btn-3d btn-gold" style="font-size:18px; padding:13px 28px;" onclick="sendAction('roll')" ${game.phase === 'moving' ? 'disabled' : ''}>🎲 주사위 굴리기</button>` : `<div class="stage-sub">잠시 기다려 주세요...</div>`}
+        `;
+        return;
+      }
+
+      if (game.phase === 'fly') {
+        st.innerHTML = `
+          ${pill}
+          <h2 class="stage-title jua">✈️ 세계여행 비행기 탑승!</h2>
+          <p class="stage-sub" style="font-size:15px; color:#0369a1;">${mine ? '보드판에서 반짝이는 글자 칸 아무 곳이나 클릭해 날아가세요!' : `${p.name}님이 날아갈 칸을 고르고 있어요...`}</p>
+        `;
+        return;
+      }
+
+      if (game.phase === 'golden') {
+        const card = GOLDEN_CARDS[game.goldenIdx];
+        st.innerHTML = `
+          ${pill}
+          <div class="golden-box">
+            <div style="font-size:13px; font-weight:900; color:#92400e;">🔑 황금열쇠 찬스!</div>
+            <h2 class="stage-title jua" style="margin:6px 0;">${card.title}</h2>
+            <p class="stage-sub" style="color:#78350f; font-size:14px;">${card.desc}</p>
+          </div>
+          ${mine ? `<button class="btn-3d btn-gold" onclick="sendAction('confirmGolden')">확인!</button>` : ''}
         `;
         return;
       }
@@ -1279,13 +1256,13 @@
           <h2 class="stage-title jua">‘${cell.label}’ 칸 도착!</h2>
           <div class="combine-row">
             <div class="c-tile base">${cell.label}</div>
-            <div style="font-size:24px; font-weight:800; color:var(--muted);">+</div>
+            <div style="font-size:24px; font-weight:900; color:#64748b;">+</div>
             <div class="c-tile pick">?</div>
           </div>
           ${mine ? `
             <div class="deck-grid">${deck.map(k => `<button class="deck-btn" onclick="sendAction('pickCard','${k}')">${k}</button>`).join('')}</div>
-            <button class="btn-3d btn-indigo" style="padding:10px 18px; font-size:15px;" onclick="sendAction('pickCard', null)">🃏 카드 랜덤 뽑기</button>
-          ` : `<p class="stage-sub">${p.name}님이 카드를 고르고 있어요...</p>`}
+            <button class="btn-3d btn-indigo" style="padding:10px 20px; font-size:15px;" onclick="sendAction('pickCard', null)">🃏 카드 랜덤 뽑기</button>
+          ` : `<p class="stage-sub">${p.name}님이 카드를 뽑고 있어요...</p>`}
         `;
         return;
       }
@@ -1293,12 +1270,12 @@
       if (game.phase === 'combined') {
         st.innerHTML = `
           ${pill}
-          <h2 class="stage-title jua">합체 완료! 먼저 읽어보세요</h2>
+          <h2 class="stage-title jua">합체 완료! 먼저 소리 내어 읽어보세요</h2>
           <div class="combine-row">
             <div class="c-tile base">${cell.label}</div>
-            <div style="font-size:24px; font-weight:800; color:var(--muted);">+</div>
+            <div style="font-size:24px; font-weight:900; color:#64748b;">+</div>
             <div class="c-tile pick">${game.pickedCard}</div>
-            <div style="font-size:24px; font-weight:800; color:var(--muted);">=</div>
+            <div style="font-size:24px; font-weight:900; color:#64748b;">=</div>
             <div class="c-tile result">${game.combinedChar}</div>
           </div>
           <button class="btn-3d btn-sky" style="padding:10px 22px; font-size:15px;" onclick="speakText('${game.combinedChar}')">🔊 소리 들어보기</button>
@@ -1307,7 +1284,7 @@
               <button class="btn-3d btn-mint" onclick="sendAction('finishRead', true)">⭕ 잘 읽었어요!</button>
               <button class="btn-3d btn-slate" onclick="sendAction('finishRead', false)">💨 다음 기회에!</button>
             </div>
-          ` : `<p class="stage-sub">${p.name}님이 글자를 읽고 있어요...</p>`}
+          ` : `<p class="stage-sub">${p.name}님이 읽고 있어요...</p>`}
         `;
         return;
       }
@@ -1315,8 +1292,8 @@
       if (game.phase === 'event') {
         st.innerHTML = `
           ${pill}
-          <h2 class="stage-title jua">${cell.label} ${cell.sub}</h2>
-          <p class="stage-sub" style="font-size:15px; font-weight:700; color:var(--ink);">${game.eventMsg}</p>
+          <h2 class="stage-title jua">${game.eventTitle}</h2>
+          <p class="stage-sub" style="font-size:15px; color:var(--ink);">${game.eventMsg}</p>
           ${mine ? `<button class="btn-3d btn-indigo" onclick="sendAction('confirmEvent')">확인</button>` : ''}
         `;
       }
@@ -1329,17 +1306,19 @@
         return;
       }
       el.innerHTML = game.madeWords.map(w =>
-        `<button class="chip" onclick="speakText('${w.char}')">${w.icon} ${w.char}</button>`
+        `<button class="chip" onclick="speakText('${w.char}')">${w.char}</button>`
       ).join('');
     }
 
     // Boot
-    renderLocalNames();
-    const urlParams = new URLSearchParams(location.search);
-    const autoRoom = urlParams.get('room');
-    if (autoRoom && /^\d{4}$/.test(autoRoom)) {
+    renderLocalSetupRows();
+    renderHostProfile();
+    renderJoinProfile();
+    const params = new URLSearchParams(location.search);
+    const r = params.get('room');
+    if (r && /^\d{4}$/.test(r)) {
       setLobbyTab('join');
-      document.getElementById('joinCodeInput').value = autoRoom;
+      document.getElementById('joinCodeInput').value = r;
     }
   </script>
 </body>
