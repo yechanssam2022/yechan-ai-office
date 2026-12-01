@@ -644,10 +644,11 @@
     const GOLDEN_CARDS = [
       { title: '🎁 보물상자 발견!', desc: '반짝이는 보물을 찾았어요! +3점!', fn: (p) => { p.score += 3; return 'done'; } },
       { title: '⚔️ 점수 뺏기 찬스!', desc: '친구 한 명을 골라 점수 2점을 뺏어올 수 있어요!', fn: () => game.players.length > 1 ? 'attack' : 'soloBonus' },
+      { title: '🔄 점수 체인지!', desc: '친구 한 명을 골라 내 점수와 점수를 맞바꿀 수 있어요!', fn: () => game.players.length > 1 ? 'swap' : 'soloBonus' },
       { title: '🛡️ 철벽 방어카드!', desc: '누군가 내 점수를 뺏으려 할 때 한 번 막아주는 방패를 얻었어요!', fn: (p) => { p.shields += 1; return 'done'; } },
       { title: '🚀 로켓 부스터!', desc: '앞으로 3칸 날아가요!', fn: () => 'move3' },
       { title: '⚡ 번개 찬스!', desc: '주사위를 한 번 더 굴릴 수 있어요!', fn: () => 'rollAgain' },
-      { title: '✈️ 무료 비행기 티켓!', desc: '원하는 글자 칸을 눌러 날아가세요!', fn: () => 'fly' }
+      { title: '✈️ 무료 비행기 티켓!', desc: '원하는 칸 어디든 눌러서 날아가세요!', fn: () => 'fly' }
     ];
 
     const RUSTY_CARDS = [
@@ -983,9 +984,9 @@
       } else if (action === 'flyTo') {
         if (game.phase !== 'fly') return;
         const target = Number(payload);
-        if (currentBoard()[target]?.type !== 'char') return;
+        if (isNaN(target) || target < 0 || target >= 32 || target === game.players[game.turn].pos) return;
         game.players[game.turn].pos = target;
-        sfxFanfare(); game.phase = 'pick'; syncAndRender();
+        sfxFanfare(); landOnCell();
       } else if (action === 'confirmGolden') {
         if (game.phase !== 'golden') return;
         const res = GOLDEN_CARDS[game.goldenIdx].fn(game.players[game.turn]);
@@ -993,12 +994,27 @@
         else if (res === 'rollAgain') { game.phase = 'roll'; syncAndRender(); }
         else if (res === 'fly') { game.phase = 'fly'; syncAndRender(); }
         else if (res === 'attack') { game.phase = 'attack'; syncAndRender(); }
-        else if (res === 'soloBonus') { game.players[game.turn].score += 2; advanceTurn(); }
+        else if (res === 'swap') { game.phase = 'swap'; syncAndRender(); }
+        else if (res === 'soloBonus') { game.players[game.turn].score += 3; advanceTurn(); }
         else advanceTurn();
       } else if (action === 'confirmRusty') {
         if (game.phase !== 'rusty') return;
         RUSTY_CARDS[game.rustyIdx].fn(game.players[game.turn]);
         advanceTurn();
+      } else if (action === 'swapTarget') {
+        if (game.phase !== 'swap') return;
+        const targetIdx = Number(payload);
+        const me = game.players[game.turn];
+        const target = game.players[targetIdx];
+        if (!target || targetIdx === game.turn) return;
+        const tmp = me.score;
+        me.score = target.score;
+        target.score = tmp;
+        game.phase = 'event';
+        game.eventTitle = '🔄 점수 체인지 완료!';
+        game.eventMsg = `${me.name}(${me.score}점) ↔ ${target.name}(${target.score}점) 점수가 뒤바뀌었어요!`;
+        sfxFanfare();
+        syncAndRender();
       } else if (action === 'attackTarget') {
         if (game.phase !== 'attack') return;
         const targetIdx = Number(payload);
@@ -1089,7 +1105,7 @@
                 ${p.shields > 0 ? `<span class="shield-tag">🛡️×${p.shields}</span>` : ''}
                 ${p.skipNext ? '🏝️' : ''}
               </div>
-              <div class="p-meta">${p.laps}바퀴 · ${p.pos}번 칸</div>
+              <div class="p-meta">${p.laps}바퀴</div>
             </div>
           </div>
           <div class="p-score">${p.score}점</div>
@@ -1113,7 +1129,7 @@
         else if (c.type === 'rust') cls += ' rust-c';
         else if (c.type !== 'char') cls += ' ev-c';
         if (idx === curPos && game.phase !== 'roll') cls += ' active-cell';
-        if (canFly && c.type === 'char') { cls += ' fly-target'; div.onclick = () => sendAction('flyTo', idx); }
+        if (canFly && idx !== curPos) { cls += ' fly-target'; div.onclick = () => sendAction('flyTo', idx); }
 
         div.className = cls;
         div.style.gridColumn = col;
@@ -1157,7 +1173,7 @@
         st.innerHTML = `
           ${pill}
           <h2 class="stage-title">✈️ 세계여행 비행기 탑승!</h2>
-          <p class="stage-sub" style="color:#0369a1;">${mine ? '반짝이는 글자 칸 아무 곳이나 눌러 날아가세요!' : `${p.name}님이 날아갈 칸을 고르고 있어요...`}</p>
+          <p class="stage-sub" style="color:#0369a1;">${mine ? '반짝이는 칸 아무 곳이나 눌러 날아가세요! (선물·황금열쇠 가능!)' : `${p.name}님이 날아갈 칸을 고르고 있어요...`}</p>
         `;
         return;
       }
@@ -1208,6 +1224,28 @@
               `).join('')}
             </div>
           ` : `<p class="stage-sub">${p.name}님이 공격할 상대를 고르고 있어요...</p>`}
+        `;
+        return;
+      }
+
+      if (game.phase === 'swap') {
+        const targets = game.players
+          .map((tp, idx) => ({ tp, idx }))
+          .filter(x => x.idx !== game.turn);
+        st.innerHTML = `
+          ${pill}
+          <h2 class="stage-title">🔄 누구와 점수를 바꿀까요?</h2>
+          <p class="stage-sub">점수를 맞바꿀 친구를 눌러 주세요!</p>
+          ${mine ? `
+            <div class="attack-list">
+              ${targets.map(({ tp, idx }) => `
+                <button class="attack-btn" style="border-color:#6366f1; background:#eef2ff; color:#312e81; box-shadow:0 4px 0 #4f46e5;" onclick="sendAction('swapTarget', ${idx})">
+                  <div class="mini-av">${AVATARS[tp.avatarIdx].svg}</div>
+                  <span>${tp.name} (${tp.score}점)</span>
+                </button>
+              `).join('')}
+            </div>
+          ` : `<p class="stage-sub">${p.name}님이 점수 바꿀 상대를 고르고 있어요...</p>`}
         `;
         return;
       }
