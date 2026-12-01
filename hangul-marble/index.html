@@ -705,6 +705,10 @@
     const sfxDice = () => [280,350,430,380,520].forEach((f,i)=>tone(f,0.06,'triangle',0.12,i*0.055));
     const sfxStep = () => tone(560,0.05,'sine',0.11);
     const sfxFanfare = () => { tone(523,0.09,'triangle',0.15,0); tone(659,0.09,'triangle',0.15,0.08); tone(784,0.18,'triangle',0.17,0.16); };
+    const sfxVictory = () => {
+      const notes = [[523,0.11,0],[659,0.11,0.11],[784,0.11,0.22],[1046,0.22,0.34],[784,0.11,0.58],[1046,0.45,0.70]];
+      notes.forEach(([f,d,t]) => tone(f, d, 'triangle', 0.2, t));
+    };
     const sfxGood = () => { tone(587,0.09,'sine',0.14,0); tone(880,0.18,'sine',0.16,0.09); };
     const sfxSad = () => { tone(360,0.1,'sine',0.11,0); tone(260,0.18,'sine',0.11,0.09); };
 
@@ -907,9 +911,14 @@
             document.getElementById('joinStatus').textContent = '✅ 입장 완료! 방장이 시작하길 기다리는 중...';
             if (game.started) enterGameView();
           } else if (msg.type === 'state') {
-            const was = game.started; game = msg.state;
+            const was = game.started;
+            const prevPhase = game.phase;
+            game = msg.state;
             if (!was && game.started) enterGameView();
-            else if (game.started) renderAll();
+            else if (game.started) {
+              if (game.phase === 'gameover' && prevPhase !== 'gameover') sfxVictory();
+              renderAll();
+            }
           }
         });
         guestConn.on('error', () => { document.getElementById('joinStatus').textContent = '방을 찾지 못했어요.'; });
@@ -1050,12 +1059,26 @@
     function moveSteps(steps) {
       let rem = steps;
       const timer = setInterval(() => {
-        if (rem <= 0) { clearInterval(timer); landOnCell(); return; }
+        if (rem <= 0) {
+          clearInterval(timer);
+          if (game.players.some(pl => pl.laps >= 5)) {
+            triggerGameOver();
+          } else {
+            landOnCell();
+          }
+          return;
+        }
         const p = game.players[game.turn];
         p.pos += 1;
         if (p.pos >= 32) { p.pos = 0; p.laps += 1; p.score += 5; }
         rem -= 1; sfxStep(); syncAndRender();
       }, 145);
+    }
+
+    function triggerGameOver() {
+      game.phase = 'gameover';
+      sfxVictory();
+      syncAndRender();
     }
 
     function landOnCell() {
@@ -1158,11 +1181,36 @@
       const mine = isMyTurn();
       const pill = `<div class="turn-chip"><div class="turn-chip-av">${AVATARS[p.avatarIdx].svg}</div>${p.name} 차례</div>`;
 
+      if (game.phase === 'gameover') {
+        const sorted = [...game.players].sort((a, b) => b.score - a.score || b.laps - a.laps);
+        const topScore = sorted[0].score;
+        const winners = sorted.filter(pl => pl.score === topScore);
+        const winText = winners.map(w => w.name).join(', ') + ' 승!';
+        st.innerHTML = `
+          <div style="font-size:38px; line-height:1;">🏆</div>
+          <h2 class="stage-title" style="font-size:clamp(22px,4vw,30px); color:#b45309;">🎉 ${winText} 🎉</h2>
+          <p class="stage-sub">5바퀴 완주 달성! 모두 정말 잘했어요!</p>
+          <div style="display:flex; flex-direction:column; gap:5px; width:100%; max-width:300px;">
+            ${sorted.map((pl, idx) => `
+              <div style="display:flex; justify-content:space-between; align-items:center; background:${idx === 0 ? '#fef3c7' : '#f1f5f9'}; border:1.5px solid ${idx === 0 ? '#f59e0b' : '#cbd5e1'}; border-radius:12px; padding:6px 12px; font-size:14px;">
+                <span>${idx + 1}위 · ${pl.name} (${pl.laps}바퀴)</span>
+                <strong style="color:#d97706;">${pl.score}점</strong>
+              </div>
+            `).join('')}
+          </div>
+          <div style="display:flex; gap:8px;">
+            <button class="btn-3d btn-gold" onclick="sfxVictory()">🎺 빵빠레 다시 듣기</button>
+            <button class="btn-3d btn-indigo" onclick="leaveToLobby()">🏠 처음으로</button>
+          </div>
+        `;
+        return;
+      }
+
       if (game.phase === 'roll' || game.phase === 'moving') {
         st.innerHTML = `
           ${pill}
           <h2 class="stage-title">주사위를 굴려 모험을 떠나요!</h2>
-          <p class="stage-sub">${game.mode === 'cv' ? '자음 + 모음 합체 · 황금/낡은 열쇠 · 완주 +5점' : '글자 + 받침 합체 · 황금/낡은 열쇠 · 완주 +5점'}</p>
+          <p class="stage-sub">${game.mode === 'cv' ? '자음 + 모음 합체 · 황금/낡은 열쇠 · 5바퀴 완주!' : '글자 + 받침 합체 · 황금/낡은 열쇠 · 5바퀴 완주!'}</p>
           <div class="dice-svg-box ${game.phase === 'moving' ? 'rolling' : ''}">${renderDiceSVG(game.dice)}</div>
           ${mine ? `<button class="btn-3d btn-gold" style="font-size:17px; padding:12px 26px;" onclick="sendAction('roll')" ${game.phase === 'moving' ? 'disabled' : ''}>🎲 주사위 굴리기</button>` : `<div class="stage-sub">잠시 기다려 주세요...</div>`}
         `;
