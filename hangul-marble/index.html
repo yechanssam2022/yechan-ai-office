@@ -118,14 +118,15 @@
     .mode-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
     .mode-card {
       border: 2.5px solid #cbd5e1; background: #fff; border-radius: 16px;
-      padding: 12px 10px; text-align: left; cursor: pointer; transition: all .15s;
+      padding: 13px 10px; text-align: center; cursor: pointer; transition: all .15s;
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
     }
     .mode-card.active {
       border-color: #f97316;
       background: linear-gradient(135deg, #fff7ed 0%, #fef3c7 100%);
       box-shadow: 0 4px 14px rgba(249, 115, 22, 0.22);
     }
-    .mode-card strong { display: block; font-size: clamp(13px, 3vw, 15px); margin-bottom: 3px; white-space: nowrap; }
+    .mode-card strong { display: block; font-size: clamp(13.5px, 3vw, 15.5px); margin-bottom: 3px; white-space: nowrap; }
     .mode-card span { font-size: 11.5px; color: var(--muted); display: block; }
 
     .count-row { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
@@ -186,6 +187,8 @@
     .btn-mint:active:not(:disabled) { box-shadow: 0 2px 0 #047857; }
     .btn-sky { background: linear-gradient(180deg, #38bdf8, #0284c7); box-shadow: 0 5px 0 #0369a1; }
     .btn-sky:active:not(:disabled) { box-shadow: 0 2px 0 #0369a1; }
+    .btn-rose { background: linear-gradient(180deg, #fb7185, #e11d48); box-shadow: 0 5px 0 #9f1239; }
+    .btn-rose:active:not(:disabled) { box-shadow: 0 2px 0 #9f1239; }
     .btn-slate { background: linear-gradient(180deg, #94a3b8, #64748b); box-shadow: 0 5px 0 #334155; }
     .btn-slate:active:not(:disabled) { box-shadow: 0 2px 0 #334155; }
 
@@ -209,7 +212,11 @@
     .p-left { display: flex; align-items: center; gap: 8px; }
     .p-av { width: 38px; height: 38px; border-radius: 50%; padding: 2px; border: 2px solid #fff; box-shadow: 0 2px 6px rgba(0,0,0,0.2); flex-shrink: 0; }
     .p-av svg { width: 100%; height: 100%; display: block; }
-    .p-name { font-size: 15px; }
+    .p-name { font-size: 15px; display: flex; align-items: center; gap: 4px; flex-wrap: wrap; }
+    .shield-tag {
+      background: #dbeafe; color: #1d4ed8; border: 1px solid #93c5fd;
+      border-radius: 999px; font-size: 10.5px; padding: 1px 6px;
+    }
     .p-meta { font-size: 11px; color: var(--muted); }
     .p-score { font-size: 23px; color: #d97706; }
 
@@ -253,6 +260,8 @@
 
     .cell.key-c { background: linear-gradient(180deg, #fef9c3, #fde047); border-color: #f59e0b; }
     .cell.key-c .cell-band { background: linear-gradient(90deg, #f59e0b, #fbbf24); }
+    .cell.rust-c { background: linear-gradient(180deg, #f1f5f9, #cbd5e1); border-color: #64748b; }
+    .cell.rust-c .cell-band { background: linear-gradient(90deg, #475569, #64748b); }
     .cell.ev-c { background: linear-gradient(180deg, #ffffff, #e2e8f0); }
 
     .cell.active-cell {
@@ -337,6 +346,22 @@
       border: 3px solid #d97706; border-radius: 20px; padding: 16px 20px;
       box-shadow: 0 10px 25px rgba(217, 119, 6, 0.3); max-width: 340px;
     }
+    .rust-box {
+      background: linear-gradient(135deg, #e2e8f0 0%, #cbd5e1 100%);
+      border: 3px solid #475569; border-radius: 20px; padding: 16px 20px;
+      box-shadow: 0 10px 25px rgba(51, 65, 85, 0.25); max-width: 340px;
+    }
+
+    .attack-list { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; max-width: 360px; }
+    .attack-btn {
+      display: inline-flex; align-items: center; gap: 6px;
+      border: 2.5px solid #fb7185; background: #fff1f2; color: #9f1239;
+      border-radius: 14px; padding: 8px 14px; font-size: 14px; cursor: pointer;
+      box-shadow: 0 4px 0 #e11d48;
+    }
+    .attack-btn:active { transform: translateY(2px); box-shadow: 0 2px 0 #e11d48; }
+    .attack-btn .mini-av { width: 24px; height: 24px; border-radius: 50%; overflow: hidden; }
+    .attack-btn .mini-av svg { width: 100%; height: 100%; display: block; }
 
     .deck-grid { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; max-width: 420px; }
     .deck-btn {
@@ -539,8 +564,9 @@
       return '';
     }
 
+    // 2 Golden Keys (idx 4, 20) + 2 Rusty Keys (idx 11, 28)
     const BOARD_CV = [
-      { type:'start', label:'🏁출발', sub:'완주 +3점', corner:'start-c' },
+      { type:'start', label:'🏁출발', sub:'완주 +5점', corner:'start-c' },
       { type:'char', label:'ㄱ', sub:'기역' },
       { type:'char', label:'ㄴ', sub:'니은' },
       { type:'char', label:'ㄷ', sub:'디귿' },
@@ -552,7 +578,7 @@
 
       { type:'char', label:'ㅅ', sub:'시옷' },
       { type:'char', label:'ㅇ', sub:'이응' },
-      { type:'key',  label:'🔑', sub:'황금열쇠' },
+      { type:'rust', label:'🗝️', sub:'낡은열쇠' },
       { type:'char', label:'ㅈ', sub:'지읒' },
       { type:'char', label:'ㅊ', sub:'치읓' },
       { type:'bonus', label:'⚡', sub:'한번 더!' },
@@ -571,14 +597,14 @@
       { type:'char', label:'ㅃ', sub:'쌍비읍' },
       { type:'char', label:'ㅆ', sub:'쌍시옷' },
       { type:'char', label:'ㅉ', sub:'쌍지읒' },
-      { type:'key',  label:'🔑', sub:'황금열쇠' },
+      { type:'rust', label:'🗝️', sub:'낡은열쇠' },
       { type:'char', label:'ㄱ', sub:'기역' },
       { type:'char', label:'ㅁ', sub:'미음' },
       { type:'gold', label:'🎁', sub:'보물 +2점' }
     ];
 
     const BOARD_BATCHIM = [
-      { type:'start', label:'🏁출발', sub:'완주 +3점', corner:'start-c' },
+      { type:'start', label:'🏁출발', sub:'완주 +5점', corner:'start-c' },
       { type:'char', label:'가', sub:'기본글자' },
       { type:'char', label:'나', sub:'기본글자' },
       { type:'char', label:'다', sub:'기본글자' },
@@ -590,7 +616,7 @@
 
       { type:'char', label:'사', sub:'기본글자' },
       { type:'char', label:'아', sub:'기본글자' },
-      { type:'key',  label:'🔑', sub:'황금열쇠' },
+      { type:'rust', label:'🗝️', sub:'낡은열쇠' },
       { type:'char', label:'자', sub:'기본글자' },
       { type:'char', label:'차', sub:'기본글자' },
       { type:'bonus', label:'⚡', sub:'한번 더!' },
@@ -609,7 +635,7 @@
       { type:'char', label:'구', sub:'기본글자' },
       { type:'char', label:'두', sub:'기본글자' },
       { type:'char', label:'수', sub:'기본글자' },
-      { type:'key',  label:'🔑', sub:'황금열쇠' },
+      { type:'rust', label:'🗝️', sub:'낡은열쇠' },
       { type:'char', label:'기', sub:'기본글자' },
       { type:'char', label:'시', sub:'기본글자' },
       { type:'gold', label:'🎁', sub:'보물 +2점' }
@@ -617,11 +643,18 @@
 
     const GOLDEN_CARDS = [
       { title: '🎁 보물상자 발견!', desc: '반짝이는 보물을 찾았어요! +3점!', fn: (p) => { p.score += 3; return 'done'; } },
+      { title: '⚔️ 점수 뺏기 찬스!', desc: '친구 한 명을 골라 점수 2점을 뺏어올 수 있어요!', fn: () => game.players.length > 1 ? 'attack' : 'soloBonus' },
+      { title: '🛡️ 철벽 방어카드!', desc: '누군가 내 점수를 뺏으려 할 때 한 번 막아주는 방패를 얻었어요!', fn: (p) => { p.shields += 1; return 'done'; } },
       { title: '🚀 로켓 부스터!', desc: '앞으로 3칸 날아가요!', fn: () => 'move3' },
       { title: '⚡ 번개 찬스!', desc: '주사위를 한 번 더 굴릴 수 있어요!', fn: () => 'rollAgain' },
-      { title: '🌟 칭찬 도장 쾅!', desc: '보너스 점수 +2점을 받았어요!', fn: (p) => { p.score += 2; return 'done'; } },
-      { title: '🏝️ 앗! 태풍을 만났어요', desc: '무인도로 날아가서 1턴 쉬어요!', fn: (p) => { p.pos = 8; p.skipNext = true; return 'done'; } },
       { title: '✈️ 무료 비행기 티켓!', desc: '원하는 글자 칸을 눌러 날아가세요!', fn: () => 'fly' }
+    ];
+
+    const RUSTY_CARDS = [
+      { title: '💸 주머니에 구멍이!', desc: '점수 1점을 떨어뜨렸어요! (-1점)', fn: (p) => { p.score = Math.max(0, p.score - 1); return 'done'; } },
+      { title: '👻 장난꾸러기 유령!', desc: '점수 2점을 앗아갔어요! (-2점)', fn: (p) => { p.score = Math.max(0, p.score - 2); return 'done'; } },
+      { title: '🕳️ 앗, 깊은 함정!', desc: '점수 3점을 잃었어요! (-3점)', fn: (p) => { p.score = Math.max(0, p.score - 3); return 'done'; } },
+      { title: '🏝️ 태풍에 휘말렸어요!', desc: '무인도로 날아가서 1턴 쉬어요!', fn: (p) => { p.pos = 8; p.skipNext = true; return 'done'; } }
     ];
 
     const CHOSEONG = ['ㄱ','ㄲ','ㄴ','ㄷ','ㄸ','ㄹ','ㅁ','ㅂ','ㅃ','ㅅ','ㅆ','ㅇ','ㅈ','ㅉ','ㅊ','ㅋ','ㅌ','ㅍ','ㅎ'];
@@ -672,7 +705,7 @@
     const sfxStep = () => tone(560,0.05,'sine',0.11);
     const sfxFanfare = () => { tone(523,0.09,'triangle',0.15,0); tone(659,0.09,'triangle',0.15,0.08); tone(784,0.18,'triangle',0.17,0.16); };
     const sfxGood = () => { tone(587,0.09,'sine',0.14,0); tone(880,0.18,'sine',0.16,0.09); };
-    const sfxSad = () => { tone(360,0.1,'sine',0.11,0); tone(290,0.15,'sine',0.11,0.09); };
+    const sfxSad = () => { tone(360,0.1,'sine',0.11,0); tone(260,0.18,'sine',0.11,0.09); };
 
     function speakText(txt) {
       unlockAudio();
@@ -769,21 +802,23 @@
     let game = {
       started: false, mode: 'cv', players: [], turn: 0,
       phase: 'roll', dice: 1, pickedCard: null, combinedChar: null,
-      eventTitle: '', eventMsg: '', goldenIdx: 0, madeWords: []
+      eventTitle: '', eventMsg: '', goldenIdx: 0, rustyIdx: 0, madeWords: []
     };
+
+    function newPlayerObj(name, avatarIdx, color) {
+      return { name, avatarIdx, color, pos: 0, score: 0, laps: 0, skipNext: false, shields: 0 };
+    }
 
     function startLocalGame() {
       unlockAudio();
       netRole = 'local';
       game = {
         started: true, mode: lobbyMode,
-        players: localProfiles.slice(0, localCount).map((pr, i) => ({
-          name: (pr.name || AVATARS[pr.avatarIdx].name).trim(),
-          avatarIdx: pr.avatarIdx, color: COLORS[i],
-          pos: 0, score: 0, laps: 0, skipNext: false
-        })),
+        players: localProfiles.slice(0, localCount).map((pr, i) =>
+          newPlayerObj((pr.name || AVATARS[pr.avatarIdx].name).trim(), pr.avatarIdx, COLORS[i])
+        ),
         turn: 0, phase: 'roll', dice: 1,
-        pickedCard: null, combinedChar: null, eventTitle: '', eventMsg: '', goldenIdx: 0, madeWords: []
+        pickedCard: null, combinedChar: null, eventTitle: '', eventMsg: '', goldenIdx: 0, rustyIdx: 0, madeWords: []
       };
       enterGameView();
     }
@@ -800,8 +835,8 @@
         const hName = document.getElementById('hostNameInput').value.trim() || '선생님';
         game = {
           started: false, mode: lobbyMode,
-          players: [{ name: hName, avatarIdx: hostAvatarIdx, color: COLORS[0], pos:0, score:0, laps:0, skipNext:false }],
-          turn: 0, phase: 'roll', dice: 1, pickedCard: null, combinedChar: null, eventTitle:'', eventMsg:'', goldenIdx:0, madeWords: []
+          players: [newPlayerObj(hName, hostAvatarIdx, COLORS[0])],
+          turn: 0, phase: 'roll', dice: 1, pickedCard: null, combinedChar: null, eventTitle:'', eventMsg:'', goldenIdx:0, rustyIdx:0, madeWords: []
         };
         hostConns = [];
         btn.classList.add('hidden');
@@ -832,10 +867,7 @@
           return;
         }
         const idx = game.players.length;
-        game.players.push({
-          name: (msg.name || '친구').slice(0, 10),
-          avatarIdx: msg.avatarIdx ?? idx, color: COLORS[idx], pos: 0, score: 0, laps: 0, skipNext: false
-        });
+        game.players.push(newPlayerObj((msg.name || '친구').slice(0, 10), msg.avatarIdx ?? idx, COLORS[idx]));
         hostConns.push(conn);
         conn.send({ type: 'joined', index: idx, state: game });
         updateHostList(); broadcastState();
@@ -960,7 +992,36 @@
         if (res === 'move3') { game.phase = 'moving'; syncAndRender(); moveSteps(3); }
         else if (res === 'rollAgain') { game.phase = 'roll'; syncAndRender(); }
         else if (res === 'fly') { game.phase = 'fly'; syncAndRender(); }
+        else if (res === 'attack') { game.phase = 'attack'; syncAndRender(); }
+        else if (res === 'soloBonus') { game.players[game.turn].score += 2; advanceTurn(); }
         else advanceTurn();
+      } else if (action === 'confirmRusty') {
+        if (game.phase !== 'rusty') return;
+        RUSTY_CARDS[game.rustyIdx].fn(game.players[game.turn]);
+        advanceTurn();
+      } else if (action === 'attackTarget') {
+        if (game.phase !== 'attack') return;
+        const targetIdx = Number(payload);
+        const me = game.players[game.turn];
+        const target = game.players[targetIdx];
+        if (!target || targetIdx === game.turn) return;
+        game.phase = 'event';
+        if (target.shields > 0) {
+          target.shields -= 1;
+          game.eventTitle = '🛡️ 철벽 방어 성공!';
+          game.eventMsg = `${target.name}님이 방어카드로 공격을 막아냈어요!`;
+          sfxFanfare();
+        } else {
+          const stolen = Math.min(2, target.score);
+          target.score -= stolen;
+          me.score += stolen;
+          game.eventTitle = '⚔️ 점수 뺏기 성공!';
+          game.eventMsg = stolen > 0
+            ? `${target.name}님에게서 ${stolen}점을 뺏어왔어요!`
+            : `${target.name}님의 점수가 0점이라 뺏지 못했어요!`;
+          sfxGood();
+        }
+        syncAndRender();
       } else if (action === 'confirmEvent') {
         if (game.phase !== 'event') return;
         const cell = currentBoard()[game.players[game.turn].pos];
@@ -976,7 +1037,7 @@
         if (rem <= 0) { clearInterval(timer); landOnCell(); return; }
         const p = game.players[game.turn];
         p.pos += 1;
-        if (p.pos >= 32) { p.pos = 0; p.laps += 1; p.score += 3; }
+        if (p.pos >= 32) { p.pos = 0; p.laps += 1; p.score += 5; }
         rem -= 1; sfxStep(); syncAndRender();
       }, 145);
     }
@@ -986,9 +1047,10 @@
       const cell = currentBoard()[p.pos];
       if (cell.type === 'char') { game.phase = 'pick'; syncAndRender(); return; }
       if (cell.type === 'key') { game.goldenIdx = Math.floor(Math.random() * GOLDEN_CARDS.length); game.phase = 'golden'; sfxFanfare(); syncAndRender(); return; }
+      if (cell.type === 'rust') { game.rustyIdx = Math.floor(Math.random() * RUSTY_CARDS.length); game.phase = 'rusty'; sfxSad(); syncAndRender(); return; }
       if (cell.type === 'plane') { game.phase = 'fly'; sfxFanfare(); syncAndRender(); return; }
       game.phase = 'event';
-      if (cell.type === 'start') { game.eventTitle = '🏁 출발선 도착!'; game.eventMsg = '완주 보너스 +3점을 얻었어요!'; sfxGood(); }
+      if (cell.type === 'start') { game.eventTitle = '🏁 출발선 도착!'; game.eventMsg = '한 바퀴 완주 보너스 +5점을 얻었어요!'; sfxGood(); }
       else if (cell.type === 'island') { p.skipNext = true; game.eventTitle = '🏝️ 무인도에 갇혔어요!'; game.eventMsg = '다음 차례는 1번 쉬고 탈출해요!'; sfxSad(); }
       else if (cell.type === 'fest') { p.score += 3; game.eventTitle = '🎡 신나는 축제!'; game.eventMsg = '보너스 점수 +3점을 얻었어요!'; sfxGood(); }
       else if (cell.type === 'gold') { p.score += 2; game.eventTitle = '🎁 보물상자!'; game.eventMsg = '보물 +2점을 얻었어요!'; sfxGood(); }
@@ -1022,7 +1084,11 @@
           <div class="p-left">
             <div class="p-av" style="background:${p.color}">${AVATARS[p.avatarIdx].svg}</div>
             <div>
-              <div class="p-name">${p.name} ${p.skipNext ? '🏝️' : ''}</div>
+              <div class="p-name">
+                ${p.name}
+                ${p.shields > 0 ? `<span class="shield-tag">🛡️×${p.shields}</span>` : ''}
+                ${p.skipNext ? '🏝️' : ''}
+              </div>
               <div class="p-meta">${p.laps}바퀴 · ${p.pos}번 칸</div>
             </div>
           </div>
@@ -1044,6 +1110,7 @@
         let cls = 'cell ' + edgeClass(idx);
         if (c.corner) cls += ' corner ' + c.corner;
         else if (c.type === 'key') cls += ' key-c';
+        else if (c.type === 'rust') cls += ' rust-c';
         else if (c.type !== 'char') cls += ' ev-c';
         if (idx === curPos && game.phase !== 'roll') cls += ' active-cell';
         if (canFly && c.type === 'char') { cls += ' fly-target'; div.onclick = () => sendAction('flyTo', idx); }
@@ -1079,7 +1146,7 @@
         st.innerHTML = `
           ${pill}
           <h2 class="stage-title">주사위를 굴려 모험을 떠나요!</h2>
-          <p class="stage-sub">${game.mode === 'cv' ? '자음 + 모음 합체 · 황금열쇠 · 세계여행' : '글자 + 받침 합체 · 황금열쇠 · 세계여행'}</p>
+          <p class="stage-sub">${game.mode === 'cv' ? '자음 + 모음 합체 · 황금/낡은 열쇠 · 완주 +5점' : '글자 + 받침 합체 · 황금/낡은 열쇠 · 완주 +5점'}</p>
           <div class="dice-svg-box ${game.phase === 'moving' ? 'rolling' : ''}">${renderDiceSVG(game.dice)}</div>
           ${mine ? `<button class="btn-3d btn-gold" style="font-size:17px; padding:12px 26px;" onclick="sendAction('roll')" ${game.phase === 'moving' ? 'disabled' : ''}>🎲 주사위 굴리기</button>` : `<div class="stage-sub">잠시 기다려 주세요...</div>`}
         `;
@@ -1105,6 +1172,42 @@
             <p class="stage-sub" style="color:#78350f;">${card.desc}</p>
           </div>
           ${mine ? `<button class="btn-3d btn-gold" onclick="sendAction('confirmGolden')">확인!</button>` : ''}
+        `;
+        return;
+      }
+
+      if (game.phase === 'rusty') {
+        const card = RUSTY_CARDS[game.rustyIdx];
+        st.innerHTML = `
+          ${pill}
+          <div class="rust-box">
+            <div style="font-size:13px; color:#475569;">🗝️ 낡은 열쇠 뽑기...</div>
+            <h2 class="stage-title" style="margin:6px 0;">${card.title}</h2>
+            <p class="stage-sub" style="color:#334155;">${card.desc}</p>
+          </div>
+          ${mine ? `<button class="btn-3d btn-slate" onclick="sendAction('confirmRusty')">확인</button>` : ''}
+        `;
+        return;
+      }
+
+      if (game.phase === 'attack') {
+        const targets = game.players
+          .map((tp, idx) => ({ tp, idx }))
+          .filter(x => x.idx !== game.turn);
+        st.innerHTML = `
+          ${pill}
+          <h2 class="stage-title">⚔️ 누구의 점수를 뺏을까요?</h2>
+          <p class="stage-sub">공격할 친구를 눌러 주세요! (방어카드 있으면 막혀요!)</p>
+          ${mine ? `
+            <div class="attack-list">
+              ${targets.map(({ tp, idx }) => `
+                <button class="attack-btn" onclick="sendAction('attackTarget', ${idx})">
+                  <div class="mini-av">${AVATARS[tp.avatarIdx].svg}</div>
+                  <span>${tp.name} (${tp.score}점${tp.shields > 0 ? ' · 🛡️' : ''})</span>
+                </button>
+              `).join('')}
+            </div>
+          ` : `<p class="stage-sub">${p.name}님이 공격할 상대를 고르고 있어요...</p>`}
         `;
         return;
       }
