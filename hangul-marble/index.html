@@ -1535,7 +1535,9 @@
       const pw = document.getElementById('fxPopupWrap'); if (pw) pw.innerHTML = '';
       const cs = document.getElementById('centerStage'); if (cs) cs.classList.remove('fx-hidden');
       game.started = false;
-      if (peer) { peer.destroy(); peer = null; }
+      if (netChannel && sbClient) { try { sbClient.removeChannel(netChannel); } catch(e) {} }
+      netChannel = null;
+      roomCode = '';
       netRole = 'local';
       document.getElementById('gameView').classList.add('hidden');
       document.getElementById('lobbyView').classList.remove('hidden');
@@ -1576,7 +1578,7 @@
         game.phase = 'moving';
         game.dice = Math.floor(Math.random() * 6) + 1;
         syncAndRender();
-        setTimeout(() => moveSteps(game.dice), 420);
+        setTimeout(() => moveSteps(game.dice), 780);
       } else if (action === 'pickCard') {
         if (game.phase !== 'pick') return;
         const cell = currentBoard()[game.players[game.turn].pos];
@@ -1799,7 +1801,7 @@
           cellFx(p.pos, ['#fde047', '#fbbf24', '#fef9c3']);
           sfxStep();
         }
-        else if (prevPhase === 'roll') showDiceRoll(game.dice);
+        else showDiceRoll(game.dice);
         return;
       }
       if (game.phase === 'pick') {
