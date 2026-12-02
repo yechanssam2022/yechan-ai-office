@@ -3,6 +3,8 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="color-scheme" content="light only" />
+  <meta name="supported-color-schemes" content="light" />
   <title>가나다라 한글마블 · 느린학습자 배움연구소</title>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <style>
@@ -10,10 +12,13 @@
       font-family: "SuSuGothicMW";
       src: url("../src/fonts/SuSuGothicMW.woff") format("woff"),
            url("https://yechanssam2022.github.io/yechan-ai-office/src/fonts/SuSuGothicMW.woff") format("woff");
+      font-weight: 100 900;
+      font-style: normal;
       font-display: swap;
     }
 
     :root {
+      color-scheme: light only;
       --gold: #fbbf24;
       --ink: #1e293b;
       --muted: #64748b;
@@ -230,7 +235,7 @@
     }
     .board {
       display: grid;
-      grid-template-columns: repeat(9, 1fr);
+      grid-template-columns: repeat(9, minmax(0, 1fr));
       grid-template-rows: repeat(9, minmax(56px, 1fr));
       gap: 4px;
     }
@@ -239,7 +244,7 @@
       border-radius: 11px; border: 1.5px solid rgba(255,255,255,0.85);
       box-shadow: 0 3px 0 rgba(15, 23, 42, 0.25);
       display: flex; flex-direction: column; align-items: center; justify-content: flex-start;
-      overflow: hidden; position: relative; min-height: 56px; user-select: none;
+      overflow: hidden; position: relative; min-width: 0; min-height: 56px; user-select: none;
     }
     .cell-band { width: 100%; height: 10px; flex-shrink: 0; }
     .side-top { background: #fff1f2; }
@@ -271,9 +276,11 @@
     .cell.fly-target { cursor: pointer; animation: pulseFly 0.8s infinite alternate; box-shadow: 0 0 0 3px #38bdf8; }
     @keyframes pulseFly { from { transform: scale(1); } to { transform: scale(1.06); } }
 
-    .cell-body { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 2px; }
+    .cell-body { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 2px; min-width: 0; width: 100%; }
     .cell-main { font-size: clamp(17px, 2.3vw, 24px); line-height: 1.05; color: var(--ink); white-space: nowrap; }
-    .cell.corner .cell-main { font-size: clamp(13px, 2vw, 20px); white-space: nowrap; }
+    .cell.corner .cell-main { font-size: clamp(12px, 1.8vw, 17px); line-height: 1.12; text-align: center; white-space: normal; }
+    .cell.corner .c-ico { display: block; font-size: clamp(14px, 2vw, 18px); line-height: 1.1; }
+    .cell.corner .c-txt { display: block; font-size: clamp(9.5px, 1.5vw, 13px); letter-spacing: -0.3px; }
     .cell-sub { font-size: 9px; color: #475569; margin-top: 2px; text-align: center; white-space: nowrap; }
 
     .tokens { position: absolute; bottom: 2px; right: 2px; display: flex; gap: 2px; }
@@ -389,13 +396,14 @@
 
     @media (max-width: 720px) {
       .board-frame { padding: 6px; border-radius: 20px; }
-      .board { gap: 3px; grid-template-rows: repeat(9, minmax(42px, 1fr)); }
-      .cell { min-height: 42px; border-radius: 8px; }
-      .cell-band { height: 6px; }
+      .board { gap: 3px; grid-template-rows: repeat(9, minmax(38px, 1fr)); }
+      .cell { min-height: 38px; border-radius: 8px; }
+      .cell-band { height: 5px; }
       .cell-sub { display: none; }
-      .cell-main { font-size: 15px; }
-      .cell.corner .cell-main { font-size: 10.5px; letter-spacing: -0.4px; }
-      .center-stage { padding: 10px 8px; gap: 7px; }
+      .cell-main { font-size: 14.5px; }
+      .cell.corner .c-ico { font-size: 13px; }
+      .cell.corner .c-txt { font-size: 9.5px; letter-spacing: -0.4px; }
+      .center-stage { padding: 8px 6px; gap: 6px; }
       .dice-svg-box { width: 64px; height: 64px; }
       .c-tile { width: 46px; height: 52px; font-size: 24px; }
       .c-tile.result { width: 58px; height: 64px; font-size: 32px; }
@@ -2113,10 +2121,15 @@
           .map((p, pi) => p.pos === idx ? `<div class="token ${pi === game.turn ? (game.phase === 'moving' ? 'hop' : 'active-turn') : ''}" style="border-color:${p.color}">${AVATARS[p.avatarIdx].svg}</div>` : '')
           .join('');
 
+        const cornerMap = { '🏁출발': ['🏁','출발'], '🏝️무인도': ['🏝️','무인도'], '✈️비행기': ['✈️','비행기'], '🎡축제': ['🎡','축제'] };
+        const labelHtml = (c.corner && cornerMap[c.label])
+          ? `<span class="c-ico">${cornerMap[c.label][0]}</span><span class="c-txt">${cornerMap[c.label][1]}</span>`
+          : c.label;
+
         div.innerHTML = `
           <div class="cell-band"></div>
           <div class="cell-body">
-            <div class="cell-main">${c.label}</div>
+            <div class="cell-main">${labelHtml}</div>
             <div class="cell-sub">${c.sub}</div>
           </div>
           <div class="tokens">${tokens}</div>
