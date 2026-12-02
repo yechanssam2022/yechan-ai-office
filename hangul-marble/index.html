@@ -952,13 +952,15 @@
       try {
         window.speechSynthesis.cancel();
         loadVoices();
-        list.filter(Boolean).forEach(txt => {
-          const u = new SpeechSynthesisUtterance(txt);
-          u.lang = 'ko-KR';
-          if (koVoice) u.voice = koVoice;
-          u.rate = 0.8; u.pitch = 1.05; u.volume = 1;
-          window.speechSynthesis.speak(u);
-        });
+        setTimeout(() => {
+          list.filter(Boolean).forEach(txt => {
+            const u = new SpeechSynthesisUtterance(txt);
+            u.lang = 'ko-KR';
+            if (koVoice) u.voice = koVoice;
+            u.rate = 0.8; u.pitch = 1.05; u.volume = 1;
+            window.speechSynthesis.speak(u);
+          });
+        }, 60);
       } catch(e) {}
     }
 
@@ -1604,6 +1606,7 @@
           cardShake(targetIdx);
         }
       } else if (action === 'confirmEvent') {
+        if (game.phase === 'attack' || game.phase === 'swap') { advanceTurn(); return; }
         if (game.phase !== 'event') return;
         const cell = currentBoard()[game.players[game.turn].pos];
         if (cell.type === 'bonus') { game.phase = 'roll'; syncAndRender(); }
@@ -2089,7 +2092,7 @@
           ${pill}
           <h2 class="stage-title">⚔️ 누구의 점수를 뺏을까요?</h2>
           <p class="stage-sub">공격할 친구를 눌러 주세요! (방어카드 있으면 막혀요!)</p>
-          ${mine ? `
+          ${mine ? (targets.length ? `
             <div class="attack-list">
               ${targets.map(({ tp, idx }) => `
                 <button class="attack-btn" onclick="sendAction('attackTarget', ${idx})">
@@ -2098,7 +2101,7 @@
                 </button>
               `).join('')}
             </div>
-          ` : `<p class="stage-sub">${p.name}님이 공격할 상대를 고르고 있어요...</p>`}
+          ` : `<p class="stage-sub">완주해서 공격할 친구가 없어요.</p><button class="btn-3d btn-indigo" onclick="sendAction('confirmEvent')">확인</button>`) : `<p class="stage-sub">${p.name}님이 공격할 상대를 고르고 있어요...</p>`}
         `;
         return;
       }
@@ -2111,7 +2114,7 @@
           ${pill}
           <h2 class="stage-title">🔄 누구와 점수를 바꿀까요?</h2>
           <p class="stage-sub">점수를 맞바꿀 친구를 눌러 주세요!</p>
-          ${mine ? `
+          ${mine ? (targets.length ? `
             <div class="attack-list">
               ${targets.map(({ tp, idx }) => `
                 <button class="attack-btn" style="border-color:#6366f1; background:#eef2ff; color:#312e81; box-shadow:0 4px 0 #4f46e5;" onclick="sendAction('swapTarget', ${idx})">
@@ -2120,7 +2123,7 @@
                 </button>
               `).join('')}
             </div>
-          ` : `<p class="stage-sub">${p.name}님이 점수 바꿀 상대를 고르고 있어요...</p>`}
+          ` : `<p class="stage-sub">완주해서 바꿀 친구가 없어요.</p><button class="btn-3d btn-indigo" onclick="sendAction('confirmEvent')">확인</button>`) : `<p class="stage-sub">${p.name}님이 점수 바꿀 상대를 고르고 있어요...</p>`}
         `;
         return;
       }
