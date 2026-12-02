@@ -855,9 +855,13 @@
       'ㅘ':'와','ㅙ':'왜','ㅚ':'외','ㅛ':'요','ㅜ':'우','ㅝ':'워','ㅞ':'웨','ㅟ':'위','ㅠ':'유',
       'ㅡ':'으','ㅢ':'의','ㅣ':'이'
     };
+    const BATCHIM_PHON = {
+      'ㄱ':'윽','ㄲ':'읔','ㄴ':'은','ㄷ':'읃','ㄹ':'을','ㅁ':'음','ㅂ':'읍',
+      'ㅅ':'읏','ㅆ':'읃','ㅇ':'응','ㅈ':'읒','ㅊ':'읓','ㅋ':'읔','ㅌ':'읕','ㅍ':'읖'
+    };
     function consPhoneme(ch, batchim = false) {
       if (!ch) return '';
-      if (batchim && ch === 'ㅇ') return '응';
+      if (batchim) return BATCHIM_PHON[ch] || CONS_PHON[ch] || ch;
       return CONS_PHON[ch] || ch;
     }
     function vowelSound(ch) { return VOWEL_SOUND[ch] || ch; }
