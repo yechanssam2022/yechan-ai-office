@@ -447,14 +447,36 @@
 
     .dice-overlay {
       position: fixed; inset: 0; z-index: 8700; pointer-events: none;
-      display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px;
-      background: radial-gradient(circle, rgba(15, 23, 42, 0.28), transparent 64%);
+      display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 22px;
+      background: radial-gradient(circle, rgba(15, 23, 42, 0.34), transparent 64%);
     }
-    .dice-overlay .dice-big {
-      width: 156px; height: 156px;
-      animation: diceTumble 0.52s cubic-bezier(.2, .9, .3, 1.2);
-      filter: drop-shadow(0 20px 26px rgba(0, 0, 0, 0.42));
+    .dice-scene {
+      width: 120px; height: 120px;
+      perspective: 720px;
+      filter: drop-shadow(0 22px 24px rgba(0, 0, 0, 0.42));
     }
+    .dice-cube {
+      width: 100%; height: 100%; position: relative;
+      transform-style: preserve-3d;
+      transition: transform 0.62s cubic-bezier(0.16, 0.88, 0.26, 1.04);
+      will-change: transform;
+    }
+    .dice-face {
+      position: absolute; inset: 0;
+      border-radius: 20px;
+      background: linear-gradient(145deg, #ffffff, #f1f5f9);
+      border: 2px solid #cbd5e1;
+      display: grid; place-items: center;
+      backface-visibility: visible;
+      box-shadow: inset 0 0 12px rgba(15, 23, 42, 0.08);
+    }
+    .dice-face svg { width: 100%; height: 100%; display: block; border-radius: 18px; }
+    .dice-face-1 { transform: rotateY(0deg) translateZ(60px); }
+    .dice-face-2 { transform: rotateY(90deg) translateZ(60px); }
+    .dice-face-3 { transform: rotateX(-90deg) translateZ(60px); }
+    .dice-face-4 { transform: rotateX(90deg) translateZ(60px); }
+    .dice-face-5 { transform: rotateY(-90deg) translateZ(60px); }
+    .dice-face-6 { transform: rotateY(180deg) translateZ(60px); }
     .dice-result-pill {
       background: linear-gradient(135deg, #fef08a, #f59e0b);
       color: #451a03; font-weight: 900; font-size: 20px;
@@ -1238,18 +1260,33 @@
       const ov = document.createElement('div');
       ov.className = 'dice-overlay';
       ov.id = 'diceOverlay';
-      const box = document.createElement('div');
-      box.className = 'dice-big';
-      box.innerHTML = renderDiceSVG(1 + Math.floor(Math.random() * 6));
-      ov.appendChild(box);
+      const scene = document.createElement('div');
+      scene.className = 'dice-scene';
+      const cube = document.createElement('div');
+      cube.className = 'dice-cube';
+      cube.innerHTML = [1, 2, 3, 4, 5, 6]
+        .map(n => `<div class="dice-face dice-face-${n}">${renderDiceSVG(n)}</div>`)
+        .join('');
+      cube.style.transform = 'translateY(-48px) scale(0.72) rotateX(40deg) rotateY(-50deg)';
+      scene.appendChild(cube);
+      ov.appendChild(scene);
       document.body.appendChild(ov);
       sfxDice();
       const c = { x: innerWidth / 2, y: innerHeight / 2 };
-      fxSpawn(c.x, c.y, { count: 28, speed: 5.5, life: 48, size: 3.6, emoji: ['✨', '⭐', '💫'] });
-      const iv = setInterval(() => { box.innerHTML = renderDiceSVG(1 + Math.floor(Math.random() * 6)); }, 70);
+      fxSpawn(c.x, c.y, { count: 24, speed: 5.2, life: 48, size: 3.4, emoji: ['✨', '⭐', '💫'] });
+      const rotMap = {
+        1: [720, 720],
+        2: [720, 630],
+        3: [810, 720],
+        4: [630, 720],
+        5: [720, 810],
+        6: [720, 900]
+      };
+      const [rx, ry] = rotMap[final] || [720, 720];
+      requestAnimationFrame(() => requestAnimationFrame(() => {
+        cube.style.transform = `translateY(0) scale(1) rotateX(${rx}deg) rotateY(${ry}deg)`;
+      }));
       setTimeout(() => {
-        clearInterval(iv);
-        box.innerHTML = renderDiceSVG(final);
         const pill = document.createElement('div');
         pill.className = 'dice-result-pill';
         pill.textContent = `🎲 ${final}칸 이동!`;
@@ -1257,7 +1294,7 @@
         fxSpawn(c.x, c.y, { count: 36, speed: 6.4, life: 56, size: 4.4, emoji: ['✨', '⭐', '🎲'] });
         sfxSparkle();
         setTimeout(() => { if (ov.parentNode) ov.remove(); }, 360);
-      }, 520);
+      }, 630);
     }
 
     // ---------- Lobby ----------
@@ -1600,7 +1637,7 @@
         game.dice = Math.floor(Math.random() * 6) + 1;
         game.rollSeq = (game.rollSeq || 0) + 1;
         syncAndRender();
-        setTimeout(() => moveSteps(game.dice), 900);
+        setTimeout(() => moveSteps(game.dice), 1000);
       } else if (action === 'pickCard') {
         if (game.phase !== 'pick') return;
         const cell = currentBoard()[game.players[game.turn].pos];
