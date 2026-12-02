@@ -997,7 +997,7 @@
 
     function toggleVoice() {
       voiceOn = !voiceOn;
-      if (voiceOn) { unlockAudio(); speakText('안녕'); }
+      if (voiceOn) { unlockAudio(); speakText('읽기 소리 켜짐'); }
       else if ('speechSynthesis' in window) { try { window.speechSynthesis.cancel(); } catch(e) {} }
       updateSoundButtons();
       if (netRole === 'host' || netRole === 'local') { if (game.started) game.readSound = voiceOn; }
@@ -1923,10 +1923,11 @@
           }).join('')}
           <div style="display:flex; gap:8px; flex-wrap:wrap; justify-content:center; margin-top:8px;">
             <button class="btn-3d btn-gold" onclick="sfxVictory(); sfxTrumpet(); fxConfetti(180); fxFireworks(4);">🎺 빵빠레 다시 듣기</button>
+            ${!voiceOn ? '<button class="btn-3d btn-rose" onclick="toggleVoice(); showReport();">🗣️ 읽기 소리 켜기</button>' : ''}
             <button class="btn-3d btn-indigo" onclick="hideReport()">닫기</button>
             <button class="btn-3d btn-slate" onclick="hideReport(); leaveToLobby()">🏠 처음으로</button>
           </div>
-          ${!voiceOn ? '<p class="lap-note" style="margin-top:10px;">🙊 읽기 소리가 꺼져 있어 글자 다시 듣기가 되지 않아요. 위 🗣️ 버튼으로 켜 주세요.</p>' : ''}
+          ${!voiceOn ? '<p class="lap-note" style="margin-top:10px;">🙊 읽기 소리가 꺼져 있어요. 켜면 글자 칩을 눌러 다시 들을 수 있어요.</p>' : ''}
         </div>`;
       ov.classList.remove('hidden');
       ov.scrollTop = 0;
