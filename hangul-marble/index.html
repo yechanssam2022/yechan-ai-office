@@ -974,10 +974,12 @@
       if (!voiceOn) return;
       const parts = syllableParts(ch);
       if (!parts) { speakText(ch); return; }
-      const seq = [consPhoneme(parts.cho), vowelSound(parts.jung)];
-      if (parts.jong) seq.push(consPhoneme(parts.jong, true));
-      seq.push(ch);
-      speakSeq(seq);
+      if (parts.jong) {
+        const baseSyllable = String.fromCharCode(0xAC00 + CHOSEONG.indexOf(parts.cho) * 21 * 28 + JUNGSEONG.indexOf(parts.jung) * 28);
+        speakSeq([baseSyllable, consPhoneme(parts.jong, true), ch]);
+        return;
+      }
+      speakSeq([consPhoneme(parts.cho), vowelSound(parts.jung), ch]);
     }
 
     function voiceBtnAttr() { return voiceOn ? '' : 'disabled title="읽기 소리가 꺼져 있어요"'; }
@@ -2156,17 +2158,22 @@
 
       if (game.phase === 'combined') {
         const parts = syllableParts(game.combinedChar);
-        const choBtn = parts ? `<button class="btn-3d btn-rose" style="padding:7px 10px; font-size:12px;" onclick="speakPhoneme('${parts.cho}')" ${voiceBtnAttr()}>🗣️ 자음 /${consPhoneme(parts.cho)}/</button>` : '';
-        const vowBtn = (parts && !parts.jong) ? `<button class="btn-3d btn-indigo" style="padding:7px 10px; font-size:12px;" onclick="speakVowel('${parts.jung}')" ${voiceBtnAttr()}>🗣️ 모음 /${vowelSound(parts.jung)}/</button>` : '';
+        const isBatchim = game.mode === 'batchim' || Boolean(parts && parts.jong);
+        const choBtn = isBatchim
+          ? `<button class="btn-3d btn-rose" style="padding:7px 10px; font-size:12px;" onclick="speakText('${cell.label}')" ${voiceBtnAttr()}>🗣️ ‘${cell.label}’ 소리</button>`
+          : (parts ? `<button class="btn-3d btn-rose" style="padding:7px 10px; font-size:12px;" onclick="speakPhoneme('${parts.cho}')" ${voiceBtnAttr()}>🗣️ 자음 /${consPhoneme(parts.cho)}/</button>` : '');
+        const vowBtn = (!isBatchim && parts) ? `<button class="btn-3d btn-indigo" style="padding:7px 10px; font-size:12px;" onclick="speakVowel('${parts.jung}')" ${voiceBtnAttr()}>🗣️ 모음 /${vowelSound(parts.jung)}/</button>` : '';
         const jongBtn = (parts && parts.jong) ? `<button class="btn-3d btn-slate" style="padding:7px 10px; font-size:12px;" onclick="speakPhoneme('${parts.jong}', true)" ${voiceBtnAttr()}>🗣️ 받침 /${consPhoneme(parts.jong, true)}/</button>` : '';
         const hintBtn = parts ? `<button class="btn-3d btn-mint" style="padding:7px 10px; font-size:12px;" onclick="speakSyllableHint('${game.combinedChar}')" ${voiceBtnAttr()}>🗣️ 음가 힌트</button>` : '';
+        const baseTileClick = isBatchim ? `speakText('${cell.label}')` : `speakPhoneme('${cell.label}')`;
+        const pickTileClick = isBatchim ? `speakPhoneme('${game.pickedCard}', true)` : `speakVowel('${game.pickedCard}')`;
         st.innerHTML = `
           ${pill}
           <h2 class="stage-title">합체 완료! 먼저 읽어보세요</h2>
           <div class="combine-row">
-            <div class="c-tile base">${cell.label}</div>
+            <div class="c-tile base" onclick="${baseTileClick}" style="cursor:pointer;" title="눌러서 듣기">${cell.label}</div>
             <div style="font-size:22px; color:#64748b;">+</div>
-            <div class="c-tile pick">${game.pickedCard}</div>
+            <div class="c-tile pick" onclick="${pickTileClick}" style="cursor:pointer;" title="눌러서 듣기">${game.pickedCard}</div>
             <div style="font-size:22px; color:#64748b;">=</div>
             <div class="c-tile result" onclick="speakText('${game.combinedChar}')" style="cursor:pointer;" title="눌러서 다시 듣기">${game.combinedChar}</div>
           </div>
