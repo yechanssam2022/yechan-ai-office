@@ -447,13 +447,30 @@
 
     .dice-overlay {
       position: fixed; inset: 0; z-index: 8700; pointer-events: none;
-      display: grid; place-items: center;
-      background: radial-gradient(circle, rgba(255,255,255,0.32), transparent 62%);
+      display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px;
+      background: radial-gradient(circle, rgba(15, 23, 42, 0.28), transparent 64%);
     }
     .dice-overlay .dice-big {
-      width: 150px; height: 150px;
-      animation: diceTumble 0.48s cubic-bezier(.2, .9, .3, 1.2);
-      filter: drop-shadow(0 18px 22px rgba(0, 0, 0, 0.35));
+      width: 156px; height: 156px;
+      animation: diceTumble 0.52s cubic-bezier(.2, .9, .3, 1.2);
+      filter: drop-shadow(0 20px 26px rgba(0, 0, 0, 0.42));
+    }
+    .dice-result-pill {
+      background: linear-gradient(135deg, #fef08a, #f59e0b);
+      color: #451a03; font-weight: 900; font-size: 20px;
+      padding: 7px 20px; border-radius: 999px;
+      border: 3px solid #fff;
+      box-shadow: 0 8px 20px rgba(0, 0, 0, 0.28);
+      animation: popScale 0.22s cubic-bezier(.2, 1.2, .4, 1);
+    }
+    .token.active-turn {
+      box-shadow: 0 0 0 3px #fde047, 0 4px 12px rgba(250, 204, 21, 0.75);
+      animation: activeTokenPulse 1.25s ease-in-out infinite;
+      z-index: 5;
+    }
+    @keyframes activeTokenPulse {
+      0%, 100% { transform: translateY(0) scale(1); }
+      50% { transform: translateY(-4px) scale(1.08); }
     }
     @keyframes diceTumble {
       0% { transform: perspective(520px) translateY(-90px) scale(0.55) rotateX(55deg) rotateY(-40deg) rotateZ(-20deg); }
@@ -1228,15 +1245,19 @@
       document.body.appendChild(ov);
       sfxDice();
       const c = { x: innerWidth / 2, y: innerHeight / 2 };
-      fxSpawn(c.x, c.y, { count: 26, speed: 5, life: 48, size: 3.6, emoji: ['✨', '⭐', '💫'] });
-      const iv = setInterval(() => { box.innerHTML = renderDiceSVG(1 + Math.floor(Math.random() * 6)); }, 72);
+      fxSpawn(c.x, c.y, { count: 28, speed: 5.5, life: 48, size: 3.6, emoji: ['✨', '⭐', '💫'] });
+      const iv = setInterval(() => { box.innerHTML = renderDiceSVG(1 + Math.floor(Math.random() * 6)); }, 70);
       setTimeout(() => {
         clearInterval(iv);
         box.innerHTML = renderDiceSVG(final);
-        fxSpawn(c.x, c.y, { count: 30, speed: 6, life: 56, size: 4.2, emoji: ['✨', '⭐', '🎲'] });
+        const pill = document.createElement('div');
+        pill.className = 'dice-result-pill';
+        pill.textContent = `🎲 ${final}칸 이동!`;
+        ov.appendChild(pill);
+        fxSpawn(c.x, c.y, { count: 36, speed: 6.4, life: 56, size: 4.4, emoji: ['✨', '⭐', '🎲'] });
         sfxSparkle();
-        setTimeout(() => { if (ov.parentNode) ov.remove(); }, 300);
-      }, 430);
+        setTimeout(() => { if (ov.parentNode) ov.remove(); }, 360);
+      }, 520);
     }
 
     // ---------- Lobby ----------
@@ -1321,7 +1342,7 @@
     let netRole = 'local', joinTimeout = null, myReqId = '', handledJoinReqs = new Set(), myPlayerIndex = 0, roomCode = '', lastHostRead = true;
     let game = {
       started: false, mode: 'cv', players: [], turn: 0,
-      phase: 'roll', dice: 1, pickedCard: null, combinedChar: null,
+      phase: 'roll', dice: 1, rollSeq: 0, pickedCard: null, combinedChar: null,
       eventTitle: '', eventMsg: '', goldenIdx: 0, rustyIdx: 0, madeWords: [],
       totalLaps: 5, endMode: 'all', readSound: true, winnerIdx: -1
     };
@@ -1341,7 +1362,7 @@
         players: localProfiles.slice(0, localCount).map((pr, i) =>
           newPlayerObj((pr.name || AVATARS[pr.avatarIdx].name).trim(), pr.avatarIdx, COLORS[i])
         ),
-        turn: 0, phase: 'roll', dice: 1,
+        turn: 0, phase: 'roll', dice: 1, rollSeq: 0,
         pickedCard: null, combinedChar: null, eventTitle: '', eventMsg: '', goldenIdx: 0, rustyIdx: 0, madeWords: [],
         totalLaps: lobbyLaps, endMode: lobbyEndMode, readSound: voiceOn, winnerIdx: -1
       };
@@ -1388,7 +1409,7 @@
           game = {
             started: false, mode: lobbyMode,
             players: [newPlayerObj(hName, hostAvatarIdx, COLORS[0])],
-            turn: 0, phase: 'roll', dice: 1, pickedCard: null, combinedChar: null, eventTitle:'', eventMsg:'', goldenIdx:0, rustyIdx:0, madeWords: [],
+            turn: 0, phase: 'roll', dice: 1, rollSeq: 0, pickedCard: null, combinedChar: null, eventTitle:'', eventMsg:'', goldenIdx:0, rustyIdx:0, madeWords: [],
             totalLaps: lobbyLaps, endMode: lobbyEndMode, readSound: voiceOn, winnerIdx: -1
           };
           btn.classList.add('hidden');
@@ -1577,8 +1598,9 @@
         if (game.phase !== 'roll') return;
         game.phase = 'moving';
         game.dice = Math.floor(Math.random() * 6) + 1;
+        game.rollSeq = (game.rollSeq || 0) + 1;
         syncAndRender();
-        setTimeout(() => moveSteps(game.dice), 780);
+        setTimeout(() => moveSteps(game.dice), 900);
       } else if (action === 'pickCard') {
         if (game.phase !== 'pick') return;
         const cell = currentBoard()[game.players[game.turn].pos];
@@ -1601,6 +1623,7 @@
           p.correctWords.push(rec);
           if (p.correctWords.length > 40) p.correctWords.shift();
           sfxGood(); sfxSparkle();
+          cellFx(p.pos, ['#22c55e', '#fde047', '#38bdf8']);
         } else {
           p.missedWords.push(rec);
           if (p.missedWords.length > 40) p.missedWords.shift();
@@ -1782,7 +1805,7 @@
     let lastFxKey = '';
     function fxKeyNow() {
       const p = game.players[game.turn] || {};
-      return [game.phase, game.turn, p.pos ?? 0, game.goldenIdx, game.rustyIdx,
+      return [game.phase, game.rollSeq || 0, game.turn, p.pos ?? 0, game.goldenIdx, game.rustyIdx,
         game.players.filter(q => q.finished).length, game.players.map(q => q.laps).join('.')].join('|');
     }
     function runPhaseFx() {
@@ -1832,7 +1855,8 @@
       }
       if (game.phase === 'combined') {
         const cell = currentBoard()[p.pos];
-        fxSpawn(c.x, c.y, { count: 26, speed: 4.6, life: 42, emoji: ['✨', '⭐', '💫'] });
+        fxSpawn(c.x, c.y, { count: 32, speed: 5.2, life: 48, emoji: ['✨', '⭐', '🎉', '💫'] });
+        cellFx(p.pos, ['#fde047', '#38bdf8', '#f472b6']);
         if (cell.type === 'char') sfxPop();
         return;
       }
@@ -2049,7 +2073,7 @@
         div.style.gridRow = row;
 
         const tokens = game.players
-          .map((p, pi) => p.pos === idx ? `<div class="token ${game.phase === 'moving' && pi === game.turn ? 'hop' : ''}" style="border-color:${p.color}">${AVATARS[p.avatarIdx].svg}</div>` : '')
+          .map((p, pi) => p.pos === idx ? `<div class="token ${pi === game.turn ? (game.phase === 'moving' ? 'hop' : 'active-turn') : ''}" style="border-color:${p.color}">${AVATARS[p.avatarIdx].svg}</div>` : '')
           .join('');
 
         div.innerHTML = `
