@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>가나다라 한글마블 · 느린학습자 배움연구소</title>
-  <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
+  <script src="https://unpkg.com/mqtt/dist/mqtt.min.js"></script>
   <style>
     @font-face {
       font-family: "SuSuGothicMW";
@@ -1314,8 +1314,9 @@
       renderLocalSetupRows();
     }
 
-    // ---------- Network & Game ----------
-    let netRole = 'local', peer = null, hostConns = [], guestConn = null, myPlayerIndex = 0, roomCode = '', lastHostRead = true;
+    // ---------- Network & Game (MQTT over WebSocket) ----------
+    const MQTT_BROKER = 'wss://broker.emqx.io:8084/mqtt';
+    let netRole = 'local', mqttClient = null, joinTimeout = null, myReqId = '', handledJoinReqs = new Set(), myPlayerIndex = 0, roomCode = '', lastHostRead = true;
     let game = {
       started: false, mode: 'cv', players: [], turn: 0,
       phase: 'roll', dice: 1, pickedCard: null, combinedChar: null,
@@ -1345,35 +1346,65 @@
       enterGameView();
     }
 
+    function closeNet() {
+      if (joinTimeout) { clearTimeout(joinTimeout); joinTimeout = null; }
+      if (mqttClient) { try { mqttClient.end(true); } catch(e) {} mqttClient = null; }
+    }
+
     function createMultiRoom() {
       unlockAudio();
-      if (peer) peer.destroy();
+      closeNet();
       roomCode = String(Math.floor(1000 + Math.random() * 9000));
+      handledJoinReqs = new Set();
       const btn = document.getElementById('createRoomBtn');
       btn.disabled = true; btn.textContent = '방 만드는 중...';
-      peer = new Peer('yechan-hm-' + roomCode);
-      peer.on('open', () => {
-        netRole = 'host'; myPlayerIndex = 0;
-        const hName = document.getElementById('hostNameInput').value.trim() || '선생님';
-        game = {
-          started: false, mode: lobbyMode,
-          players: [newPlayerObj(hName, hostAvatarIdx, COLORS[0])],
-          turn: 0, phase: 'roll', dice: 1, pickedCard: null, combinedChar: null, eventTitle:'', eventMsg:'', goldenIdx:0, rustyIdx:0, madeWords: [],
-          totalLaps: lobbyLaps, endMode: lobbyEndMode, readSound: voiceOn, winnerIdx: -1
-        };
-        hostConns = [];
-        btn.classList.add('hidden');
-        document.getElementById('hostRoomBox').classList.remove('hidden');
-        document.getElementById('hostCodeDisplay').textContent = roomCode;
-        updateHostList();
+      let opened = false;
+      mqttClient = mqtt.connect(MQTT_BROKER, {
+        clientId: 'hm-h-' + roomCode + '-' + Math.random().toString(36).slice(2, 7),
+        reconnectPeriod: 2000,
+        connectTimeout: 8000
       });
-      peer.on('connection', conn => {
-        conn.on('data', msg => handleHostMsg(conn, msg));
-        conn.on('close', () => { hostConns = hostConns.filter(c => c !== conn); });
+      const failTimer = setTimeout(() => {
+        if (!opened) {
+          closeNet();
+          alert('서버 연결 시간이 초과되었어요. 다시 눌러주세요!');
+          btn.disabled = false; btn.textContent = '🌐 4자리 방 코드 만들기';
+        }
+      }, 9000);
+      mqttClient.on('connect', () => {
+        mqttClient.subscribe(`yechan-hm/v2/${roomCode}/to-host`, (err) => {
+          if (err) return;
+          if (!opened) {
+            opened = true;
+            clearTimeout(failTimer);
+            netRole = 'host'; myPlayerIndex = 0;
+            const hName = document.getElementById('hostNameInput').value.trim() || '선생님';
+            game = {
+              started: false, mode: lobbyMode,
+              players: [newPlayerObj(hName, hostAvatarIdx, COLORS[0])],
+              turn: 0, phase: 'roll', dice: 1, pickedCard: null, combinedChar: null, eventTitle:'', eventMsg:'', goldenIdx:0, rustyIdx:0, madeWords: [],
+              totalLaps: lobbyLaps, endMode: lobbyEndMode, readSound: voiceOn, winnerIdx: -1
+            };
+            btn.classList.add('hidden');
+            document.getElementById('hostRoomBox').classList.remove('hidden');
+            document.getElementById('hostCodeDisplay').textContent = roomCode;
+            updateHostList();
+          }
+        });
       });
-      peer.on('error', () => {
-        alert('연결 오류가 났어요. 다시 눌러주세요!');
-        btn.disabled = false; btn.textContent = '🌐 4자리 방 코드 만들기';
+      mqttClient.on('message', (topic, payload) => {
+        try {
+          const msg = JSON.parse(payload.toString());
+          handleHostMsg(msg);
+        } catch(e) {}
+      });
+      mqttClient.on('error', () => {
+        if (!opened) {
+          clearTimeout(failTimer);
+          closeNet();
+          alert('연결 오류가 났어요. 다시 눌러주세요!');
+          btn.disabled = false; btn.textContent = '🌐 4자리 방 코드 만들기';
+        }
       });
     }
 
@@ -1383,16 +1414,22 @@
         .map((p, i) => `<div>• ${p.name} ${i === 0 ? '👑' : ''}</div>`).join('');
     }
 
-    function handleHostMsg(conn, msg) {
+    function sendToAll(obj) {
+      if (!mqttClient || !roomCode) return;
+      try { mqttClient.publish(`yechan-hm/v2/${roomCode}/to-all`, JSON.stringify(obj)); } catch(e) {}
+    }
+
+    function handleHostMsg(msg) {
       if (msg.type === 'join') {
+        if (msg.reqId && handledJoinReqs.has(msg.reqId)) return;
+        if (msg.reqId) handledJoinReqs.add(msg.reqId);
         if (game.started || game.players.length >= 4) {
-          conn.send({ type: 'rejected', reason: game.started ? '이미 시작된 방이에요.' : '방이 가득 찼어요(최대 4명).' });
+          sendToAll({ type: 'rejected', reqId: msg.reqId, reason: game.started ? '이미 시작된 방이에요.' : '방이 가득 찼어요(최대 4명).' });
           return;
         }
         const idx = game.players.length;
         game.players.push(newPlayerObj((msg.name || '친구').slice(0, 10), msg.avatarIdx ?? idx, COLORS[idx]));
-        hostConns.push(conn);
-        conn.send({ type: 'joined', index: idx, state: game });
+        sendToAll({ type: 'joined', reqId: msg.reqId, index: idx, state: game });
         updateHostList(); broadcastState();
       } else if (msg.type === 'action') {
         if (msg.playerIndex !== game.turn) return;
@@ -1400,7 +1437,7 @@
       }
     }
 
-    function broadcastState() { hostConns.forEach(c => { try { c.send({ type: 'state', state: game }); } catch(e) {} }); }
+    function broadcastState() { sendToAll({ type: 'state', state: game }); }
     function startHostedGame() {
       unlockAudio();
       game.mode = lobbyMode;
@@ -1413,7 +1450,14 @@
     }
     function copyInviteLink() {
       const url = location.href.split('?')[0] + '?room=' + roomCode;
-      navigator.clipboard?.writeText(url);
+      if (navigator.clipboard?.writeText) {
+        navigator.clipboard.writeText(url).catch(() => {});
+      } else {
+        const ta = document.createElement('textarea');
+        ta.value = url; document.body.appendChild(ta); ta.select();
+        try { document.execCommand('copy'); } catch(e) {}
+        document.body.removeChild(ta);
+      }
       alert('초대 링크가 복사되었어요!\n방 코드: ' + roomCode);
     }
 
@@ -1421,25 +1465,47 @@
       unlockAudio();
       const code = document.getElementById('joinCodeInput').value.trim();
       if (code.length !== 4) { document.getElementById('joinStatus').textContent = '4자리 숫자를 입력해 주세요!'; return; }
-      if (peer) peer.destroy();
+      closeNet();
       document.getElementById('joinStatus').textContent = '방에 들어가는 중...';
-      peer = new Peer();
-      peer.on('open', () => {
-        guestConn = peer.connect('yechan-hm-' + code);
-        guestConn.on('open', () => {
-          netRole = 'guest'; roomCode = code;
-          const nm = document.getElementById('joinNameInput').value.trim() || '친구';
-          guestConn.send({ type: 'join', name: nm, avatarIdx: joinAvatarIdx });
+      myReqId = 'r-' + Math.random().toString(36).slice(2, 10);
+      let joinedOk = false;
+      mqttClient = mqtt.connect(MQTT_BROKER, {
+        clientId: 'hm-g-' + code + '-' + Math.random().toString(36).slice(2, 7),
+        reconnectPeriod: 2000,
+        connectTimeout: 8000
+      });
+      joinTimeout = setTimeout(() => {
+        if (!joinedOk) {
+          document.getElementById('joinStatus').textContent = '방을 찾지 못했어요. 방장이 방을 열었는지, 4자리 코드를 확인해 주세요!';
+          closeNet();
+        }
+      }, 8500);
+      mqttClient.on('connect', () => {
+        mqttClient.subscribe(`yechan-hm/v2/${code}/to-all`, (err) => {
+          if (err) return;
+          if (!joinedOk) {
+            netRole = 'guest'; roomCode = code;
+            const nm = document.getElementById('joinNameInput').value.trim() || '친구';
+            mqttClient.publish(`yechan-hm/v2/${code}/to-host`, JSON.stringify({ type: 'join', reqId: myReqId, name: nm, avatarIdx: joinAvatarIdx }));
+          }
         });
-        guestConn.on('data', msg => {
-          if (msg.type === 'rejected') document.getElementById('joinStatus').textContent = msg.reason;
-          else if (msg.type === 'joined') {
+      });
+      mqttClient.on('message', (topic, payload) => {
+        try {
+          const msg = JSON.parse(payload.toString());
+          if (msg.type === 'rejected' && (!msg.reqId || msg.reqId === myReqId)) {
+            joinedOk = true;
+            if (joinTimeout) { clearTimeout(joinTimeout); joinTimeout = null; }
+            document.getElementById('joinStatus').textContent = msg.reason;
+          } else if (msg.type === 'joined' && msg.reqId === myReqId) {
+            joinedOk = true;
+            if (joinTimeout) { clearTimeout(joinTimeout); joinTimeout = null; }
             myPlayerIndex = msg.index; game = msg.state;
             lastHostRead = game.readSound !== false;
             setVoice(lastHostRead);
             document.getElementById('joinStatus').textContent = '✅ 입장 완료! 방장이 시작하길 기다리는 중...';
             if (game.started) enterGameView();
-          } else if (msg.type === 'state') {
+          } else if (msg.type === 'state' && joinedOk) {
             const was = game.started;
             const prev = game;
             game = msg.state;
@@ -1453,8 +1519,13 @@
               diffFx(prev, game);
             }
           }
-        });
-        guestConn.on('error', () => { document.getElementById('joinStatus').textContent = '방을 찾지 못했어요.'; });
+        } catch(e) {}
+      });
+      mqttClient.on('error', () => {
+        if (!joinedOk) {
+          document.getElementById('joinStatus').textContent = '네트워크 연결 오류가 났어요. 다시 눌러주세요!';
+          closeNet();
+        }
       });
     }
 
@@ -1505,7 +1576,10 @@
 
     function sendAction(action, payload = null) {
       unlockAudio();
-      if (netRole === 'guest') { if (!isMyTurn()) return; guestConn.send({ type: 'action', playerIndex: myPlayerIndex, action, payload }); }
+      if (netRole === 'guest') {
+        if (!isMyTurn() || !mqttClient) return;
+        mqttClient.publish(`yechan-hm/v2/${roomCode}/to-host`, JSON.stringify({ type: 'action', playerIndex: myPlayerIndex, action, payload }));
+      }
       else dispatchAction(action, payload);
     }
 
@@ -2223,6 +2297,7 @@
     if (r && /^\d{4}$/.test(r)) {
       setLobbyTab('join');
       document.getElementById('joinCodeInput').value = r;
+      document.getElementById('joinStatus').textContent = '초대 링크로 왔어요! 이름·캐릭터 확인 후 [방 들어가기]를 눌러주세요.';
     }
   </script>
 </body>
