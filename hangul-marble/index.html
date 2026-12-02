@@ -617,8 +617,8 @@
 
       <label class="sec-title">소리 설정</label>
       <div class="sound-row">
-        <button id="lobbySfxBtn" class="sound-toggle on" onclick="toggleSfx()">🔊 효과음 켜기</button>
-        <button id="lobbyVoiceBtn" class="sound-toggle on" onclick="toggleVoice()">🗣️ 읽기 힌트 켜기</button>
+        <button id="lobbySfxBtn" class="sound-toggle on" onclick="toggleSfx()">🔊 효과음 켜짐</button>
+        <button id="lobbyVoiceBtn" class="sound-toggle on" onclick="toggleVoice()">🗣️ 읽기 힌트 켜짐</button>
       </div>
       <p class="lap-note">읽기 힌트를 끄면 글자·음가 소리 없이 스스로 읽고, 효과음은 그대로 납니다.</p>
     </div>
@@ -982,9 +982,9 @@
       const vt = document.getElementById('voiceToggleBtn');
       if (vt) { vt.textContent = voiceOn ? '🗣️ 읽기 소리 켜짐' : '🙊 읽기 소리 꺼짐'; vt.classList.toggle('sound-off', !voiceOn); }
       const ls = document.getElementById('lobbySfxBtn');
-      if (ls) { ls.textContent = sfxOn ? '🔊 효과음 켜기' : '🔇 효과음 끄기'; ls.classList.toggle('on', sfxOn); }
+      if (ls) { ls.textContent = sfxOn ? '🔊 효과음 켜짐' : '🔇 효과음 꺼짐'; ls.classList.toggle('on', sfxOn); }
       const lv = document.getElementById('lobbyVoiceBtn');
-      if (lv) { lv.textContent = voiceOn ? '🗣️ 읽기 힌트 켜기' : '🙊 읽기 힌트 끄기'; lv.classList.toggle('on', voiceOn); }
+      if (lv) { lv.textContent = voiceOn ? '🗣️ 읽기 힌트 켜짐' : '🙊 읽기 힌트 꺼짐'; lv.classList.toggle('on', voiceOn); }
     }
 
     function toggleSfx() {
@@ -1761,7 +1761,7 @@
       if (game.phase === 'combined') {
         const cell = currentBoard()[p.pos];
         fxSpawn(c.x, c.y, { count: 26, speed: 4.6, life: 42, emoji: ['✨', '⭐', '💫'] });
-        if (voiceOn) speakText(game.combinedChar);
+        if (cell.type === 'char') sfxPop();
         return;
       }
       if (game.phase === 'event') { eventPhaseFx(prevPhase); return; }
@@ -1945,7 +1945,7 @@
                 ${p.shields > 0 ? `<span class="shield-tag">🛡️×${p.shields}</span>` : ''}
                 ${p.skipNext ? '🏝️' : ''}
               </div>
-              <div class="p-meta">${p.laps}/${game.totalLaps}바퀴</div>
+              <div class="p-meta">${p.laps}/${game.totalLaps}바퀴${p.finished ? ' · 🎉 응원 중' : ''}</div>
             </div>
           </div>
           <div class="p-score">${p.score}점</div>
