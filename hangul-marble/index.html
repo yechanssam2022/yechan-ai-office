@@ -2149,8 +2149,7 @@
           </div>
           <button class="btn-3d btn-sky" style="padding:7px 12px; font-size:12.5px;" onclick="${baseSpeak}" ${voiceBtnAttr()}>${game.mode === 'cv' ? `🗣️ 자음 음가 /${consPhoneme(cell.label)}/` : `🔊 ‘${cell.label}’ 소리`}</button>
           ${mine ? `
-            <div class="deck-grid">${deck.map(k => `<button class="deck-btn" onclick="${deckSound(k)}; sendAction('pickCard','${k}')"><span>${k}</span><small>${game.mode === 'cv' ? vowelSound(k) : consPhoneme(k, true)}</small></button>`).join('')}</div>
-            <button class="btn-3d btn-indigo" style="padding:10px 18px; font-size:14px;" onclick="sendAction('pickCard', null)">🃏 카드 랜덤 뽑기</button>
+            <button class="btn-3d btn-indigo" style="padding:12px 22px; font-size:15px;" onclick="sendAction('pickCard', null)">🃏 카드 랜덤 뽑기</button>
           ` : `<p class="stage-sub">${p.name}님이 카드를 뽑고 있어요...</p>`}
         `;
         return;
