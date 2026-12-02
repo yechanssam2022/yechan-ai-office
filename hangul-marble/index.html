@@ -403,9 +403,160 @@
       .equal-actions .btn-3d { font-size: 13.5px; padding: 10px 4px; }
       .token { width: 15px; height: 15px; }
     }
+    /* ===== Upgrade: sound toggles ===== */
+    .btn-top.sound-off { opacity: 0.5; border-style: dashed; }
+    .sound-row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    .sound-toggle {
+      border: 2px solid #fca5a5; background: #fff1f2; color: #9f1239;
+      border-radius: 13px; padding: 10px 8px; font-size: clamp(12px, 2.7vw, 13.5px);
+      cursor: pointer; white-space: nowrap; transition: all .15s;
+    }
+    .sound-toggle.on { border-color: #10b981; background: #ecfdf5; color: #047857; }
+    .btn-top.sound-off::after { content: ''; }
+
+    /* ===== Upgrade: lap & end mode ===== */
+    .lap-row { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; }
+    .lap-row .count-btn { padding: 10px 2px; font-size: clamp(12px, 2.8vw, 14px); }
+    #endModeGrid .mode-card strong { white-space: normal; font-size: clamp(12px, 2.8vw, 14.5px); line-height: 1.25; }
+    #endModeGrid .mode-card span { font-size: 11px; margin-top: 3px; }
+    .lap-note { font-size: 11.5px; color: #94a3b8; margin: 8px 0 0 0; text-align: center; }
+
+    /* ===== Upgrade: FX canvas & overlays ===== */
+    #fxCanvas { position: fixed; inset: 0; width: 100vw; height: 100vh; pointer-events: none; z-index: 9000; }
+    .fx-popup {
+      position: fixed; left: 50%; top: 40%; transform: translate(-50%, -50%) scale(0.4);
+      z-index: 8600; pointer-events: none; text-align: center;
+      background: radial-gradient(circle at 50% 0%, #ffffff, #fff7ed 62%, #fde68a);
+      border: 4px solid #f59e0b; border-radius: 28px; padding: 16px 26px;
+      box-shadow: 0 22px 60px rgba(0, 0, 0, 0.45), 0 0 0 10px rgba(251, 191, 36, 0.22);
+      opacity: 0; animation: popupIn 0.38s cubic-bezier(.2, 1.4, .4, 1) forwards;
+      max-width: min(88vw, 420px);
+    }
+    .fx-popup.out { animation: popupOut 0.34s ease forwards; }
+    @keyframes popupIn {
+      0% { opacity: 0; transform: translate(-50%, -50%) scale(0.35) rotate(-8deg); }
+      60% { opacity: 1; transform: translate(-50%, -50%) scale(1.08) rotate(2deg); }
+      100% { opacity: 1; transform: translate(-50%, -50%) scale(1) rotate(0deg); }
+    }
+    @keyframes popupOut { to { opacity: 0; transform: translate(-50%, -62%) scale(0.82); } }
+    .fx-popup .pop-icon { font-size: 52px; line-height: 1; filter: drop-shadow(0 6px 10px rgba(0,0,0,0.2)); }
+    .fx-popup .pop-title { font-size: clamp(19px, 4vw, 27px); color: #b45309; margin: 4px 0 2px; line-height: 1.25; }
+    .fx-popup .pop-desc { font-size: 13.5px; color: #57534e; line-height: 1.4; }
+    .center-stage.fx-hidden > * { opacity: 0 !important; pointer-events: none !important; }
+    .center-stage > * { transition: opacity 0.18s ease; }
+
+    .dice-overlay {
+      position: fixed; inset: 0; z-index: 8700; pointer-events: none;
+      display: grid; place-items: center;
+      background: radial-gradient(circle, rgba(255,255,255,0.32), transparent 62%);
+    }
+    .dice-overlay .dice-big {
+      width: 150px; height: 150px;
+      animation: diceTumble 0.48s cubic-bezier(.2, .9, .3, 1.2);
+      filter: drop-shadow(0 18px 22px rgba(0, 0, 0, 0.35));
+    }
+    @keyframes diceTumble {
+      0% { transform: perspective(520px) translateY(-90px) scale(0.55) rotateX(55deg) rotateY(-40deg) rotateZ(-20deg); }
+      35% { transform: perspective(520px) translateY(12px) scale(1.16) rotateX(-18deg) rotateY(60deg) rotateZ(12deg); }
+      55% { transform: perspective(520px) translateY(-42px) scale(1.04) rotateX(30deg) rotateY(150deg) rotateZ(-10deg); }
+      75% { transform: perspective(520px) translateY(6px) scale(1.09) rotateX(-12deg) rotateY(240deg) rotateZ(6deg); }
+      100% { transform: perspective(520px) translateY(0) scale(1) rotateX(0deg) rotateY(360deg) rotateZ(0deg); }
+    }
+
+    .dice-svg-box.rolling { animation: diceSpin3D 0.55s infinite linear; transform-style: preserve-3d; }
+    @keyframes diceSpin3D {
+      0% { transform: perspective(420px) rotateX(0deg) rotateY(0deg) translateY(0) scale(1.04); }
+      25% { transform: perspective(420px) rotateX(32deg) rotateY(90deg) translateY(-9px) scale(1.12); }
+      50% { transform: perspective(420px) rotateX(-18deg) rotateY(180deg) translateY(0) scale(1.06); }
+      75% { transform: perspective(420px) rotateX(28deg) rotateY(270deg) translateY(-7px) scale(1.12); }
+      100% { transform: perspective(420px) rotateX(0deg) rotateY(360deg) translateY(0) scale(1.04); }
+    }
+
+    .token.hop { animation: tokenHop 0.19s ease-out; z-index: 6; }
+    @keyframes tokenHop {
+      0% { transform: translateY(0) scale(1); }
+      40% { transform: translateY(-14px) scale(1.2); }
+      100% { transform: translateY(0) scale(1); }
+    }
+    .cell.land { animation: landGlow 0.48s ease-out; }
+    @keyframes landGlow {
+      0% { box-shadow: 0 0 0 0 rgba(253, 224, 71, 0.95), 0 3px 0 rgba(15, 23, 42, 0.25); }
+      100% { box-shadow: 0 0 0 16px rgba(253, 224, 71, 0), 0 3px 0 rgba(15, 23, 42, 0.25); }
+    }
+
+    .p-card.shake { animation: cardShake 0.45s; }
+    @keyframes cardShake {
+      0%, 100% { transform: translateX(0); }
+      20% { transform: translateX(-6px) rotate(-1deg); }
+      40% { transform: translateX(6px) rotate(1deg); }
+      60% { transform: translateX(-4px); }
+      80% { transform: translateX(3px); }
+    }
+    .p-card.shield-hit { animation: shieldPulse 0.75s; }
+    @keyframes shieldPulse {
+      0% { box-shadow: 0 0 0 0 rgba(56, 189, 248, 0.9); }
+      50% { box-shadow: 0 0 0 18px rgba(56, 189, 248, 0.16); transform: scale(1.05); }
+      100% { box-shadow: 0 0 0 0 rgba(56, 189, 248, 0); }
+    }
+    .fly-num {
+      position: fixed; z-index: 8800; pointer-events: none;
+      font-size: 26px; color: #ef4444; text-shadow: 0 2px 0 #fff, 0 0 10px rgba(255,255,255,0.9);
+      transition: transform 0.8s cubic-bezier(.3, -0.2, .4, 1.4), opacity 0.8s;
+    }
+    .finished-tag {
+      background: #dcfce7; color: #047857; border: 1px solid #34d399;
+      border-radius: 999px; font-size: 10.5px; padding: 1px 7px; white-space: nowrap;
+    }
+
+    /* ===== Upgrade: deck letters ===== */
+    .deck-btn {
+      width: 46px; height: 50px; display: flex; flex-direction: column;
+      align-items: center; justify-content: center; line-height: 1; padding: 2px;
+    }
+    .deck-btn small { font-size: 9.5px; color: #c2410c; opacity: 0.85; margin-top: 3px; }
+
+    /* ===== Upgrade: report ===== */
+    #reportOverlay {
+      position: fixed; inset: 0; z-index: 9500; background: rgba(15, 23, 42, 0.76);
+      backdrop-filter: blur(6px); display: flex; align-items: flex-start; justify-content: center;
+      padding: 14px 10px; overflow-y: auto;
+    }
+    .report-card {
+      width: 100%; max-width: 720px; margin: auto;
+      background: linear-gradient(180deg, #fffdf7, #f8fafc);
+      border: 4px solid #fbbf24; border-radius: 26px; padding: 18px 16px;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.5);
+    }
+    .report-title { text-align: center; margin: 2px 0 2px; font-size: clamp(20px, 4.6vw, 28px); color: #b45309; line-height: 1.25; }
+    .report-sub { text-align: center; font-size: 12.5px; color: #64748b; margin: 0 0 14px; line-height: 1.5; }
+    .report-player { background: #fff; border: 2px solid #e2e8f0; border-radius: 18px; padding: 12px; margin-bottom: 10px; }
+    .report-player.win { border-color: #f59e0b; background: linear-gradient(135deg, #fffbeb, #fff); box-shadow: 0 4px 16px rgba(245, 158, 11, 0.18); }
+    .rp-head { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+    .rp-av { width: 44px; height: 44px; border-radius: 50%; overflow: hidden; border: 2px solid #fff; box-shadow: 0 2px 6px rgba(0,0,0,0.2); flex-shrink: 0; }
+    .rp-name { font-size: 16px; display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+    .rp-meta { font-size: 11.5px; color: #64748b; margin-top: 1px; }
+    .rp-stats { margin-left: auto; display: flex; align-items: center; gap: 7px; flex-wrap: wrap; font-size: 12.5px; color: #475569; }
+    .rate-badge { background: #ecfdf5; border: 1.5px solid #10b981; color: #047857; border-radius: 999px; padding: 2px 10px; font-size: 13px; white-space: nowrap; }
+    .rlabel { font-size: 12px; color: #64748b; margin: 9px 0 4px; }
+    .rchip-row { display: flex; flex-wrap: wrap; gap: 5px; }
+    .rchip { border-radius: 999px; padding: 3px 11px; font-size: 17px; line-height: 1.3; border: 1.5px solid; cursor: pointer; }
+    .rchip.ok { background: #dcfce7; border-color: #22c55e; color: #166534; }
+    .rchip.bad { background: #ffe4e6; border-color: #f43f5e; color: #9f1239; }
+    .rchip:active { transform: scale(0.94); }
+    .r-empty { font-size: 12.5px; color: #94a3b8; }
+
+    @media (max-width: 720px) {
+      .deck-btn { width: 42px; height: 46px; }
+      .report-card { padding: 14px 11px; border-width: 3px; }
+      .rp-stats { margin-left: 0; width: 100%; }
+      .fx-popup { padding: 13px 18px; }
+    }
   </style>
 </head>
 <body>
+  <canvas id="fxCanvas"></canvas>
+  <div id="fxPopupWrap"></div>
+  <div id="reportOverlay" class="hidden"></div>
   <header class="topbar">
     <div class="brand">
       <div class="brand-gem">🎲</div>
@@ -416,7 +567,8 @@
     </div>
     <div class="top-btns">
       <span id="roomBadge" class="room-pill hidden"></span>
-      <button id="soundToggleBtn" class="btn-top" onclick="toggleSound()">🔊 소리 켜짐</button>
+      <button id="sfxToggleBtn" class="btn-top" onclick="toggleSfx()">🔊 효과음 켜짐</button>
+      <button id="voiceToggleBtn" class="btn-top" onclick="toggleVoice()">🗣️ 읽기 소리 켜짐</button>
       <button id="backLobbyBtn" class="btn-top hidden" onclick="leaveToLobby()">🏠 처음으로</button>
     </div>
   </header>
@@ -441,6 +593,34 @@
           <span>32칸 · 대표 7받침</span>
         </button>
       </div>
+      <label class="sec-title" style="margin-top:14px;">몇 바퀴 완주할까요?</label>
+      <div class="count-row lap-row" id="lapRow">
+        <button class="count-btn" data-lap="1" onclick="selectLap(1)">1바퀴</button>
+        <button class="count-btn" data-lap="2" onclick="selectLap(2)">2바퀴</button>
+        <button class="count-btn" data-lap="3" onclick="selectLap(3)">3바퀴</button>
+        <button class="count-btn active" data-lap="5" onclick="selectLap(5)">5바퀴</button>
+        <button class="count-btn" data-lap="10" onclick="selectLap(10)">10바퀴</button>
+      </div>
+
+      <label class="sec-title" style="margin-top:14px;">게임은 언제 끝낼까요?</label>
+      <div class="mode-grid" id="endModeGrid" style="margin-top:10px;">
+        <button id="endmode-first" class="mode-card" onclick="selectEndMode('first')">
+          <strong>🏆 1등이 나오면 종료</strong>
+          <span>먼저 N바퀴 채우면 끝</span>
+        </button>
+        <button id="endmode-all" class="mode-card active" onclick="selectEndMode('all')">
+          <strong>🏁 마지막 친구까지</strong>
+          <span>모두 완주하면 끝</span>
+        </button>
+      </div>
+      <p class="lap-note">🌐 온라인 방에서는 방장이 정한 설정이 친구들에게 그대로 적용돼요.</p>
+
+      <label class="sec-title">소리 설정</label>
+      <div class="sound-row">
+        <button id="lobbySfxBtn" class="sound-toggle on" onclick="toggleSfx()">🔊 효과음 켜기</button>
+        <button id="lobbyVoiceBtn" class="sound-toggle on" onclick="toggleVoice()">🗣️ 읽기 힌트 켜기</button>
+      </div>
+      <p class="lap-note">읽기 힌트를 끄면 글자·음가 소리 없이 스스로 읽고, 효과음은 그대로 납니다.</p>
     </div>
 
     <div id="localSetup">
@@ -486,6 +666,7 @@
       <label class="sec-title">방 코드 4자리 입력</label>
       <input id="joinCodeInput" class="join-input" type="tel" maxlength="4" placeholder="0000" />
       <div id="joinStatus" style="text-align:center; font-size:13px; color:#4f46e5; min-height:20px; margin-bottom:8px;"></div>
+      <p class="lap-note" style="margin-bottom:10px;">바퀴 수·종료 방식·소리 설정은 방장이 정한 그대로 진행돼요.</p>
       <button class="btn-3d btn-gold" style="width:100%;" onclick="joinMultiRoom()">
         🚪 방 들어가기
       </button>
@@ -567,39 +748,39 @@
     // 2 Golden Keys (idx 4, 20) + 2 Rusty Keys (idx 11, 28)
     const BOARD_CV = [
       { type:'start', label:'🏁출발', sub:'완주 +5점', corner:'start-c' },
-      { type:'char', label:'ㄱ', sub:'기역' },
-      { type:'char', label:'ㄴ', sub:'니은' },
-      { type:'char', label:'ㄷ', sub:'디귿' },
+      { type:'char', label:'ㄱ', sub:'/그/' },
+      { type:'char', label:'ㄴ', sub:'/느/' },
+      { type:'char', label:'ㄷ', sub:'/드/' },
       { type:'key',  label:'🔑', sub:'황금열쇠' },
-      { type:'char', label:'ㄹ', sub:'리을' },
-      { type:'char', label:'ㅁ', sub:'미음' },
-      { type:'char', label:'ㅂ', sub:'비읍' },
+      { type:'char', label:'ㄹ', sub:'/르/' },
+      { type:'char', label:'ㅁ', sub:'/므/' },
+      { type:'char', label:'ㅂ', sub:'/브/' },
       { type:'island', label:'🏝️무인도', sub:'1턴 쉬기', corner:'island-c' },
 
-      { type:'char', label:'ㅅ', sub:'시옷' },
-      { type:'char', label:'ㅇ', sub:'이응' },
+      { type:'char', label:'ㅅ', sub:'/스/' },
+      { type:'char', label:'ㅇ', sub:'/으/' },
       { type:'rust', label:'🗝️', sub:'낡은열쇠' },
-      { type:'char', label:'ㅈ', sub:'지읒' },
-      { type:'char', label:'ㅊ', sub:'치읓' },
+      { type:'char', label:'ㅈ', sub:'/즈/' },
+      { type:'char', label:'ㅊ', sub:'/츠/' },
       { type:'bonus', label:'⚡', sub:'한번 더!' },
-      { type:'char', label:'ㅋ', sub:'키읔' },
+      { type:'char', label:'ㅋ', sub:'/크/' },
       { type:'plane', label:'✈️비행기', sub:'원하는 칸', corner:'plane-c' },
 
-      { type:'char', label:'ㅌ', sub:'티읕' },
-      { type:'char', label:'ㅍ', sub:'피읖' },
-      { type:'char', label:'ㅎ', sub:'히읗' },
+      { type:'char', label:'ㅌ', sub:'/트/' },
+      { type:'char', label:'ㅍ', sub:'/프/' },
+      { type:'char', label:'ㅎ', sub:'/흐/' },
       { type:'key',  label:'🔑', sub:'황금열쇠' },
-      { type:'char', label:'ㄲ', sub:'쌍기역' },
-      { type:'char', label:'ㄸ', sub:'쌍디귿' },
+      { type:'char', label:'ㄲ', sub:'/끄/' },
+      { type:'char', label:'ㄸ', sub:'/뜨/' },
       { type:'back', label:'↩️', sub:'뒤로 2칸' },
       { type:'fest', label:'🎡축제', sub:'보너스 +3', corner:'fest-c' },
 
-      { type:'char', label:'ㅃ', sub:'쌍비읍' },
-      { type:'char', label:'ㅆ', sub:'쌍시옷' },
-      { type:'char', label:'ㅉ', sub:'쌍지읒' },
+      { type:'char', label:'ㅃ', sub:'/쁘/' },
+      { type:'char', label:'ㅆ', sub:'/쓰/' },
+      { type:'char', label:'ㅉ', sub:'/쯔/' },
       { type:'rust', label:'🗝️', sub:'낡은열쇠' },
-      { type:'char', label:'ㄱ', sub:'기역' },
-      { type:'char', label:'ㅁ', sub:'미음' },
+      { type:'char', label:'ㄱ', sub:'/그/' },
+      { type:'char', label:'ㅁ', sub:'/므/' },
       { type:'gold', label:'🎁', sub:'보물 +2점' }
     ];
 
@@ -643,8 +824,8 @@
 
     const GOLDEN_CARDS = [
       { title: '🎁 보물상자 발견!', desc: '반짝이는 보물을 찾았어요! +3점!', fn: (p) => { p.score += 3; return 'done'; } },
-      { title: '⚔️ 점수 뺏기 찬스!', desc: '친구 한 명을 골라 점수 2점을 뺏어올 수 있어요!', fn: () => game.players.length > 1 ? 'attack' : 'soloBonus' },
-      { title: '🔄 점수 체인지!', desc: '친구 한 명을 골라 내 점수와 점수를 맞바꿀 수 있어요!', fn: () => game.players.length > 1 ? 'swap' : 'soloBonus' },
+      { title: '⚔️ 점수 뺏기 찬스!', desc: '친구 한 명을 골라 점수 2점을 뺏어올 수 있어요!', fn: () => game.players.filter(q => !q.finished).length > 1 ? 'attack' : 'soloBonus' },
+      { title: '🔄 점수 체인지!', desc: '친구 한 명을 골라 내 점수와 점수를 맞바꿀 수 있어요!', fn: () => game.players.filter(q => !q.finished).length > 1 ? 'swap' : 'soloBonus' },
       { title: '🛡️ 철벽 방어카드!', desc: '누군가 내 점수를 뺏으려 할 때 한 번 막아주는 방패를 얻었어요!', fn: (p) => { p.shields += 1; return 'done'; } },
       { title: '🚀 로켓 부스터!', desc: '앞으로 3칸 날아가요!', fn: () => 'move3' },
       { title: '⚡ 번개 찬스!', desc: '주사위를 한 번 더 굴릴 수 있어요!', fn: () => 'rollAgain' },
@@ -664,8 +845,32 @@
     const VOWELS = ['ㅏ','ㅑ','ㅓ','ㅕ','ㅗ','ㅛ','ㅜ','ㅠ','ㅡ','ㅣ'];
     const BATCHIMS = ['ㄱ','ㄴ','ㄹ','ㅁ','ㅂ','ㅅ','ㅇ'];
 
-    // ---------- Audio ----------
-    let audioCtx = null, soundOn = true, koVoice = null;
+    // ---------- Phonetics (자음 음가 · 모음 소리) ----------
+    const CONS_PHON = {
+      'ㄱ':'그','ㄲ':'끄','ㄴ':'느','ㄷ':'드','ㄸ':'뜨','ㄹ':'르','ㅁ':'므','ㅂ':'브','ㅃ':'쁘',
+      'ㅅ':'스','ㅆ':'쓰','ㅇ':'으','ㅈ':'즈','ㅉ':'쯔','ㅊ':'츠','ㅋ':'크','ㅌ':'트','ㅍ':'프','ㅎ':'흐'
+    };
+    const VOWEL_SOUND = {
+      'ㅏ':'아','ㅐ':'애','ㅑ':'야','ㅒ':'얘','ㅓ':'어','ㅔ':'에','ㅕ':'여','ㅖ':'예','ㅗ':'오',
+      'ㅘ':'와','ㅙ':'왜','ㅚ':'외','ㅛ':'요','ㅜ':'우','ㅝ':'워','ㅞ':'웨','ㅟ':'위','ㅠ':'유',
+      'ㅡ':'으','ㅢ':'의','ㅣ':'이'
+    };
+    function consPhoneme(ch, batchim = false) {
+      if (!ch) return '';
+      if (batchim && ch === 'ㅇ') return '응';
+      return CONS_PHON[ch] || ch;
+    }
+    function vowelSound(ch) { return VOWEL_SOUND[ch] || ch; }
+    function syllableParts(ch) {
+      if (!ch) return null;
+      const code = ch.charCodeAt(0) - 0xAC00;
+      if (code < 0 || code > 11171) return null;
+      const ci = Math.floor(code / 588), vi = Math.floor((code % 588) / 28), bi = code % 28;
+      return { cho: CHOSEONG[ci], jung: JUNGSEONG[vi], jong: JONGSEONG[bi] || '' };
+    }
+
+    // ---------- Audio (효과음 / 읽기 힌트 소리 완전 분리) ----------
+    let audioCtx = null, sfxOn = true, voiceOn = true, koVoice = null;
     function loadVoices() {
       if (!('speechSynthesis' in window)) return;
       const vs = window.speechSynthesis.getVoices();
@@ -674,7 +879,6 @@
     if ('speechSynthesis' in window) { loadVoices(); window.speechSynthesis.onvoiceschanged = loadVoices; }
 
     function unlockAudio() {
-      if (!soundOn) return;
       try {
         if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
         if (audioCtx.state === 'suspended') audioCtx.resume();
@@ -682,14 +886,17 @@
       try {
         if ('speechSynthesis' in window) {
           loadVoices();
-          const u = new SpeechSynthesisUtterance(''); u.volume = 0;
-          window.speechSynthesis.speak(u);
+          if (voiceOn && !window.__voiceWarmed) {
+            window.__voiceWarmed = true;
+            const u = new SpeechSynthesisUtterance(''); u.volume = 0;
+            window.speechSynthesis.speak(u);
+          }
         }
       } catch(e) {}
     }
 
     function tone(freq, dur=0.09, type='sine', vol=0.14, delay=0) {
-      if (!soundOn) return;
+      if (!sfxOn) return;
       try {
         if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
         if (audioCtx.state === 'suspended') audioCtx.resume();
@@ -711,10 +918,17 @@
     };
     const sfxGood = () => { tone(587,0.09,'sine',0.14,0); tone(880,0.18,'sine',0.16,0.09); };
     const sfxSad = () => { tone(360,0.1,'sine',0.11,0); tone(260,0.18,'sine',0.11,0.09); };
+    const sfxSparkle = () => [1046,1318,1568,2093].forEach((f,i)=>tone(f,0.08,'sine',0.08,i*0.05));
+    const sfxCoin = () => { tone(988,0.07,'square',0.06); tone(1318,0.16,'square',0.055,0.07); };
+    const sfxWhoosh = () => { tone(220,0.18,'sawtooth',0.05); tone(680,0.2,'sine',0.06,0.05); };
+    const sfxShield = () => { tone(1568,0.12,'triangle',0.14); tone(2093,0.2,'triangle',0.11,0.1); tone(1046,0.22,'sine',0.1,0.2); };
+    const sfxLap = () => [659,784,988,1318].forEach((f,i)=>tone(f,0.12,'triangle',0.15,i*0.09));
+    const sfxTrumpet = () => [523,659,784,1046,1046,1318].forEach((f,i)=>tone(f,0.16,'sawtooth',0.09,i*0.13));
+    const sfxPop = () => tone(880,0.07,'sine',0.07);
 
     function speakText(txt) {
       unlockAudio();
-      if (!soundOn) return;
+      if (!voiceOn || !txt) return false;
       if ('speechSynthesis' in window) {
         try {
           window.speechSynthesis.cancel();
@@ -724,20 +938,301 @@
           if (koVoice) u.voice = koVoice;
           u.rate = 0.85; u.pitch = 1.05; u.volume = 1;
           window.speechSynthesis.speak(u);
-          return;
+          return true;
         } catch(e) {}
       }
       sfxFanfare();
+      return false;
     }
 
-    function toggleSound() {
-      soundOn = !soundOn;
-      document.getElementById('soundToggleBtn').textContent = soundOn ? '🔊 소리 켜짐' : '🔇 소리 꺼짐';
-      if (soundOn) unlockAudio();
+    function speakSeq(list) {
+      unlockAudio();
+      if (!voiceOn) return;
+      if (!('speechSynthesis' in window)) { sfxFanfare(); return; }
+      try {
+        window.speechSynthesis.cancel();
+        loadVoices();
+        list.filter(Boolean).forEach(txt => {
+          const u = new SpeechSynthesisUtterance(txt);
+          u.lang = 'ko-KR';
+          if (koVoice) u.voice = koVoice;
+          u.rate = 0.8; u.pitch = 1.05; u.volume = 1;
+          window.speechSynthesis.speak(u);
+        });
+      } catch(e) {}
+    }
+
+    function speakPhoneme(ch, batchim = false) { if (!voiceOn) return; speakText(consPhoneme(ch, batchim)); }
+    function speakVowel(ch) { if (!voiceOn) return; speakText(vowelSound(ch)); }
+    function speakSyllableHint(ch) {
+      if (!voiceOn) return;
+      const parts = syllableParts(ch);
+      if (!parts) { speakText(ch); return; }
+      const seq = [consPhoneme(parts.cho), vowelSound(parts.jung)];
+      if (parts.jong) seq.push(consPhoneme(parts.jong, true));
+      seq.push(ch);
+      speakSeq(seq);
+    }
+
+    function voiceBtnAttr() { return voiceOn ? '' : 'disabled title="읽기 소리가 꺼져 있어요"'; }
+
+    function updateSoundButtons() {
+      const st = document.getElementById('sfxToggleBtn');
+      if (st) { st.textContent = sfxOn ? '🔊 효과음 켜짐' : '🔇 효과음 꺼짐'; st.classList.toggle('sound-off', !sfxOn); }
+      const vt = document.getElementById('voiceToggleBtn');
+      if (vt) { vt.textContent = voiceOn ? '🗣️ 읽기 소리 켜짐' : '🙊 읽기 소리 꺼짐'; vt.classList.toggle('sound-off', !voiceOn); }
+      const ls = document.getElementById('lobbySfxBtn');
+      if (ls) { ls.textContent = sfxOn ? '🔊 효과음 켜기' : '🔇 효과음 끄기'; ls.classList.toggle('on', sfxOn); }
+      const lv = document.getElementById('lobbyVoiceBtn');
+      if (lv) { lv.textContent = voiceOn ? '🗣️ 읽기 힌트 켜기' : '🙊 읽기 힌트 끄기'; lv.classList.toggle('on', voiceOn); }
+    }
+
+    function toggleSfx() {
+      sfxOn = !sfxOn;
+      if (sfxOn) { unlockAudio(); sfxPop(); }
+      updateSoundButtons();
+    }
+
+    function toggleVoice() {
+      voiceOn = !voiceOn;
+      if (voiceOn) { unlockAudio(); speakText('안녕'); }
+      else if ('speechSynthesis' in window) { try { window.speechSynthesis.cancel(); } catch(e) {} }
+      updateSoundButtons();
+      if (netRole === 'host' || netRole === 'local') { if (game.started) game.readSound = voiceOn; }
+      if (netRole === 'host') broadcastState();
+      if (game.started) renderAll();
+    }
+
+    function setVoice(on) {
+      voiceOn = !!on;
+      updateSoundButtons();
+      if (game.started) renderAll();
+    }
+
+    // ---------- FX: canvas particles, popups, dice, score ----------
+    const fxCanvas = document.getElementById('fxCanvas');
+    const fxCtx = fxCanvas.getContext('2d');
+    let fxParts = [], fxRunning = false, fxLast = 0;
+    const FX_COLORS = ['#fbbf24', '#f43f5e', '#38bdf8', '#34d399', '#a78bfa', '#fb7185', '#fde047', '#22d3ee'];
+
+    function fxResize() {
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      fxCanvas.width = Math.floor(innerWidth * dpr);
+      fxCanvas.height = Math.floor(innerHeight * dpr);
+      fxCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    }
+    fxResize();
+    window.addEventListener('resize', fxResize);
+
+    function fxEnsure() {
+      if (!fxRunning) { fxRunning = true; fxLast = performance.now(); requestAnimationFrame(fxLoop); }
+    }
+
+    function fxSpawn(x, y, opt = {}) {
+      const n = opt.count ?? 18;
+      for (let i = 0; i < n; i++) {
+        const a = Math.random() * Math.PI * 2;
+        const sp = (opt.speed ?? 3) * (0.45 + Math.random() * 0.9);
+        fxParts.push({
+          x, y,
+          vx: Math.cos(a) * sp,
+          vy: Math.sin(a) * sp - (opt.lift ?? 1.2),
+          g: opt.g ?? 0.13,
+          size: (opt.size ?? 4) * (0.6 + Math.random() * 0.9),
+          color: opt.colors ? opt.colors[Math.floor(Math.random() * opt.colors.length)] : FX_COLORS[Math.floor(Math.random() * FX_COLORS.length)],
+          life: 0, max: opt.life ?? 42, shape: opt.shape ?? 'spark',
+          rot: Math.random() * Math.PI, vr: (Math.random() - 0.5) * 0.3,
+          emoji: opt.emoji ? opt.emoji[Math.floor(Math.random() * opt.emoji.length)] : null
+        });
+      }
+      if (fxParts.length > 460) fxParts = fxParts.slice(-460);
+      fxEnsure();
+    }
+
+    function fxConfetti(count = 120, opts = {}) {
+      for (let i = 0; i < count; i++) {
+        const fromTop = opts.fromTop !== false;
+        fxParts.push({
+          x: Math.random() * innerWidth,
+          y: fromTop ? -20 - Math.random() * innerHeight * 0.35 : innerHeight * (0.2 + Math.random() * 0.3),
+          vx: (Math.random() - 0.5) * 2.6,
+          vy: fromTop ? 1.4 + Math.random() * 2.6 : -Math.random() * 7 - 2,
+          g: 0.055 + Math.random() * 0.03,
+          size: 4 + Math.random() * 4.5,
+          color: FX_COLORS[Math.floor(Math.random() * FX_COLORS.length)],
+          life: 0, max: 150 + Math.random() * 90,
+          shape: 'confetti', rot: Math.random() * Math.PI, vr: (Math.random() - 0.5) * 0.4, emoji: null
+        });
+      }
+      fxEnsure();
+    }
+
+    function fxFireworks(times = 4) {
+      for (let i = 0; i < times; i++) {
+        setTimeout(() => {
+          const x = innerWidth * (0.18 + Math.random() * 0.64);
+          const y = innerHeight * (0.12 + Math.random() * 0.4);
+          fxSpawn(x, y, { count: 34, speed: 5.6, life: 62, size: 3.4, g: 0.1 });
+          fxSpawn(x, y, { count: 6, speed: 4, life: 40, emoji: ['✨', '⭐'] });
+          sfxPop();
+        }, i * 270);
+      }
+    }
+
+    function fxLoop(now) {
+      const dt = Math.min(2.4, (now - fxLast) / 16.67) || 1;
+      fxLast = now;
+      fxCtx.clearRect(0, 0, innerWidth, innerHeight);
+      fxParts = fxParts.filter(p => p.life < p.max);
+      fxParts.forEach(p => {
+        p.life += dt;
+        p.vy += p.g * dt;
+        p.x += p.vx * dt;
+        p.y += p.vy * dt;
+        p.rot += p.vr * dt;
+        const t = p.life / p.max;
+        fxCtx.save();
+        fxCtx.globalAlpha = Math.max(0, 1 - t * t);
+        fxCtx.translate(p.x, p.y);
+        fxCtx.rotate(p.rot);
+        if (p.emoji) {
+          fxCtx.font = `${p.size * 4.6}px serif`;
+          fxCtx.textAlign = 'center';
+          fxCtx.textBaseline = 'middle';
+          fxCtx.fillText(p.emoji, 0, 0);
+        } else if (p.shape === 'confetti') {
+          fxCtx.fillStyle = p.color;
+          fxCtx.fillRect(-p.size, -p.size * 0.45, p.size * 2, p.size * 0.9);
+        } else {
+          fxCtx.fillStyle = p.color;
+          fxCtx.beginPath();
+          fxCtx.arc(0, 0, p.size, 0, Math.PI * 2);
+          fxCtx.fill();
+        }
+        fxCtx.restore();
+      });
+      if (fxParts.length) requestAnimationFrame(fxLoop);
+      else { fxRunning = false; fxCtx.clearRect(0, 0, innerWidth, innerHeight); }
+    }
+
+    function centerFX() { return { x: innerWidth / 2, y: innerHeight * 0.3 }; }
+    function cellEl(idx) { return document.querySelectorAll('#board .cell')[idx]; }
+    function cardEl(i) { return document.querySelectorAll('#playersGrid .p-card')[i]; }
+
+    function cellFx(idx, colors) {
+      const el = cellEl(idx);
+      if (!el) return;
+      const r = el.getBoundingClientRect();
+      fxSpawn(r.left + r.width / 2, r.top + r.height / 2, {
+        count: 13, speed: 3.2, life: 34, size: 3, colors: colors || FX_COLORS
+      });
+    }
+
+    function cardShake(i, cls = 'shake') {
+      const el = cardEl(i);
+      if (!el) return;
+      el.classList.remove(cls);
+      void el.offsetWidth;
+      el.classList.add(cls);
+      setTimeout(() => el.classList.remove(cls), 900);
+    }
+
+    function shieldBurst(i) {
+      const el = cardEl(i);
+      if (!el) return;
+      const r = el.getBoundingClientRect();
+      cardShake(i, 'shield-hit');
+      fxSpawn(r.left + r.width / 2, r.top + r.height / 2, {
+        count: 30, speed: 5.4, life: 50, size: 3.6,
+        colors: ['#38bdf8', '#0ea5e9', '#e0f2fe', '#6366f1'], emoji: ['🛡️', '✨']
+      });
+    }
+
+    function flyLabel(fromIdx, toIdx, text, color) {
+      const a = cardEl(fromIdx), b = cardEl(toIdx);
+      if (!a || !b) return;
+      const ra = a.getBoundingClientRect(), rb = b.getBoundingClientRect();
+      const el = document.createElement('div');
+      el.className = 'fly-num';
+      el.textContent = text;
+      if (color) el.style.color = color;
+      el.style.left = (ra.left + ra.width / 2 - 16) + 'px';
+      el.style.top = (ra.top + ra.height / 2 - 14) + 'px';
+      document.body.appendChild(el);
+      requestAnimationFrame(() => {
+        el.style.transform = `translate(${rb.left - ra.left}px, ${rb.top - ra.top}px) scale(1.35)`;
+        el.style.opacity = '0.15';
+      });
+      setTimeout(() => el.remove(), 820);
+    }
+
+    function animateScoreFly(fromIdx, toIdx, amount) {
+      const a = cardEl(fromIdx), b = cardEl(toIdx);
+      if (!a || !b) return;
+      const ra = a.getBoundingClientRect(), rb = b.getBoundingClientRect();
+      flyLabel(fromIdx, toIdx, `-${amount}점`);
+      fxSpawn(ra.left + ra.width / 2, ra.top + ra.height / 2, { count: 16, speed: 4, life: 44, emoji: ['💸', '💥', '✨'] });
+      setTimeout(() => {
+        fxSpawn(rb.left + rb.width / 2, rb.top + rb.height / 2, { count: 20, speed: 4.4, life: 48, emoji: ['🪙', '✨', '💫'] });
+      }, 780);
+    }
+
+    let popupSeq = 0;
+    function showPopup(icon, title, desc, opts = {}) {
+      const wrap = document.getElementById('fxPopupWrap');
+      if (!wrap) return;
+      const mySeq = ++popupSeq;
+      wrap.innerHTML = '';
+      const stage = document.getElementById('centerStage');
+      if (opts.dimCenter && stage) stage.classList.add('fx-hidden');
+      const div = document.createElement('div');
+      div.className = 'fx-popup';
+      div.innerHTML = `<div class="pop-icon">${icon}</div><div class="pop-title">${title || ''}</div>${desc ? `<div class="pop-desc">${desc}</div>` : ''}`;
+      wrap.appendChild(div);
+      const life = opts.life ?? 1900;
+      setTimeout(() => {
+        div.classList.add('out');
+        setTimeout(() => {
+          if (div.parentNode) div.remove();
+          if (mySeq === popupSeq) {
+            const st = document.getElementById('centerStage');
+            if (st) st.classList.remove('fx-hidden');
+          }
+        }, 380);
+      }, life);
+    }
+
+    function splitEmojiTitle(s) {
+      const m = (s || '').match(/^(\S+)\s+(.*)$/);
+      return m ? { icon: m[1], title: m[2] } : { icon: '✨', title: s || '' };
+    }
+
+    function showDiceRoll(final) {
+      const old = document.getElementById('diceOverlay');
+      if (old) old.remove();
+      const ov = document.createElement('div');
+      ov.className = 'dice-overlay';
+      ov.id = 'diceOverlay';
+      const box = document.createElement('div');
+      box.className = 'dice-big';
+      box.innerHTML = renderDiceSVG(1 + Math.floor(Math.random() * 6));
+      ov.appendChild(box);
+      document.body.appendChild(ov);
+      sfxDice();
+      const c = { x: innerWidth / 2, y: innerHeight / 2 };
+      fxSpawn(c.x, c.y, { count: 26, speed: 5, life: 48, size: 3.6, emoji: ['✨', '⭐', '💫'] });
+      const iv = setInterval(() => { box.innerHTML = renderDiceSVG(1 + Math.floor(Math.random() * 6)); }, 72);
+      setTimeout(() => {
+        clearInterval(iv);
+        box.innerHTML = renderDiceSVG(final);
+        fxSpawn(c.x, c.y, { count: 30, speed: 6, life: 56, size: 4.2, emoji: ['✨', '⭐', '🎲'] });
+        sfxSparkle();
+        setTimeout(() => { if (ov.parentNode) ov.remove(); }, 300);
+      }, 430);
     }
 
     // ---------- Lobby ----------
-    let lobbyTab = 'local', lobbyMode = 'cv', localCount = 2;
+    let lobbyTab = 'local', lobbyMode = 'cv', localCount = 2, lobbyLaps = 5, lobbyEndMode = 'all';
     let localProfiles = [
       { avatarIdx: 0, name: '민준' },
       { avatarIdx: 3, name: '서연' },
@@ -796,6 +1291,15 @@
       document.getElementById('lmode-cv').classList.toggle('active', m === 'cv');
       document.getElementById('lmode-batchim').classList.toggle('active', m === 'batchim');
     }
+    function selectLap(n) {
+      lobbyLaps = n;
+      document.querySelectorAll('#lapRow .count-btn').forEach(b => b.classList.toggle('active', Number(b.dataset.lap) === n));
+    }
+    function selectEndMode(m) {
+      lobbyEndMode = m;
+      document.getElementById('endmode-first').classList.toggle('active', m === 'first');
+      document.getElementById('endmode-all').classList.toggle('active', m === 'all');
+    }
     function selectLocalCount(n) {
       localCount = n;
       document.querySelectorAll('.count-btn').forEach(b => b.classList.toggle('active', Number(b.dataset.c) === n));
@@ -803,15 +1307,19 @@
     }
 
     // ---------- Network & Game ----------
-    let netRole = 'local', peer = null, hostConns = [], guestConn = null, myPlayerIndex = 0, roomCode = '';
+    let netRole = 'local', peer = null, hostConns = [], guestConn = null, myPlayerIndex = 0, roomCode = '', lastHostRead = true;
     let game = {
       started: false, mode: 'cv', players: [], turn: 0,
       phase: 'roll', dice: 1, pickedCard: null, combinedChar: null,
-      eventTitle: '', eventMsg: '', goldenIdx: 0, rustyIdx: 0, madeWords: []
+      eventTitle: '', eventMsg: '', goldenIdx: 0, rustyIdx: 0, madeWords: [],
+      totalLaps: 5, endMode: 'all', readSound: true, winnerIdx: -1
     };
 
     function newPlayerObj(name, avatarIdx, color) {
-      return { name, avatarIdx, color, pos: 0, score: 0, laps: 0, skipNext: false, shields: 0 };
+      return {
+        name, avatarIdx, color, pos: 0, score: 0, laps: 0, skipNext: false, shields: 0,
+        finished: false, finishRank: 0, correctWords: [], missedWords: [], okCount: 0, tryCount: 0
+      };
     }
 
     function startLocalGame() {
@@ -823,7 +1331,8 @@
           newPlayerObj((pr.name || AVATARS[pr.avatarIdx].name).trim(), pr.avatarIdx, COLORS[i])
         ),
         turn: 0, phase: 'roll', dice: 1,
-        pickedCard: null, combinedChar: null, eventTitle: '', eventMsg: '', goldenIdx: 0, rustyIdx: 0, madeWords: []
+        pickedCard: null, combinedChar: null, eventTitle: '', eventMsg: '', goldenIdx: 0, rustyIdx: 0, madeWords: [],
+        totalLaps: lobbyLaps, endMode: lobbyEndMode, readSound: voiceOn, winnerIdx: -1
       };
       enterGameView();
     }
@@ -841,7 +1350,8 @@
         game = {
           started: false, mode: lobbyMode,
           players: [newPlayerObj(hName, hostAvatarIdx, COLORS[0])],
-          turn: 0, phase: 'roll', dice: 1, pickedCard: null, combinedChar: null, eventTitle:'', eventMsg:'', goldenIdx:0, rustyIdx:0, madeWords: []
+          turn: 0, phase: 'roll', dice: 1, pickedCard: null, combinedChar: null, eventTitle:'', eventMsg:'', goldenIdx:0, rustyIdx:0, madeWords: [],
+          totalLaps: lobbyLaps, endMode: lobbyEndMode, readSound: voiceOn, winnerIdx: -1
         };
         hostConns = [];
         btn.classList.add('hidden');
@@ -883,7 +1393,16 @@
     }
 
     function broadcastState() { hostConns.forEach(c => { try { c.send({ type: 'state', state: game }); } catch(e) {} }); }
-    function startHostedGame() { unlockAudio(); game.mode = lobbyMode; game.started = true; broadcastState(); enterGameView(); }
+    function startHostedGame() {
+      unlockAudio();
+      game.mode = lobbyMode;
+      game.totalLaps = lobbyLaps;
+      game.endMode = lobbyEndMode;
+      game.readSound = voiceOn;
+      game.started = true;
+      broadcastState();
+      enterGameView();
+    }
     function copyInviteLink() {
       const url = location.href.split('?')[0] + '?room=' + roomCode;
       navigator.clipboard?.writeText(url);
@@ -908,16 +1427,22 @@
           if (msg.type === 'rejected') document.getElementById('joinStatus').textContent = msg.reason;
           else if (msg.type === 'joined') {
             myPlayerIndex = msg.index; game = msg.state;
+            lastHostRead = game.readSound !== false;
+            setVoice(lastHostRead);
             document.getElementById('joinStatus').textContent = '✅ 입장 완료! 방장이 시작하길 기다리는 중...';
             if (game.started) enterGameView();
           } else if (msg.type === 'state') {
             const was = game.started;
-            const prevPhase = game.phase;
+            const prev = game;
             game = msg.state;
+            if (typeof game.readSound === 'boolean' && game.readSound !== lastHostRead) {
+              lastHostRead = game.readSound;
+              setVoice(lastHostRead);
+            }
             if (!was && game.started) enterGameView();
             else if (game.started) {
-              if (game.phase === 'gameover' && prevPhase !== 'gameover') sfxVictory();
               renderAll();
+              diffFx(prev, game);
             }
           }
         });
@@ -936,6 +1461,14 @@
     }
 
     function leaveToLobby() {
+      hideReport();
+      if (movingTimer) { clearInterval(movingTimer); movingTimer = null; }
+      if (audioCtx && audioCtx.state === 'running') { /* keep audio unlocked */ }
+      lastFxKey = '';
+      popupSeq++;
+      const pw = document.getElementById('fxPopupWrap'); if (pw) pw.innerHTML = '';
+      const cs = document.getElementById('centerStage'); if (cs) cs.classList.remove('fx-hidden');
+      game.started = false;
       if (peer) { peer.destroy(); peer = null; }
       netRole = 'local';
       document.getElementById('gameView').classList.add('hidden');
@@ -973,7 +1506,7 @@
         if (game.phase !== 'roll') return;
         game.phase = 'moving';
         game.dice = Math.floor(Math.random() * 6) + 1;
-        sfxDice(); syncAndRender();
+        syncAndRender();
         setTimeout(() => moveSteps(game.dice), 420);
       } else if (action === 'pickCard') {
         if (game.phase !== 'pick') return;
@@ -982,12 +1515,27 @@
         const card = payload || deck[Math.floor(Math.random() * deck.length)];
         game.pickedCard = card;
         game.combinedChar = game.mode === 'cv' ? composeCV(cell.label, card) : composeBatchim(cell.label, card);
-        game.phase = 'combined'; sfxFanfare(); syncAndRender();
+        game.phase = 'combined'; sfxSparkle(); syncAndRender();
       } else if (action === 'finishRead') {
         if (game.phase !== 'combined') return;
         const p = game.players[game.turn];
-        if (payload === true) { p.score += 1; sfxGood(); } else sfxSad();
-        game.madeWords.unshift({ char: game.combinedChar });
+        const cell = currentBoard()[p.pos];
+        const rec = { char: game.combinedChar };
+        p.correctWords = p.correctWords || [];
+        p.missedWords = p.missedWords || [];
+        p.tryCount = (p.tryCount || 0) + 1;
+        if (payload === true) {
+          p.score += 1;
+          p.okCount = (p.okCount || 0) + 1;
+          p.correctWords.push(rec);
+          if (p.correctWords.length > 40) p.correctWords.shift();
+          sfxGood(); sfxSparkle();
+        } else {
+          p.missedWords.push(rec);
+          if (p.missedWords.length > 40) p.missedWords.shift();
+          sfxSad();
+        }
+        game.madeWords.unshift({ char: rec.char });
         if (game.madeWords.length > 28) game.madeWords.pop();
         advanceTurn();
       } else if (action === 'flyTo') {
@@ -1024,6 +1572,7 @@
         game.eventMsg = `${me.name}(${me.score}점) ↔ ${target.name}(${target.score}점) 점수가 뒤바뀌었어요!`;
         sfxFanfare();
         syncAndRender();
+        swapFx(game.turn, targetIdx);
       } else if (action === 'attackTarget') {
         if (game.phase !== 'attack') return;
         const targetIdx = Number(payload);
@@ -1035,7 +1584,10 @@
           target.shields -= 1;
           game.eventTitle = '🛡️ 철벽 방어 성공!';
           game.eventMsg = `${target.name}님이 방어카드로 공격을 막아냈어요!`;
-          sfxFanfare();
+          syncAndRender();
+          shieldBurst(targetIdx);
+          sfxShield();
+          cardShake(game.turn);
         } else {
           const stolen = Math.min(2, target.score);
           target.score -= stolen;
@@ -1044,9 +1596,13 @@
           game.eventMsg = stolen > 0
             ? `${target.name}님에게서 ${stolen}점을 뺏어왔어요!`
             : `${target.name}님의 점수가 0점이라 뺏지 못했어요!`;
-          sfxGood();
+          syncAndRender();
+          if (stolen > 0) {
+            animateScoreFly(targetIdx, game.turn, stolen);
+            sfxWhoosh(); sfxCoin();
+          }
+          cardShake(targetIdx);
         }
-        syncAndRender();
       } else if (action === 'confirmEvent') {
         if (game.phase !== 'event') return;
         const cell = currentBoard()[game.players[game.turn].pos];
@@ -1056,28 +1612,56 @@
       }
     }
 
+    let movingTimer = null;
     function moveSteps(steps) {
       let rem = steps;
-      const timer = setInterval(() => {
-        if (rem <= 0) {
-          clearInterval(timer);
-          if (game.players.some(pl => pl.laps >= 5)) {
-            triggerGameOver();
-          } else {
-            landOnCell();
-          }
-          return;
-        }
+      if (movingTimer) { clearInterval(movingTimer); movingTimer = null; }
+      movingTimer = setInterval(() => {
         const p = game.players[game.turn];
+        if (!p) { clearInterval(movingTimer); movingTimer = null; return; }
+        if (rem <= 0) { clearInterval(movingTimer); movingTimer = null; landOnCell(); return; }
         p.pos += 1;
-        if (p.pos >= 32) { p.pos = 0; p.laps += 1; p.score += 5; }
-        rem -= 1; sfxStep(); syncAndRender();
-      }, 145);
+        let wrapped = false;
+        if (p.pos >= 32) { p.pos = 0; p.laps += 1; p.score += 5; wrapped = true; }
+        rem -= 1;
+        syncAndRender();
+        if (wrapped) {
+          sfxLap();
+          const c = centerFX();
+          fxSpawn(c.x, c.y, { count: 44, speed: 7, life: 62, emoji: ['🎉', '✨', '⭐', '🎊'] });
+          fxConfetti(40);
+          showPopup('🏁', `${p.name} 한 바퀴 완주!`, `+5점 · ${p.laps}/${game.totalLaps}바퀴`);
+          if (p.laps >= game.totalLaps) {
+            clearInterval(movingTimer); movingTimer = null;
+            finishPlayer(p);
+            return;
+          }
+        }
+      }, 150);
+    }
+
+    function finishPlayer(p) {
+      if (p.finished) return;
+      p.finished = true;
+      p.finishRank = game.players.filter(q => q.finished).length;
+      if (game.winnerIdx < 0) game.winnerIdx = game.players.indexOf(p);
+      game.phase = 'finished';
+      syncAndRender();
+      sfxVictory(); sfxLap();
+      fxConfetti(190); fxFireworks(5);
+      showPopup('🏁', `${p.name} 완주!`, `${p.finishRank}번째 완주 · ${p.score}점`, { life: 1250, dimCenter: true });
+      setTimeout(() => {
+        if (!game.started || game.phase === 'gameover') return;
+        if (game.endMode === 'first') triggerGameOver();
+        else if (game.players.every(q => q.finished)) triggerGameOver();
+        else advanceTurn();
+      }, 1650);
     }
 
     function triggerGameOver() {
+      if (movingTimer) { clearInterval(movingTimer); movingTimer = null; }
+      if (game.phase === 'gameover') return;
       game.phase = 'gameover';
-      sfxVictory();
       syncAndRender();
     }
 
@@ -1085,37 +1669,269 @@
       const p = game.players[game.turn];
       const cell = currentBoard()[p.pos];
       if (cell.type === 'char') { game.phase = 'pick'; syncAndRender(); return; }
-      if (cell.type === 'key') { game.goldenIdx = Math.floor(Math.random() * GOLDEN_CARDS.length); game.phase = 'golden'; sfxFanfare(); syncAndRender(); return; }
-      if (cell.type === 'rust') { game.rustyIdx = Math.floor(Math.random() * RUSTY_CARDS.length); game.phase = 'rusty'; sfxSad(); syncAndRender(); return; }
-      if (cell.type === 'plane') { game.phase = 'fly'; sfxFanfare(); syncAndRender(); return; }
+      if (cell.type === 'key') { game.goldenIdx = Math.floor(Math.random() * GOLDEN_CARDS.length); game.phase = 'golden'; syncAndRender(); return; }
+      if (cell.type === 'rust') { game.rustyIdx = Math.floor(Math.random() * RUSTY_CARDS.length); game.phase = 'rusty'; syncAndRender(); return; }
+      if (cell.type === 'plane') { game.phase = 'fly'; syncAndRender(); return; }
       game.phase = 'event';
-      if (cell.type === 'start') { game.eventTitle = '🏁 출발선 도착!'; game.eventMsg = '한 바퀴 완주 보너스 +5점을 얻었어요!'; sfxGood(); }
-      else if (cell.type === 'island') { p.skipNext = true; game.eventTitle = '🏝️ 무인도에 갇혔어요!'; game.eventMsg = '다음 차례는 1번 쉬고 탈출해요!'; sfxSad(); }
-      else if (cell.type === 'fest') { p.score += 3; game.eventTitle = '🎡 신나는 축제!'; game.eventMsg = '보너스 점수 +3점을 얻었어요!'; sfxGood(); }
-      else if (cell.type === 'gold') { p.score += 2; game.eventTitle = '🎁 보물상자!'; game.eventMsg = '보물 +2점을 얻었어요!'; sfxGood(); }
-      else if (cell.type === 'bonus') { game.eventTitle = '⚡ 번개 찬스!'; game.eventMsg = '주사위를 한 번 더 굴려보세요!'; sfxFanfare(); }
-      else if (cell.type === 'back') { p.pos = (p.pos - 2 + 32) % 32; game.eventTitle = '↩️ 앗, 뒤로 2칸!'; game.eventMsg = '2칸 뒤로 물러났어요!'; sfxSad(); }
+      if (cell.type === 'start') { game.eventTitle = '🏁 출발선 도착!'; game.eventMsg = '한 바퀴 완주 보너스 +5점을 얻었어요!'; }
+      else if (cell.type === 'island') { p.skipNext = true; game.eventTitle = '🏝️ 무인도에 갇혔어요!'; game.eventMsg = '다음 차례는 1번 쉬고 탈출해요!'; }
+      else if (cell.type === 'fest') { p.score += 3; game.eventTitle = '🎡 신나는 축제!'; game.eventMsg = '보너스 점수 +3점을 얻었어요!'; }
+      else if (cell.type === 'gold') { p.score += 2; game.eventTitle = '🎁 보물상자!'; game.eventMsg = '보물 +2점을 얻었어요!'; }
+      else if (cell.type === 'bonus') { game.eventTitle = '⚡ 번개 찬스!'; game.eventMsg = '주사위를 한 번 더 굴려보세요!'; }
+      else if (cell.type === 'back') { p.pos = (p.pos - 2 + 32) % 32; game.eventTitle = '↩️ 앗, 뒤로 2칸!'; game.eventMsg = '2칸 뒤로 물러났어요!'; }
       syncAndRender();
     }
 
     function advanceTurn() {
       game.pickedCard = null; game.combinedChar = null;
       game.eventTitle = ''; game.eventMsg = ''; game.phase = 'roll';
-      if (game.players.length > 1) {
-        let tries = 0;
+      const n = game.players.length;
+      if (game.players.every(q => q.finished)) { triggerGameOver(); return; }
+      if (n > 1) {
+        let guard = 0;
         do {
-          game.turn = (game.turn + 1) % game.players.length;
-          if (game.players[game.turn].skipNext) { game.players[game.turn].skipNext = false; tries++; }
-          else break;
-        } while (tries < game.players.length);
-      } else game.players[0].skipNext = false;
+          game.turn = (game.turn + 1) % n;
+          guard++;
+          const q = game.players[game.turn];
+          if (q.finished) continue;
+          if (q.skipNext) { q.skipNext = false; continue; }
+          break;
+        } while (guard <= n * 2 + 1);
+      }
       syncAndRender();
     }
 
     function syncAndRender() { if (netRole === 'host') broadcastState(); renderAll(); }
 
     // ---------- Render ----------
-    function renderAll() { renderPlayers(); renderBoard(); renderCenter(); renderWords(); }
+    function renderAll() { renderPlayers(); renderBoard(); renderCenter(); renderWords(); runPhaseFx(); }
+
+    // ---------- Phase effects ----------
+    let lastFxKey = '';
+    function fxKeyNow() {
+      const p = game.players[game.turn] || {};
+      return [game.phase, game.turn, p.pos ?? 0, game.goldenIdx, game.rustyIdx,
+        game.players.filter(q => q.finished).length, game.players.map(q => q.laps).join('.')].join('|');
+    }
+    function runPhaseFx() {
+      if (!game.started) return;
+      const key = fxKeyNow();
+      if (key === lastFxKey) return;
+      const prevPhase = lastFxKey ? lastFxKey.split('|')[0] : '';
+      lastFxKey = key;
+      const p = game.players[game.turn];
+      if (!p) return;
+      const c = centerFX();
+      if (game.phase === 'moving') {
+        if (prevPhase === 'moving') {
+          const el = cellEl(p.pos);
+          if (el) { el.classList.add('land'); setTimeout(() => el.classList.remove('land'), 520); }
+          cellFx(p.pos, ['#fde047', '#fbbf24', '#fef9c3']);
+          sfxStep();
+        }
+        else if (prevPhase === 'roll') showDiceRoll(game.dice);
+        return;
+      }
+      if (game.phase === 'pick') {
+        cellFx(p.pos, ['#38bdf8', '#a78bfa', '#fde047']);
+        sfxPop();
+        return;
+      }
+      if (game.phase === 'golden') {
+        const card = GOLDEN_CARDS[game.goldenIdx];
+        const { icon, title } = splitEmojiTitle(card.title);
+        showPopup(icon, title, card.desc, { life: 2100, dimCenter: true });
+        fxSpawn(c.x, c.y, { count: 48, speed: 6.5, life: 60, emoji: ['🔑', '✨', '⭐', '💫', '🪙'] });
+        sfxFanfare(); sfxSparkle();
+        return;
+      }
+      if (game.phase === 'rusty') {
+        const card = RUSTY_CARDS[game.rustyIdx];
+        const { icon, title } = splitEmojiTitle(card.title);
+        showPopup(icon, title, card.desc, { life: 2100, dimCenter: true });
+        fxSpawn(c.x, c.y, { count: 26, speed: 4, life: 50, colors: ['#94a3b8', '#cbd5e1', '#64748b'], emoji: ['💨', '☁️'] });
+        sfxSad();
+        return;
+      }
+      if (game.phase === 'fly') {
+        showPopup('✈️', '비행기 등장!', '반짝이는 칸을 눌러 날아가요', { dimCenter: true });
+        sfxWhoosh();
+        return;
+      }
+      if (game.phase === 'combined') {
+        const cell = currentBoard()[p.pos];
+        fxSpawn(c.x, c.y, { count: 26, speed: 4.6, life: 42, emoji: ['✨', '⭐', '💫'] });
+        if (voiceOn) speakText(game.combinedChar);
+        return;
+      }
+      if (game.phase === 'event') { eventPhaseFx(prevPhase); return; }
+      if (game.phase === 'gameover') {
+        sfxVictory(); sfxTrumpet(); fxConfetti(240); fxFireworks(6);
+        setTimeout(() => { if (game.phase === 'gameover') showReport(); }, 1300);
+        return;
+      }
+    }
+
+    function eventPhaseFx(prevPhase) {
+      const p = game.players[game.turn];
+      if (!p) return;
+      const cell = currentBoard()[p.pos];
+      const landed = prevPhase === 'moving' || prevPhase === 'fly';
+      const t = game.eventTitle || '';
+      const parsed = splitEmojiTitle(t);
+      let icon = parsed.icon, title = parsed.title;
+      if (!/\p{Extended_Pictographic}/u.test(icon)) {
+        icon = '✨';
+        if (t.includes('무인도')) icon = '🏝️';
+        else if (t.includes('축제')) icon = '🎡';
+        else if (t.includes('보물')) icon = '🎁';
+        else if (t.includes('방어')) icon = '🛡️';
+        else if (t.includes('뺏기')) icon = '⚔️';
+        else if (t.includes('체인지')) icon = '🔄';
+        else if (t.includes('출발')) icon = '🏁';
+        else if (t.includes('뒤로')) icon = '↩️';
+        else if (t.includes('번개')) icon = '⚡';
+        title = t;
+      }
+      if (t) showPopup(icon, title, game.eventMsg, { dimCenter: true, life: 1750 });
+      const c = centerFX();
+      if (!landed) {
+        if (t.includes('방어')) sfxShield();
+        else if (t.includes('뺏기')) sfxCoin();
+        else if (t.includes('체인지')) sfxSparkle();
+        return;
+      }
+      if (cell.type === 'island') { sfxSad(); fxSpawn(c.x, c.y, { count: 20, speed: 3.4, emoji: ['🌊', '💧', '☁️'] }); }
+      else if (cell.type === 'fest') { sfxTrumpet(); fxSpawn(c.x, c.y, { count: 42, speed: 6, emoji: ['🎡', '🎉', '🎊', '✨'] }); }
+      else if (cell.type === 'gold') { sfxCoin(); fxSpawn(c.x, c.y, { count: 30, speed: 5, emoji: ['🎁', '🪙', '✨'] }); }
+      else if (cell.type === 'bonus') { sfxFanfare(); fxSpawn(c.x, c.y, { count: 26, speed: 5, emoji: ['⚡', '✨'] }); }
+      else if (cell.type === 'back') sfxSad();
+      else if (cell.type === 'start') sfxLap();
+    }
+
+    function swapFx(i, j) {
+      [i, j].forEach(k => {
+        const el = cardEl(k);
+        if (!el) return;
+        el.classList.remove('shield-hit');
+        void el.offsetWidth;
+        el.classList.add('shield-hit');
+        setTimeout(() => el.classList.remove('shield-hit'), 900);
+        const r = el.getBoundingClientRect();
+        fxSpawn(r.left + r.width / 2, r.top + r.height / 2, { count: 24, speed: 5, life: 48, emoji: ['🔄', '✨', '💫'] });
+      });
+      flyLabel(i, j, '🔄', '#6366f1');
+      flyLabel(j, i, '🔄', '#6366f1');
+      sfxWhoosh(); sfxSparkle();
+    }
+
+    function diffFx(prev, next) {
+      if (!prev || !prev.players || !next.players) return;
+      next.players.forEach((np, i) => {
+        const op = prev.players[i] || np;
+        if ((np.laps || 0) > (op.laps || 0)) {
+          sfxLap();
+          const c = centerFX();
+          fxSpawn(c.x, c.y, { count: 36, speed: 6, life: 54, emoji: ['🎉', '✨', '⭐', '🎊'] });
+          fxConfetti(30);
+          showPopup('🏁', `${np.name} 한 바퀴 완주!`, `+5점 · ${np.laps}/${next.totalLaps}바퀴`);
+        }
+        if ((np.okCount || 0) > (op.okCount || 0)) { sfxGood(); sfxSparkle(); }
+        else if ((np.tryCount || 0) > (op.tryCount || 0)) { sfxSad(); }
+        if (np.finished && !op.finished) {
+          sfxVictory(); sfxLap();
+          fxConfetti(190); fxFireworks(5);
+          showPopup('🏁', `${np.name} 완주!`, `${np.finishRank}번째 완주 · ${np.score}점`, { life: 1250, dimCenter: true });
+        }
+      });
+      const gains = [], losses = [];
+      next.players.forEach((np, i) => {
+        const op = prev.players[i];
+        if (!op) return;
+        const d = np.score - op.score;
+        if (d > 0) gains.push({ i, d });
+        if (d < 0) losses.push({ i, d: -d });
+      });
+      if (gains.length && losses.length) {
+        animateScoreFly(losses[0].i, gains[0].i, Math.min(losses[0].d, gains[0].d));
+        cardShake(losses[0].i);
+      }
+    }
+
+    // ---------- 오늘 읽은 글자 리포트 ----------
+    function playerRate(p) {
+      return p.tryCount ? Math.round((p.okCount || 0) / p.tryCount * 100) : null;
+    }
+    function rankedPlayers() {
+      return [...game.players].sort((a, b) => {
+        const ra = a.finishRank || 99, rb = b.finishRank || 99;
+        if (ra !== rb) return ra - rb;
+        return b.score - a.score;
+      });
+    }
+    function chipsHtml(list, cls) {
+      if (!list || !list.length) return '<span class="r-empty">아직 없어요</span>';
+      return list.map(w => `<button class="rchip ${cls}" onclick="speakText('${w.char}')" title="눌러서 다시 듣기">${w.char}</button>`).join('');
+    }
+    function showReport() {
+      const ov = document.getElementById('reportOverlay');
+      if (!ov) return;
+      const sorted = rankedPlayers();
+      const winner = sorted.find(p => p.finishRank === 1) || sorted[0];
+      const bestScore = Math.max(...game.players.map(p => p.score));
+      const bestIdx = bestScore > 0 ? game.players.findIndex(p => p.score === bestScore) : -1;
+      const bestPlayer = bestIdx >= 0 ? game.players[bestIdx] : null;
+      const medals = ['🥇', '🥈', '🥉'];
+      const modeLine = game.endMode === 'all'
+        ? `🏁 마지막 친구까지 완주 모드 · ${game.totalLaps}바퀴`
+        : `🏆 1등 종료 모드 · ${game.totalLaps}바퀴`;
+      ov.innerHTML = `
+        <div class="report-card">
+          <div style="text-align:center; font-size:44px; line-height:1;">${game.endMode === 'all' ? '🏁' : '🏆'}</div>
+          <h2 class="report-title">${game.endMode === 'all' ? `모두 완주! 완주 1등 ${winner.name} 🎉` : `${winner.name} 우승! 🎉`}</h2>
+          <p class="report-sub">${modeLine}<br>📊 오늘 읽은 글자 리포트</p>
+          ${sorted.map((p, i) => {
+            const rate = playerRate(p);
+            const total = p.tryCount || 0, ok = p.okCount || 0;
+            const okList = p.correctWords || [], badList = p.missedWords || [];
+            const okNote = okList.length < ok ? ' (최근 40개)' : '';
+            const badNote = badList.length < (total - ok) ? ' (최근 40개)' : '';
+            return `
+            <div class="report-player ${i === 0 ? 'win' : ''}" style="border-left:6px solid ${p.color};">
+              <div class="rp-head">
+                <div class="rp-av" style="background:${p.color}">${AVATARS[p.avatarIdx].svg}</div>
+                <div>
+                  <div class="rp-name">${medals[i] || (i + 1) + '위'} ${p.name}
+                    ${p.finished ? `<span class="finished-tag">완주 ${p.finishRank}위</span>` : ''}
+                  </div>
+                  <div class="rp-meta">${p.laps}/${game.totalLaps}바퀴 · ${p.score}점${p === bestPlayer ? ' · 👑 득점왕' : ''}${p.shields ? ` · 🛡️×${p.shields}` : ''}</div>
+                </div>
+                <div class="rp-stats">
+                  <span>⭕ ${ok}</span>
+                  <span>❌ ${total - ok}</span>
+                  <span class="rate-badge">${rate === null ? '읽기 기록 없음' : `읽기 성공률 ${rate}%`}</span>
+                </div>
+              </div>
+              <div class="rlabel">✅ 맞은 글자 ${ok}개${okNote} — 누르면 다시 들려요</div>
+              <div class="rchip-row">${chipsHtml(p.correctWords, 'ok')}</div>
+              <div class="rlabel">💨 아쉬웠던 글자 ${total - ok}개${badNote} — 누르면 다시 들려요</div>
+              <div class="rchip-row">${chipsHtml(p.missedWords, 'bad')}</div>
+            </div>`;
+          }).join('')}
+          <div style="display:flex; gap:8px; flex-wrap:wrap; justify-content:center; margin-top:8px;">
+            <button class="btn-3d btn-gold" onclick="sfxVictory(); sfxTrumpet(); fxConfetti(180); fxFireworks(4);">🎺 빵빠레 다시 듣기</button>
+            <button class="btn-3d btn-indigo" onclick="hideReport()">닫기</button>
+            <button class="btn-3d btn-slate" onclick="hideReport(); leaveToLobby()">🏠 처음으로</button>
+          </div>
+          ${!voiceOn ? '<p class="lap-note" style="margin-top:10px;">🙊 읽기 소리가 꺼져 있어 글자 다시 듣기가 되지 않아요. 위 🗣️ 버튼으로 켜 주세요.</p>' : ''}
+        </div>`;
+      ov.classList.remove('hidden');
+      ov.scrollTop = 0;
+    }
+    function hideReport() {
+      const ov = document.getElementById('reportOverlay');
+      if (ov) { ov.classList.add('hidden'); ov.innerHTML = ''; }
+    }
 
     function renderPlayers() {
       document.getElementById('playersGrid').innerHTML = game.players.map((p, i) => `
@@ -1125,10 +1941,11 @@
             <div>
               <div class="p-name">
                 ${p.name}
+                ${p.finished ? `<span class="finished-tag">🏁${p.finishRank}위</span>` : ''}
                 ${p.shields > 0 ? `<span class="shield-tag">🛡️×${p.shields}</span>` : ''}
                 ${p.skipNext ? '🏝️' : ''}
               </div>
-              <div class="p-meta">${p.laps}바퀴</div>
+              <div class="p-meta">${p.laps}/${game.totalLaps}바퀴</div>
             </div>
           </div>
           <div class="p-score">${p.score}점</div>
@@ -1159,7 +1976,7 @@
         div.style.gridRow = row;
 
         const tokens = game.players
-          .map(p => p.pos === idx ? `<div class="token" style="border-color:${p.color}">${AVATARS[p.avatarIdx].svg}</div>` : '')
+          .map((p, pi) => p.pos === idx ? `<div class="token ${game.phase === 'moving' && pi === game.turn ? 'hop' : ''}" style="border-color:${p.color}">${AVATARS[p.avatarIdx].svg}</div>` : '')
           .join('');
 
         div.innerHTML = `
@@ -1182,26 +1999,36 @@
       const pill = `<div class="turn-chip"><div class="turn-chip-av">${AVATARS[p.avatarIdx].svg}</div>${p.name} 차례</div>`;
 
       if (game.phase === 'gameover') {
-        const sorted = [...game.players].sort((a, b) => b.score - a.score || b.laps - a.laps);
-        const topScore = sorted[0].score;
-        const winners = sorted.filter(pl => pl.score === topScore);
-        const winText = winners.map(w => w.name).join(', ') + ' 승!';
+        const sorted = rankedPlayers();
+        const winner = sorted.find(pl => pl.finishRank === 1) || sorted[0];
+        const modeLabel = game.endMode === 'all' ? `마지막 친구까지 완주 · ${game.totalLaps}바퀴` : `1등 종료 · ${game.totalLaps}바퀴`;
         st.innerHTML = `
-          <div style="font-size:38px; line-height:1;">🏆</div>
-          <h2 class="stage-title" style="font-size:clamp(22px,4vw,30px); color:#b45309;">🎉 ${winText} 🎉</h2>
-          <p class="stage-sub">5바퀴 완주 달성! 모두 정말 잘했어요!</p>
+          <div style="font-size:36px; line-height:1;">${game.endMode === 'all' ? '🏁' : '🏆'}</div>
+          <h2 class="stage-title" style="font-size:clamp(20px,3.8vw,27px); color:#b45309;">🎉 ${winner.name} 우승! 🎉</h2>
+          <p class="stage-sub">${modeLabel} · 모두 정말 잘했어요!</p>
           <div style="display:flex; flex-direction:column; gap:5px; width:100%; max-width:300px;">
             ${sorted.map((pl, idx) => `
-              <div style="display:flex; justify-content:space-between; align-items:center; background:${idx === 0 ? '#fef3c7' : '#f1f5f9'}; border:1.5px solid ${idx === 0 ? '#f59e0b' : '#cbd5e1'}; border-radius:12px; padding:6px 12px; font-size:14px;">
-                <span>${idx + 1}위 · ${pl.name} (${pl.laps}바퀴)</span>
+              <div style="display:flex; justify-content:space-between; align-items:center; background:${idx === 0 ? '#fef3c7' : '#f1f5f9'}; border:1.5px solid ${idx === 0 ? '#f59e0b' : '#cbd5e1'}; border-radius:12px; padding:5px 10px; font-size:13px;">
+                <span>${idx + 1}위 · ${pl.name} (${pl.laps}/${game.totalLaps}바퀴${pl.finished ? ` · 완주 ${pl.finishRank}위` : ''})</span>
                 <strong style="color:#d97706;">${pl.score}점</strong>
               </div>
             `).join('')}
           </div>
-          <div style="display:flex; gap:8px;">
-            <button class="btn-3d btn-gold" onclick="sfxVictory()">🎺 빵빠레 다시 듣기</button>
-            <button class="btn-3d btn-indigo" onclick="leaveToLobby()">🏠 처음으로</button>
+          <div style="display:flex; gap:6px; flex-wrap:wrap; justify-content:center;">
+            <button class="btn-3d btn-mint" style="font-size:13px; padding:9px 12px;" onclick="showReport()">📊 글자 리포트</button>
+            <button class="btn-3d btn-gold" style="font-size:13px; padding:9px 12px;" onclick="sfxVictory(); fxConfetti(120); fxFireworks(3);">🎺 빵빠레</button>
+            <button class="btn-3d btn-indigo" style="font-size:13px; padding:9px 12px;" onclick="leaveToLobby()">🏠 처음으로</button>
           </div>
+        `;
+        return;
+      }
+
+      if (game.phase === 'finished') {
+        st.innerHTML = `
+          ${pill}
+          <div style="font-size:38px; line-height:1;">🏁</div>
+          <h2 class="stage-title">완주! 정말 잘했어요</h2>
+          <p class="stage-sub">${game.endMode === 'all' ? '다음 친구 차례로 넘어가요!' : '잠시 뒤 결과를 알려 줄게요!'}</p>
         `;
         return;
       }
@@ -1210,9 +2037,9 @@
         st.innerHTML = `
           ${pill}
           <h2 class="stage-title">주사위를 굴려 모험을 떠나요!</h2>
-          <p class="stage-sub">${game.mode === 'cv' ? '자음 + 모음 합체 · 황금/낡은 열쇠 · 5바퀴 완주!' : '글자 + 받침 합체 · 황금/낡은 열쇠 · 5바퀴 완주!'}</p>
+          <p class="stage-sub">${game.mode === 'cv' ? '자음 + 모음 합체' : '글자 + 받침 합체'} · ${game.totalLaps}바퀴 완주 · ${game.endMode === 'all' ? '모두 완주까지' : '1등 나오면 끝'}</p>
           <div class="dice-svg-box ${game.phase === 'moving' ? 'rolling' : ''}">${renderDiceSVG(game.dice)}</div>
-          ${mine ? `<button class="btn-3d btn-gold" style="font-size:17px; padding:12px 26px;" onclick="sendAction('roll')" ${game.phase === 'moving' ? 'disabled' : ''}>🎲 주사위 굴리기</button>` : `<div class="stage-sub">잠시 기다려 주세요...</div>`}
+          ${mine ? `<button class="btn-3d btn-gold" style="font-size:17px; padding:12px 26px;" onclick="sendAction('roll')" ${game.phase === 'moving' ? 'disabled' : ''}>🎲 주사위 굴리기</button>` : `<div class="stage-sub">${p.finished ? '완주해서 관전 중이에요!' : '잠시 기다려 주세요...'}</div>`}
         `;
         return;
       }
@@ -1257,7 +2084,7 @@
       if (game.phase === 'attack') {
         const targets = game.players
           .map((tp, idx) => ({ tp, idx }))
-          .filter(x => x.idx !== game.turn);
+          .filter(x => x.idx !== game.turn && !x.tp.finished);
         st.innerHTML = `
           ${pill}
           <h2 class="stage-title">⚔️ 누구의 점수를 뺏을까요?</h2>
@@ -1279,7 +2106,7 @@
       if (game.phase === 'swap') {
         const targets = game.players
           .map((tp, idx) => ({ tp, idx }))
-          .filter(x => x.idx !== game.turn);
+          .filter(x => x.idx !== game.turn && !x.tp.finished);
         st.innerHTML = `
           ${pill}
           <h2 class="stage-title">🔄 누구와 점수를 바꿀까요?</h2>
@@ -1300,16 +2127,18 @@
 
       if (game.phase === 'pick') {
         const deck = game.mode === 'cv' ? VOWELS : BATCHIMS;
+        const baseSpeak = game.mode === 'cv' ? `speakPhoneme('${cell.label}')` : `speakText('${cell.label}')`;
         st.innerHTML = `
           ${pill}
           <h2 class="stage-title">‘${cell.label}’ 칸 도착!</h2>
           <div class="combine-row">
-            <div class="c-tile base">${cell.label}</div>
+            <div class="c-tile base" onclick="${baseSpeak}" style="cursor:pointer;" title="눌러서 소리 듣기">${cell.label}</div>
             <div style="font-size:22px; color:#64748b;">+</div>
             <div class="c-tile pick">?</div>
           </div>
+          <button class="btn-3d btn-sky" style="padding:7px 12px; font-size:12.5px;" onclick="${baseSpeak}" ${voiceBtnAttr()}>${game.mode === 'cv' ? `🗣️ 자음 음가 /${consPhoneme(cell.label)}/` : `🔊 ‘${cell.label}’ 소리`}</button>
           ${mine ? `
-            <div class="deck-grid">${deck.map(k => `<button class="deck-btn" onclick="sendAction('pickCard','${k}')">${k}</button>`).join('')}</div>
+            <div class="deck-grid">${deck.map(k => `<button class="deck-btn" onclick="sendAction('pickCard','${k}')"><span>${k}</span><small>${game.mode === 'cv' ? vowelSound(k) : consPhoneme(k, true)}</small></button>`).join('')}</div>
             <button class="btn-3d btn-indigo" style="padding:10px 18px; font-size:14px;" onclick="sendAction('pickCard', null)">🃏 카드 랜덤 뽑기</button>
           ` : `<p class="stage-sub">${p.name}님이 카드를 뽑고 있어요...</p>`}
         `;
@@ -1317,6 +2146,11 @@
       }
 
       if (game.phase === 'combined') {
+        const parts = syllableParts(game.combinedChar);
+        const choBtn = parts ? `<button class="btn-3d btn-rose" style="padding:7px 10px; font-size:12px;" onclick="speakPhoneme('${parts.cho}')" ${voiceBtnAttr()}>🗣️ 자음 /${consPhoneme(parts.cho)}/</button>` : '';
+        const vowBtn = (parts && !parts.jong) ? `<button class="btn-3d btn-indigo" style="padding:7px 10px; font-size:12px;" onclick="speakVowel('${parts.jung}')" ${voiceBtnAttr()}>🗣️ 모음 /${vowelSound(parts.jung)}/</button>` : '';
+        const jongBtn = (parts && parts.jong) ? `<button class="btn-3d btn-slate" style="padding:7px 10px; font-size:12px;" onclick="speakPhoneme('${parts.jong}', true)" ${voiceBtnAttr()}>🗣️ 받침 /${consPhoneme(parts.jong, true)}/</button>` : '';
+        const hintBtn = parts ? `<button class="btn-3d btn-mint" style="padding:7px 10px; font-size:12px;" onclick="speakSyllableHint('${game.combinedChar}')" ${voiceBtnAttr()}>🗣️ 음가 힌트</button>` : '';
         st.innerHTML = `
           ${pill}
           <h2 class="stage-title">합체 완료! 먼저 읽어보세요</h2>
@@ -1325,9 +2159,12 @@
             <div style="font-size:22px; color:#64748b;">+</div>
             <div class="c-tile pick">${game.pickedCard}</div>
             <div style="font-size:22px; color:#64748b;">=</div>
-            <div class="c-tile result">${game.combinedChar}</div>
+            <div class="c-tile result" onclick="speakText('${game.combinedChar}')" style="cursor:pointer;" title="눌러서 다시 듣기">${game.combinedChar}</div>
           </div>
-          <button class="btn-3d btn-sky" style="padding:9px 20px; font-size:14px;" onclick="speakText('${game.combinedChar}')">🔊 소리 들어보기</button>
+          <div style="display:flex; gap:5px; flex-wrap:wrap; justify-content:center;">
+            <button class="btn-3d btn-sky" style="padding:7px 10px; font-size:12px;" onclick="speakText('${game.combinedChar}')" ${voiceBtnAttr()}>🔊 글자 듣기</button>
+            ${choBtn}${vowBtn}${jongBtn}${hintBtn}
+          </div>
           ${mine ? `
             <div class="equal-actions">
               <button class="btn-3d btn-mint" onclick="sendAction('finishRead', true)">⭕ 잘 읽었어요!</button>
@@ -1363,6 +2200,9 @@
     renderLocalSetupRows();
     renderHostProfile();
     renderJoinProfile();
+    updateSoundButtons();
+    selectLap(lobbyLaps);
+    selectEndMode(lobbyEndMode);
     const params = new URLSearchParams(location.search);
     const r = params.get('room');
     if (r && /^\d{4}$/.test(r)) {
