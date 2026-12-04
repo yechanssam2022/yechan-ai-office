@@ -65,10 +65,16 @@
               <span id="assistant-role">비서를 추가해 주세요</span>
             </div>
           </div>
-          <label class="status-control">
-            <span>상태</span>
-            <select id="status-select" aria-label="비서 상태"></select>
-          </label>
+          <div class="drawer-head-actions">
+            <label class="status-control">
+              <span>상태</span>
+              <select id="status-select" aria-label="비서 상태"></select>
+            </label>
+            <button id="drawer-expand-btn" class="drawer-expand-btn" type="button" aria-pressed="false"
+              aria-label="채팅 화면 크게 보기" title="채팅 화면 크게 보기">
+              <span class="expand-icon" aria-hidden="true">⤢</span><span class="expand-label">크게</span>
+            </button>
+          </div>
         </div>
         <nav id="tabs" class="tabs" aria-label="비서실 탭"></nav>
         <div id="view-root" class="drawer-body"></div>

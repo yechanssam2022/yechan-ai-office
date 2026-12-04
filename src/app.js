@@ -34,6 +34,8 @@ const app = {
   notified: new Set(),
   // 소장님의 '전체 업무 지시' 상태 — mode: work(집중 근무) · cafe(카페 티타임) · rest(휴식)
   focus: { active: false, until: null, directive: '', mode: 'work' },
+  // 모바일 "크게 보기" 상태 (3D 사무실을 접고 작업 공간을 화면 전체로)
+  drawerExpanded: false,
 };
 
 const FOCUS_STORAGE_KEY = 'yechan-ai-office:focus-mode';
@@ -109,6 +111,8 @@ function cacheElements() {
   els.assistantAvatar = document.getElementById('assistant-avatar');
   els.tabs = document.getElementById('tabs');
   els.viewRoot = document.getElementById('view-root');
+  els.layout = document.querySelector('.layout');
+  els.drawerExpand = document.getElementById('drawer-expand-btn');
   els.office = document.getElementById('office3d');
   els.bubbles = document.getElementById('bubbles');
   els.officeFallback = document.getElementById('office-fallback');
@@ -137,6 +141,10 @@ function bindChrome() {
     });
   }
   els.connectionPill.addEventListener('click', () => openSetupHelp());
+  // 📱 모바일: 3D 사무실을 접고 채팅(작업 공간)을 화면 전체로 — 버튼 한 번으로 전환
+  if (els.drawerExpand) {
+    els.drawerExpand.addEventListener('click', () => setDrawerExpanded(!app.drawerExpanded));
+  }
   els.assistantSelect.addEventListener('change', () => {
     selectAssistant(els.assistantSelect.value);
   });
@@ -159,6 +167,26 @@ function bindChrome() {
     if (document.visibilityState !== 'visible') return;
     if (!app.meal || app.meal.loading || app.meal.date !== dateKeyOf(new Date())) loadTodayMeal();
   });
+}
+
+/* ── 모바일 "크게 보기" (3D 사무실 ↔ 전체 화면 작업 공간) ────── */
+
+function setDrawerExpanded(expanded) {
+  app.drawerExpanded = !!expanded;
+  if (els.layout) els.layout.classList.toggle('drawer-expanded', app.drawerExpanded);
+  if (!els.drawerExpand) return;
+  els.drawerExpand.setAttribute('aria-pressed', app.drawerExpanded ? 'true' : 'false');
+  const label = app.drawerExpanded ? '3D 사무실 보기' : '채팅 화면 크게 보기';
+  els.drawerExpand.setAttribute('aria-label', label);
+  els.drawerExpand.title = label;
+  const icon = els.drawerExpand.querySelector('.expand-icon');
+  const text = els.drawerExpand.querySelector('.expand-label');
+  if (icon) icon.textContent = app.drawerExpanded ? '🏢' : '⤢';
+  if (text) text.textContent = app.drawerExpanded ? '사무실' : '크게';
+  // 사무실을 다시 펼칠 때 3D 캔버스 크기를 새로 맞춥니다.
+  if (!app.drawerExpanded && app.office && typeof app.office.resize === 'function') {
+    requestAnimationFrame(() => app.office.resize());
+  }
 }
 
 function showFatal(title, detail) {

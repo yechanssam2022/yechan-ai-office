@@ -567,6 +567,36 @@ a { color: var(--teal); }
   cursor: pointer;
 }
 
+.drawer-head-actions {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  flex: 0 0 auto;
+}
+
+/* 모바일 전용 "크게/사무실" 토글 — PC 화면에서는 숨김 */
+.drawer-expand-btn {
+  display: none;
+  align-items: center;
+  gap: 4px;
+  border: 1px solid var(--line);
+  background: var(--panel);
+  color: var(--ink-soft);
+  border-radius: 999px;
+  padding: 0 10px;
+  min-height: 32px;
+  font-size: 11.5px;
+  font-weight: 700;
+  line-height: 1;
+  white-space: nowrap;
+  flex: 0 0 auto;
+  transition: background 0.15s ease, border-color 0.15s ease, transform 0.12s ease;
+}
+
+.drawer-expand-btn:hover { background: var(--accent-soft); border-color: #efcbb6; }
+.drawer-expand-btn:active { transform: scale(0.95); }
+.drawer-expand-btn .expand-icon { font-size: 13px; line-height: 1; }
+
 .tabs {
   flex: 0 0 auto;
   display: flex;
@@ -1957,6 +1987,48 @@ a { color: var(--teal); }
 
   .office-panel { border-radius: 20px; }
   .drawer { border-radius: 20px; }
+
+  /* 📱 크게 보기 — 3D 사무실을 접고 작업 공간(채팅)을 화면 전체로 */
+  .layout.drawer-expanded {
+    grid-template-rows: minmax(0, 1fr);
+    gap: 0;
+    padding: 0;
+  }
+
+  .layout.drawer-expanded .office-panel { display: none; }
+  .layout.drawer-expanded .drawer {
+    border-radius: 0;
+    border: 0;
+    box-shadow: none;
+  }
+  .layout.drawer-expanded .drawer-head { padding: 8px 12px; }
+  .layout.drawer-expanded .chat-head { padding: 5px 12px 3px; gap: 7px; }
+  .layout.drawer-expanded .chat-avatar { width: 28px; height: 28px; font-size: 14px; border-radius: 9px; }
+  .layout.drawer-expanded .chat-meta strong { font-size: 12.5px; }
+  .layout.drawer-expanded .chat-meta span { display: none; }
+  .layout.drawer-expanded .inline-notice { margin: 4px 12px 0; padding: 5px 9px; font-size: 10px; }
+  .layout.drawer-expanded .inline-notice.quiet { display: none; }
+  .layout.drawer-expanded .chat-quick { padding: 3px 12px 5px; }
+
+  .drawer-expand-btn { display: inline-flex; }
+
+  /* 폰 채팅 — 글자를 키우고 여백을 줄여 읽기 좋게 */
+  .drawer-head { padding: 10px 12px; }
+  .chat-head { padding: 8px 12px 2px; gap: 8px; }
+  .chat-avatar { width: 30px; height: 30px; border-radius: 10px; font-size: 15px; }
+  .chat-meta strong { font-size: 13px; }
+  .chat-meta span { font-size: 10.5px; }
+  .chat-messages { padding: 10px 12px 6px; gap: 9px; }
+  .msg-bubble { max-width: 88%; padding: 10px 13px 8px; font-size: 14px; line-height: 1.6; }
+  .msg-time { font-size: 10px; }
+  .msg-copy { font-size: 11.5px; padding: 3px 9px; }
+  .chat-quick { padding: 2px 12px 5px; }
+  .chat-quick .chip { font-size: 11px; padding: 5px 9px; }
+  .inline-notice { margin: 6px 12px 0; padding: 6px 10px; font-size: 10.5px; }
+  .composer { padding: 7px 10px calc(8px + var(--safe-bottom)); }
+  .composer textarea { font-size: 16px; line-height: 1.45; padding: 9px 11px; min-height: 46px; }
+  .composer-actions { margin-top: 6px; }
+
   .brand-text h1 { font-size: 15px; }
   .brand-text p { display: none; }
   .topbar { padding: 8px 12px; gap: 8px; }
@@ -1982,6 +2054,11 @@ a { color: var(--teal); }
   .pill { max-width: 118px; overflow: hidden; text-overflow: ellipsis; }
   .pill i { flex: 0 0 auto; }
   .drawer-head { padding: 9px 11px; }
+  .layout.drawer-expanded .drawer-head { padding: 7px 10px; }
+  .drawer-expand-btn { font-size: 11px; padding: 0 9px; }
+  .status-control { padding: 3px 7px; }
+  .status-control span { display: none; }
+  .msg-bubble { font-size: 14.5px; }
   .avatar { width: 33px; height: 33px; font-size: 17px; }
   .assistant-picker-text select { font-size: 13px; }
   .tab { padding: 7px 10px 8px; font-size: 12px; }
