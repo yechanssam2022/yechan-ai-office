@@ -6,6 +6,7 @@
  */
 import { escapeHtml, toast, openModal } from '../lib/ui.js';
 import { listLibraryItems, saveLibraryItem, removeLibraryItem } from '../lib/cafe-data.js';
+import { getLikeMap, getLikes, isLiked, toggleLike, likeMapForItems } from '../lib/library-likes.js';
 
 /** 표지 상세 모달 (8F 서가·3D 표지 클릭 공용) */
 export function openLibraryItemModal(app, item) {
@@ -17,6 +18,8 @@ export function openLibraryItemModal(app, item) {
     return 'background:linear-gradient(160deg,' + p[0] + ',' + p[1] + ');';
   };
   const link = String(item.link_url || '');
+  const likeCount = getLikes(item.id);
+  const liked = isLiked(item.id);
   const modal = openModal({
     title: item.emoji ? item.emoji + ' ' + item.title : item.title,
     subtitle: item.subtitle || item.kind || '스카이라운지 자료',
@@ -26,11 +29,24 @@ export function openLibraryItemModal(app, item) {
         '<div class="library-detail-text"><p>' + escapeHtml(item.description || '설명이 아직 없어요.') + '</p>' +
         (item.tags ? '<p class="meta-line">' + escapeHtml(item.tags) + '</p>' : '') +
         (link ? '<a class="btn primary" href="' + escapeHtml(link) + '" target="_blank" rel="noopener">⬇ 내려받기 / 열기</a>' : '<p class="cafe-note">아직 파일 주소가 없어요.</p>') +
+        '<div class="like-row"><button type="button" class="like-btn' + (liked ? ' liked' : '') + '" data-like>' + (liked ? '❤️ 좋아요 취소' : '❤️ 좋아요') + '</button>' +
+          '<span class="like-count" data-like-count>' + (likeCount > 0 ? '❤️ ' + likeCount + '명이 좋아해요' : '첫 번째 좋아요를 눌러 보세요') + '</span></div>' +
         '</div>' +
       '</div>',
     footer: '<span class="meta-line">스카이라운지 자료실</span><div class="foot-right">' +
       (app && app.isOwner && app.isOwner() ? '<button type="button" class="btn ghost small" data-del>서가에서 내리기</button>' : '') +
       '<button type="button" class="btn primary" data-close>닫기</button></div>',
+  });
+  const likeBtn = modal.body.querySelector('[data-like]');
+  const likeCountEl = modal.body.querySelector('[data-like-count]');
+  if (likeBtn) likeBtn.addEventListener('click', () => {
+    const res = toggleLike(item.id);
+    likeBtn.classList.toggle('liked', !!res.liked);
+    likeBtn.textContent = res.liked ? '❤️ 좋아요 취소' : '❤️ 좋아요';
+    if (likeCountEl) likeCountEl.textContent = res.count > 0 ? '❤️ ' + res.count + '명이 좋아해요' : '첫 번째 좋아요를 눌러 보세요';
+    if (app && app.office && app.office.setLibraryLikes) app.office.setLibraryLikes(getLikeMap());
+    if (app && app.view && app.view.refresh) app.view.refresh();
+    toast(res.liked ? '❤️ 좋아요를 남겼어요. 서가에 금빛 별이 빛나요!' : '좋아요를 취소했어요.', 'success');
   });
   modal.footer.querySelector('[data-close]').addEventListener('click', modal.close);
   const del = modal.footer.querySelector('[data-del]');
@@ -77,6 +93,7 @@ export function createLibraryView(app) {
   }
 
   function bookHtml(item, i) {
+    const likes = getLikes(item.id);
     return '<button type="button" class="book-card" data-lib-item="' + escapeHtml(item.id) + '">' +
       '<span class="book-cover" style="' + coverStyle(item) + '">' +
         (item.cover_url ? '' : '<span class="book-emoji">' + escapeHtml(item.emoji || '📚') + '</span>' +
@@ -85,6 +102,7 @@ export function createLibraryView(app) {
       '<span class="book-meta"><strong>' + escapeHtml(item.title || '') + '</strong>' +
       '<small>' + escapeHtml(item.subtitle || item.kind || '학습자료') + '</small></span>' +
       (i < 3 ? '<span class="book-rank">BEST ' + (i + 1) + '</span>' : '') +
+      (likes > 0 ? '<span class="book-star">⭐</span><span class="book-like">❤️ ' + likes + '</span>' : '') +
     '</button>';
   }
 
@@ -145,6 +163,7 @@ export function createLibraryView(app) {
     state = { loading: false, rows: res.rows || [], missing: !!res.missing };
     render();
     if (app.office && app.office.setLibraryItems) app.office.setLibraryItems(state.rows);
+    if (app.office && app.office.setLibraryLikes) app.office.setLibraryLikes(likeMapForItems(state.rows));
   }
 
   return {

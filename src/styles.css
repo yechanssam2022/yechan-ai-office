@@ -230,7 +230,28 @@ a { color: var(--teal); }
   border: 1px solid rgba(255, 255, 255, 0.6);
 }
 
-.office-stage { position: relative; flex: 1; min-height: 0; }
+.office-stage {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  background:
+    radial-gradient(120% 85% at 50% 42%, #fffaf1 0%, #f8ecdd 56%, #efdec9 100%);
+  transition: background 0.6s ease;
+}
+.office-stage[data-sky="sunset"] {
+  background: radial-gradient(120% 85% at 50% 42%, #ffe9d2 0%, #f6cdb4 48%, #d9a3a6 100%);
+}
+.office-stage[data-sky="night"] {
+  background: radial-gradient(120% 85% at 50% 42%, #39435f 0%, #232c46 56%, #151b2c 100%);
+}
+.office-stage[data-sky="night"] .office-hint {
+  background: rgba(43, 49, 64, 0.72);
+  border-color: rgba(255, 233, 168, 0.25);
+  color: #f0e4d0;
+}
+.office-stage[data-sky="night"] .overview-cal-btn {
+  background: rgba(255, 250, 243, 0.9);
+}
 .office-canvas { position: absolute; inset: 0; }
 .office-canvas canvas { display: block; }
 
@@ -3338,4 +3359,104 @@ a { color: var(--teal); }
 @media (max-width: 420px) {
   .floor-btn .fname { font-size: 9.5px; }
   .office-title-row h2 { font-size: 14px; }
+}
+
+/* ── 1F·8F 메타버스: 감정 표현 · 시간대 토글 ─────────────────── */
+.cafe-emote-bar {
+  position: absolute;
+  left: 50%;
+  bottom: 52px;
+  transform: translateX(-50%);
+  display: flex;
+  gap: 6px;
+  padding: 6px 8px;
+  border-radius: 999px;
+  background: rgba(255, 251, 243, 0.9);
+  border: 1px solid #e8d6bf;
+  box-shadow: 0 8px 20px rgba(96, 68, 40, 0.16);
+  backdrop-filter: blur(6px);
+  z-index: 6;
+}
+.cafe-emote-bar button {
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+  border: 1px solid #efdfc9;
+  background: #fffaf2;
+  font-size: 19px;
+  line-height: 1;
+  cursor: pointer;
+  transition: transform 0.12s ease, background 0.12s ease;
+}
+.cafe-emote-bar button:hover { transform: translateY(-2px) scale(1.06); background: #fff3dd; }
+.cafe-emote-bar button:active { transform: scale(0.94); }
+
+.sky-time-toggle {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  display: flex;
+  gap: 3px;
+  padding: 4px;
+  border-radius: 12px;
+  background: rgba(43, 49, 64, 0.72);
+  border: 1px solid rgba(255, 233, 168, 0.28);
+  box-shadow: 0 6px 16px rgba(20, 24, 36, 0.22);
+  z-index: 6;
+}
+.sky-time-toggle button {
+  border: 0;
+  border-radius: 9px;
+  padding: 5px 8px;
+  font-size: 10.5px;
+  font-weight: 700;
+  color: #f6ead2;
+  background: transparent;
+  cursor: pointer;
+}
+.sky-time-toggle button:hover { background: rgba(255, 233, 168, 0.16); }
+.sky-time-toggle button.active { background: #ffe9a8; color: #43331f; }
+
+/* ── 아바타 꾸미기 · 숨은 쪽지 · O·X 퀴즈 ─────────────────────── */
+.outfit-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(96px, 1fr)); gap: 8px; }
+.outfit-option {
+  display: flex; flex-direction: column; align-items: center; gap: 4px;
+  padding: 10px 8px; border-radius: 14px; border: 1px solid #eadbc6;
+  background: #fffaf2; cursor: pointer; font-size: 12px; color: #5b4632;
+}
+.outfit-option b { font-size: 22px; }
+.outfit-option.active { border-color: #c9a25c; background: #fff3dd; box-shadow: 0 0 0 2px rgba(201, 162, 92, 0.18); }
+.outfit-note { margin: 10px 0 0; font-size: 12px; color: #8a735d; }
+.outfit-group-title { margin: 12px 0 6px; font-size: 12px; font-weight: 800; color: #7a5a3a; }
+.tip-card { display: flex; gap: 14px; align-items: flex-start; padding: 4px 2px 8px; }
+.tip-emoji { font-size: 40px; line-height: 1; }
+.tip-card h3 { margin: 0 0 6px; font-size: 17px; color: #4b3a2d; }
+.tip-card p { margin: 0; font-size: 13.5px; line-height: 1.7; color: #6b5644; }
+.quiz-question { font-size: 15px; line-height: 1.7; color: #40352c; margin: 0 0 14px; }
+.quiz-answers { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.quiz-answer {
+  padding: 18px 10px; border-radius: 16px; border: 1px solid #eadbc6; background: #fffaf2;
+  font-size: 26px; font-weight: 900; cursor: pointer; color: #4b3a2d;
+}
+.quiz-answer.o { color: #3f7c4c; }
+.quiz-answer.x { color: #c9563f; }
+.quiz-answer:hover { background: #fff3dd; }
+.quiz-result { margin-top: 12px; padding: 12px 14px; border-radius: 14px; background: #f7efe2; font-size: 13px; line-height: 1.7; color: #554435; }
+.quiz-result.correct { background: #fdf2d6; border: 1px solid #e8c98d; }
+.quiz-result.wrong { background: #f7ece2; border: 1px solid #e0c4b2; }
+.like-row { display: flex; align-items: center; gap: 8px; margin-top: 10px; }
+.like-btn {
+  border: 1px solid #e8c98d; border-radius: 999px; padding: 7px 14px;
+  background: #fffaf2; color: #8a5f3f; font-weight: 800; font-size: 12px; cursor: pointer;
+}
+.like-btn.liked { background: #ffe9c0; border-color: #d9a24c; color: #9a5a20; }
+.like-count { font-size: 12px; color: #8a735d; }
+.book-card .book-like { position: absolute; right: 6px; bottom: 6px; padding: 2px 7px; border-radius: 999px; background: rgba(255, 250, 242, 0.92); font-size: 10px; font-weight: 800; color: #9a5a20; }
+.book-card .book-star { position: absolute; left: 6px; top: 6px; font-size: 15px; filter: drop-shadow(0 1px 2px rgba(120, 80, 20, 0.4)); }
+
+@media (max-width: 860px) {
+  .cafe-emote-bar { bottom: 92px; padding: 5px 6px; }
+  .cafe-emote-bar button { width: 34px; height: 34px; font-size: 17px; }
+  .sky-time-toggle { top: 8px; right: 8px; }
+  .sky-time-toggle button { padding: 4px 6px; font-size: 9.5px; }
 }

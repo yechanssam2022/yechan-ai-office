@@ -10,12 +10,14 @@
 import * as THREE from 'three';
 import { readAvatar } from './lib/avatar.js';
 import {
-  ROOM, HALF_W, HALF_D, C, clay, shade, woodTexture, rugTexture, dashboardTexture,
-  signTexture, boardTexture, mealTexture, box, board, ball, cyl, plane, contactShadow,
+  ROOM, HALF_W, HALF_D, C, clay, shade, woodTexture, herringboneTexture, marbleTexture, rugTexture, dashboardTexture,
+  signTexture, boardTexture, mealTexture, menuBoardTexture, kioskScreenTexture, box, board, ball, cyl, plane, contactShadow,
   buildShell, plant, pendantLamp, floorLamp, mugSet, keyboard, laptop, chair, stool, armchair,
   sofa, daybed, roundTable, longTable, shelf, bookRow, trophy, coffeeCounter, espressoMachine,
   dessertCase, fridge, waterPurifier, pantryCounter, glassWall, wallSign, wallBoard, paperStack,
   stamp, doormat, neonSign, whiteboard, easel, serverRack, approvalPapers, makeMascot, makeCanvas, canvasTexture,
+  loungeChair, bistroChair, archMirror, monstera, oliveTree, wainscot, ledStrip, pictureLight, sunbeam,
+  kioskStand, sleepingCat, goldCrown, manekiNeko, bookStack, telescope, postbox, marblePlinth, glowSprite,
 } from './three/diorama.js';
 import { FloorNav } from './three/nav.js';
 
@@ -38,7 +40,7 @@ export const FLOOR_INFO = {
   1: {
     id: 1, num: '1F', name: '카페', sub: '누구나 입장 가능 · 공개 방명록',
     eyebrow: 'CAFE · OPEN TO EVERYONE',
-    desc: '우드 카페 · 방명록 · 📚 자료신청방 · 소회의실 · 휴게실 · 탕비실',
+    desc: '프리미엄 우드 카페 · 앉기·커피·꾸미기 · 퀴즈 키오스크 · 방명록 · 자료신청방',
     public: true, wall: '#f2e6d6', slab: '#e4d3bd',
   },
   2: {
@@ -80,7 +82,7 @@ export const FLOOR_INFO = {
   8: {
     id: 8, num: '8F', name: '스카이라운지', sub: '공개 자료실 · 베스트셀러 서가',
     eyebrow: 'SKY LOUNGE · OPEN LIBRARY',
-    desc: '통유리 스카이라운지 · 베스트셀러 서가 · 표지를 누르면 자료를 내려받아요',
+    desc: '통유리 스카이라운지 · 낮/노을/밤 · 베스트셀러 서가 · 좋아요 금빛 별',
     public: true, wall: '#eef0f4', slab: '#dcd9d1',
   },
 };
@@ -89,12 +91,30 @@ export const FLOOR_INFO = {
 
 const FONT = '"SuSuGothicMW", "Apple SD Gothic Neo", sans-serif';
 
+const EMOJI_CACHE = new Map();
+function emojiTexture(emoji) {
+  const key = String(emoji || '👋');
+  if (EMOJI_CACHE.has(key)) return EMOJI_CACHE.get(key);
+  const canvas = makeCanvas(160, 160);
+  const ctx = canvas.getContext('2d');
+  if (ctx && ctx.fillRect) {
+    ctx.clearRect(0, 0, 160, 160);
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.font = '112px "Apple Color Emoji", "Noto Color Emoji", "Segoe UI Emoji", sans-serif';
+    ctx.fillText(key, 80, 86);
+  }
+  const tex = canvasTexture(canvas);
+  EMOJI_CACHE.set(key, tex);
+  return tex;
+}
+
 function nameSprite(text, color = '#fff6e6') {
   const canvas = makeCanvas(320, 96);
   const ctx = canvas.getContext('2d');
   if (ctx && ctx.fillRect) {
     ctx.clearRect(0, 0, 320, 96);
-    ctx.fillStyle = 'rgba(43,49,64,0.82)';
+    ctx.fillStyle = 'rgba(74,58,44,0.62)';
     ctx.beginPath();
     ctx.moveTo(26, 10);
     ctx.arcTo(310, 10, 310, 86, 26);
@@ -110,8 +130,8 @@ function nameSprite(text, color = '#fff6e6') {
     ctx.fillText(String(text || '').slice(0, 13), 160, 50);
   }
   const sprite = new THREE.Sprite(new THREE.SpriteMaterial({ map: canvasTexture(canvas), transparent: true, depthWrite: false }));
-  sprite.scale.set(0.98, 0.29, 1);
-  sprite.position.y = 0.99;
+  sprite.scale.set(0.84, 0.25, 1);
+  sprite.position.y = 1.0;
   sprite.name = 'nameplate';
   return sprite;
 }
@@ -233,43 +253,121 @@ function coverCanvas(item, w = 300, h = 420) {
   return canvas;
 }
 
-function skyCanvas() {
+function skyCanvas(mode = 'day', side = false) {
   const canvas = makeCanvas(1024, 512);
   const ctx = canvas.getContext('2d');
-  if (ctx && ctx.fillRect) {
-    const sky = ctx.createLinearGradient(0, 0, 0, 512);
-    sky.addColorStop(0, '#cfe3f4');
-    sky.addColorStop(0.45, '#f7e2cd');
-    sky.addColorStop(0.72, '#f9cfae');
-    sky.addColorStop(1, '#eabf9c');
-    ctx.fillStyle = sky;
-    ctx.fillRect(0, 0, 1024, 512);
-    ctx.fillStyle = 'rgba(255,246,226,0.9)';
-    ctx.beginPath();
-    ctx.arc(760, 150, 62, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.fillStyle = 'rgba(255,255,255,0.55)';
-    [[180, 110, 70], [260, 120, 50], [420, 88, 46], [520, 116, 62]].forEach(([x, y, r]) => {
+  if (!ctx || !ctx.fillRect) return canvas;
+  const night = mode === 'night';
+  const sunset = mode === 'sunset';
+  const sky = ctx.createLinearGradient(0, 0, 0, 512);
+  if (night) {
+    sky.addColorStop(0, '#0e1630');
+    sky.addColorStop(0.42, '#1c2a4d');
+    sky.addColorStop(0.74, '#334066');
+    sky.addColorStop(1, '#5a4a5e');
+  } else if (sunset) {
+    sky.addColorStop(0, '#5f6fae');
+    sky.addColorStop(0.34, '#b57aa0');
+    sky.addColorStop(0.58, '#ef9a76');
+    sky.addColorStop(0.8, '#ffc27f');
+    sky.addColorStop(1, '#f7d9a8');
+  } else {
+    sky.addColorStop(0, '#74b6e4');
+    sky.addColorStop(0.45, '#a9d4ee');
+    sky.addColorStop(0.74, '#f7ecd6');
+    sky.addColorStop(1, '#f4dcc0');
+  }
+  ctx.fillStyle = sky;
+  ctx.fillRect(0, 0, 1024, 512);
+  // 옆면은 부드러운 하늘 그라데이션만 (해·달이 두 번 보이지 않도록)
+  if (side) return canvas;
+
+  if (night) {
+    // 별 + 초승달 + 은하수
+    for (let i = 0; i < 220; i += 1) {
+      const x = (i * 197 + (side ? 311 : 0)) % 1024;
+      const y = (i * 83 + (side ? 47 : 0)) % 330;
+      const r = (i % 4 === 0) ? 1.8 : (i % 3 === 0 ? 1.2 : 0.7);
+      ctx.fillStyle = i % 7 === 0 ? 'rgba(255,232,190,0.95)' : 'rgba(255,255,255,' + (0.35 + (i % 5) * 0.12) + ')';
       ctx.beginPath();
       ctx.arc(x, y, r, 0, Math.PI * 2);
-      ctx.arc(x + r * 0.9, y + 8, r * 0.72, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    const moonX = 700;
+    const moonY = 118;
+    if (!side) {
+    ctx.save();
+    ctx.shadowColor = 'rgba(255,240,200,0.9)';
+    ctx.shadowBlur = 40;
+    ctx.fillStyle = '#fff4d2';
+    ctx.beginPath();
+    ctx.arc(moonX, moonY, 42, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+    ctx.save();
+    ctx.globalCompositeOperation = 'destination-out';
+    ctx.beginPath();
+    ctx.arc(moonX + 19, moonY - 9, 36, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+    }
+    // 은하수 띠
+    const milky = ctx.createLinearGradient(0, 60, 1024, 300);
+    milky.addColorStop(0, 'rgba(180,200,255,0)');
+    milky.addColorStop(0.5, 'rgba(180,200,255,0.16)');
+    milky.addColorStop(1, 'rgba(180,200,255,0)');
+    ctx.fillStyle = milky;
+    ctx.fillRect(0, 60, 1024, 240);
+  } else {
+    // 해 · 뭉게구름
+    const sunX = sunset ? 810 : 770;
+    const sunY = sunset ? 250 : 145;
+    if (!side) {
+    ctx.save();
+    ctx.shadowColor = sunset ? 'rgba(255,190,120,0.85)' : 'rgba(255,248,220,0.9)';
+    ctx.shadowBlur = 70;
+    ctx.fillStyle = sunset ? 'rgba(255,206,140,0.95)' : 'rgba(255,250,228,0.95)';
+    ctx.beginPath();
+    ctx.arc(sunX, sunY, sunset ? 52 : 58, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+    }
+    const cloudAlpha = sunset ? 0.32 : 0.65;
+    [[160, 120, 74], [270, 138, 52], [430, 96, 48], [560, 126, 64], [900, 170, 58], [80, 220, 44]].forEach(([cx, cy, r], i) => {
+      const x = side ? (cx + 380) % 1024 : cx;
+      const y = side ? (cy + 40) % 400 : cy;
+      ctx.fillStyle = sunset ? 'rgba(255,220,196,' + cloudAlpha + ')' : 'rgba(255,255,255,' + cloudAlpha + ')';
+      ctx.beginPath();
+      ctx.arc(x, y, r, 0, Math.PI * 2);
+      ctx.arc(x + r * 0.95, y + 10, r * 0.72, 0, Math.PI * 2);
+      ctx.arc(x - r * 0.8, y + 14, r * 0.6, 0, Math.PI * 2);
       ctx.fill();
     });
-    // 도시 스카이라인
-    const towers = [[0, 300, 90, 212], [96, 340, 60, 172], [164, 280, 74, 232], [246, 356, 88, 156],
-      [342, 310, 64, 202], [414, 262, 84, 250], [506, 330, 70, 182], [584, 296, 96, 216],
-      [688, 350, 62, 162], [758, 286, 80, 226], [846, 336, 70, 176], [924, 300, 96, 212]];
-    towers.forEach(([x, y, w, h], i) => {
-      ctx.fillStyle = i % 2 ? 'rgba(150,170,190,0.55)' : 'rgba(128,150,175,0.5)';
-      ctx.fillRect(x, y, w, h);
-      ctx.fillStyle = 'rgba(255,246,220,0.6)';
-      for (let wy = y + 16; wy < 512; wy += 26) {
-        for (let wx = x + 12; wx < x + w - 12; wx += 22) {
-          if ((wx + wy) % 3 === 0) ctx.fillRect(wx, wy, 7, 9);
-        }
+  }
+
+  // 도시 스카이라인 (밤에는 창문 불빛)
+  const towers = [[0, 300, 90, 212], [96, 340, 60, 172], [164, 280, 74, 232], [246, 356, 88, 156],
+    [342, 310, 64, 202], [414, 262, 84, 250], [506, 330, 70, 182], [584, 296, 96, 216],
+    [688, 350, 62, 162], [758, 286, 80, 226], [846, 336, 70, 176], [924, 300, 96, 212]];
+  towers.forEach(([x, y, w, h], i) => {
+    ctx.fillStyle = night ? (i % 2 ? 'rgba(18,26,46,0.95)' : 'rgba(14,20,38,0.95)')
+      : (sunset ? (i % 2 ? 'rgba(120,110,140,0.55)' : 'rgba(100,96,126,0.5)') : (i % 2 ? 'rgba(150,170,190,0.5)' : 'rgba(128,150,175,0.46)'));
+    ctx.fillRect(x, y, w, h);
+    for (let wy = y + 16; wy < 512; wy += 26) {
+      for (let wx = x + 12; wx < x + w - 12; wx += 22) {
+        const lit = (wx + wy) % 3 === 0;
+        if (!lit) continue;
+        ctx.fillStyle = night ? 'rgba(255,214,140,' + (0.55 + ((wx * 7 + wy) % 4) * 0.1) + ')'
+          : (sunset ? 'rgba(255,236,196,0.7)' : 'rgba(255,246,220,0.45)');
+        ctx.fillRect(wx, wy, 7, 9);
       }
-    });
-    ctx.fillStyle = 'rgba(255,255,255,0.16)';
+    }
+  });
+  if (night) {
+    ctx.fillStyle = 'rgba(10,16,34,0.28)';
+    ctx.fillRect(0, 0, 1024, 512);
+  } else if (!sunset) {
+    ctx.fillStyle = 'rgba(255,255,255,0.08)';
     ctx.fillRect(0, 0, 1024, 512);
   }
   return canvas;
@@ -328,6 +426,7 @@ export class OfficeScene {
     this.onLibraryItem = options.onLibraryItem || (() => {});
     this.onElevatorCall = options.onElevatorCall || (() => {});
     this.onMeetingRequest = options.onMeetingRequest || (() => {});
+    this.onCafeAction = options.onCafeAction || (() => {});
 
     this.scene = new THREE.Scene();
     this.clock = new THREE.Clock();
@@ -354,8 +453,12 @@ export class OfficeScene {
         5: { x: -4.25, z: 0.15, yaw: Math.PI / 2 }, 6: { x: -4.25, z: 0.15, yaw: Math.PI / 2 },
         7: { x: -4.25, z: 0.15, yaw: Math.PI / 2 }, 8: { x: -4.25, z: 0.15, yaw: Math.PI / 2 },
       },
-      entry: { 1: { x: 0.7, z: 3.0, yaw: Math.PI }, 8: { x: -1.4, z: 2.4, yaw: Math.PI } },
+      entry: { 1: { x: 0.7, z: 3.0, yaw: 0 }, 8: { x: -1.4, z: 2.4, yaw: 0 } },
+      seats: [], hidden: [], cat: null, catBubbleUntil: 0, crownUntil: 0,
     };
+    this._floaters = [];
+    this._sparkles = [];
+    this.sky = { mode: 'auto', current: 'day' };
     this.library = { items: [], slots: [] };
     this.elevators = new Map();
     this._elevatorRide = null;
@@ -375,6 +478,7 @@ export class OfficeScene {
     this._initCamera();
     this._initLights();
     this._buildBuilding();
+    this.setTimeOfDay('auto');
     this.setFloor(options.floor || 2, { instant: true });
     this.resize();
     this._bindEvents();
@@ -443,7 +547,15 @@ export class OfficeScene {
       name: 'shell' + def.num,
       wallColor: def.wall,
       slabColor: def.slab,
-      floorTex: woodTexture(id === 8 ? '#c2a684' : (id === 4 || id === 5 ? '#c7a17a' : '#c99a6a'), '#a87a4f', 8),
+      floorTex: id === 1
+        ? herringboneTexture('#bf8952', '#83522c', 1.15)
+        : (id === 8 ? herringboneTexture('#a97748', '#6f4526', 0.95) : woodTexture('#c1925f', '#94653c', 8)),
+      wainscot: id === 8 ? null : {
+        color: id === 1 ? '#f3e9d9' : shade(def.wall, -0.03),
+        trim: id === 1 ? '#c9a26a' : '#c2a175',
+        height: id === 1 ? 1.02 : 0.9,
+      },
+      cove: id === 8 ? null : '#ffe6bb',
       rug: (id === 1 || id === 8) ? null : {
         x: -0.4, z: 0.3, w: 5.2, d: 3.4,
         tex: rugTexture(id === 3 ? '#f0dfe2' : (id === 4 || id === 5 ? '#e2e0ef' : '#e9d9c4')),
@@ -452,19 +564,12 @@ export class OfficeScene {
     group.add(shell);
 
     if (id === 8) {
-      // 통유리 스카이라운지: 벽을 유리로 바꾸고 바깥 하늘을 띄웁니다
+      // 통유리 스카이라운지: 벽을 유리로 바꿉니다 (하늘은 _buildLibrary에서 시간대별로)
       const back = shell.getObjectByName('backWall');
       if (back) back.visible = false;
       const left = shell.getObjectByName('leftWall');
       if (left) left.visible = false;
-      const sky = plane(ROOM.width + 3.0, 6.4, clay('#ffffff', { map: canvasTexture(skyCanvas()), roughness: 1 }), 0, 2.0, -HALF_D - 1.6);
-      sky.name = 'skyBackdrop';
-      group.add(sky);
-      const skySide = plane(ROOM.depth + 1.0, 6.4, clay('#ffffff', { map: canvasTexture(skyCanvas()), roughness: 1 }), -HALF_W - 1.6, 2.0, 0);
-      skySide.rotation.y = Math.PI / 2;
-      skySide.name = 'skySide';
-      group.add(skySide);
-      // 유리 커튼월
+      // 유리 커튼월 (놋쇠 창틀 + 중간 트랜섬)
       this._glassCurtain(group, 'x', -HALF_D + 0.02, -HALF_W + 0.3, HALF_W - 0.3);
       this._glassCurtain(group, 'z', -HALF_W + 0.02, -HALF_D + 0.3, HALF_D - 0.3);
     }
@@ -519,7 +624,7 @@ export class OfficeScene {
     this.scene.add(group);
     this.floors.set(id, {
       id, def, group, nav, spots: ctx.spots, characters: ctx.characters,
-      pickables: ctx.pickables, name: def.name,
+      pickables: ctx.pickables, name: def.name, lamp,
     });
     this.pickables = this.pickables.concat(ctx.pickables);
     group.visible = false;
@@ -528,32 +633,38 @@ export class OfficeScene {
   _glassCurtain(group, axis, at, from, to) {
     const height = 2.9;
     const len = to - from;
-    const panes = Math.max(4, Math.round(len / 1.05));
+    const panes = Math.max(4, Math.round(len / 1.15));
     const paneW = len / panes;
-    const glassMat = clay(C.glass, { opacity: 0.14, roughness: 0.08, transparent: true, depthWrite: false });
-    const frameMat = clay('#8d99a6', { roughness: 0.5, metalness: 0.3 });
+    const glassMat = clay(C.glass, { opacity: 0.13, roughness: 0.05, metalness: 0.06, transparent: true, depthWrite: false });
+    const frameMat = clay('#b08a54', { roughness: 0.42, metalness: 0.35 });
+    const darkBrass = clay('#8f6c3d', { roughness: 0.4, metalness: 0.4 });
     for (let i = 0; i < panes; i += 1) {
-      const pane = board(paneW * 0.96, height, 0.04, glassMat, 0, 0, 0, 0.02);
+      const pane = board(paneW * 0.965, height - 0.08, 0.035, glassMat, 0, 0, 0, 0.012);
       pane.name = 'curtainPane';
-      const post = box(0.06, height, 0.08, frameMat, 0, 0, 0);
+      const post = box(0.045, height, 0.055, frameMat, 0, 0, 0);
       if (axis === 'x') {
-        pane.position.set(from + (i + 0.5) * paneW, height / 2, at);
-        post.position.set(from + i * paneW, height / 2, at);
+        pane.position.set(from + (i + 0.5) * paneW, height / 2 + 0.04, at);
+        post.position.set(from + i * paneW, height / 2 + 0.04, at);
       } else {
         pane.rotation.y = Math.PI / 2;
-        pane.position.set(at, height / 2, from + (i + 0.5) * paneW);
-        post.position.set(at, height / 2, from + i * paneW);
+        pane.position.set(at, height / 2 + 0.04, from + (i + 0.5) * paneW);
+        post.position.set(at, height / 2 + 0.04, from + i * paneW);
       }
       group.add(pane);
       group.add(post);
     }
-    const rail = box(axis === 'x' ? len : 0.08, 0.08, axis === 'x' ? 0.08 : len, frameMat, 0, height, 0);
-    if (axis === 'x') rail.position.set((from + to) / 2, height, at);
-    else rail.position.set(at, height, (from + to) / 2);
+    const rail = box(axis === 'x' ? len : 0.06, 0.07, axis === 'x' ? 0.06 : len, frameMat, 0, height + 0.04, 0);
+    if (axis === 'x') rail.position.set((from + to) / 2, height + 0.04, at);
+    else rail.position.set(at, height + 0.04, (from + to) / 2);
     group.add(rail);
-    const sill = box(axis === 'x' ? len : 0.1, 0.1, axis === 'x' ? 0.1 : len, clay('#efe7db'), 0, 0.05, 0);
-    if (axis === 'x') sill.position.set((from + to) / 2, 0.05, at);
-    else sill.position.set(at, 0.05, (from + to) / 2);
+    // 중간 트랜섬 (2.2m) + 하단 레일
+    const transom = box(axis === 'x' ? len : 0.05, 0.045, axis === 'x' ? 0.05 : len, darkBrass, 0, 2.18, 0);
+    if (axis === 'x') transom.position.set((from + to) / 2, 2.18, at);
+    else transom.position.set(at, 2.18, (from + to) / 2);
+    group.add(transom);
+    const sill = box(axis === 'x' ? len : 0.08, 0.08, axis === 'x' ? 0.08 : len, clay('#efe7db'), 0, 0.04, 0);
+    if (axis === 'x') sill.position.set((from + to) / 2, 0.04, at);
+    else sill.position.set(at, 0.04, (from + to) / 2);
     group.add(sill);
   }
 
@@ -597,6 +708,69 @@ export class OfficeScene {
     return p;
   }
 
+  /** 앉을 수 있는 자리 등록 (보이지 않는 클릭 판 + 착석 좌표) */
+  _registerSeat(ctx, seat) {
+    if (!this.cafe.seats) this.cafe.seats = [];
+    const entry = Object.assign({ id: 'seat-' + this.cafe.seats.length, type: 'chair', label: '의자' }, seat, { floor: ctx.id });
+    const pick = new THREE.Mesh(
+      new THREE.PlaneGeometry(0.62, 0.74),
+      new THREE.MeshBasicMaterial({ transparent: true, opacity: 0, depthWrite: false, side: THREE.DoubleSide })
+    );
+    pick.position.set(entry.x, 0.52, entry.z);
+    pick.rotation.y = entry.yaw || 0;
+    pick.geometry.computeBoundingSphere();
+    pick.userData.seatId = entry.id;
+    ctx.group.add(pick);
+    ctx.pickables.push(pick);
+    this.cafe.seats.push(entry);
+    return entry;
+  }
+
+  /** 숨은 오브젝트 등록 (넉넉한 클릭 판) */
+  _registerHidden(ctx, o) {
+    if (!this.cafe.hidden) this.cafe.hidden = [];
+    const pick = new THREE.Mesh(
+      new THREE.PlaneGeometry(o.w || 0.7, o.h || 0.8),
+      new THREE.MeshBasicMaterial({ transparent: true, opacity: 0, depthWrite: false, side: THREE.DoubleSide })
+    );
+    pick.position.set(o.x, o.y || 0.6, o.z);
+    pick.geometry.computeBoundingSphere();
+    pick.userData.hiddenId = o.id;
+    ctx.group.add(pick);
+    ctx.pickables.push(pick);
+    this.cafe.hidden.push(Object.assign({}, o, { pick, floor: ctx.id }));
+    return pick;
+  }
+
+  /** 액자 (벽 장식) */
+  _artFrame(ctx, o) {
+    const g = new THREE.Group();
+    g.name = 'artFrame';
+    g.add(board(o.w || 0.7, o.h || 0.92, 0.05, clay(C.brass, { metalness: 0.3, roughness: 0.5 }), 0, 0, 0, 0.02));
+    const canvas = makeCanvas(256, 320);
+    const c2 = canvas.getContext('2d');
+    if (c2 && c2.fillRect) {
+      const grad = c2.createLinearGradient(0, 0, 256, 320);
+      grad.addColorStop(0, o.color || '#d9b8a2');
+      grad.addColorStop(1, shade(o.color || '#d9b8a2', 0.16));
+      c2.fillStyle = grad;
+      c2.fillRect(0, 0, 256, 320);
+      c2.fillStyle = 'rgba(255,255,255,0.28)';
+      c2.beginPath();
+      c2.arc(150, 108, 58, 0, Math.PI * 2);
+      c2.fill();
+      c2.fillStyle = 'rgba(80,62,44,0.55)';
+      c2.font = '700 26px "SuSuGothicMW", sans-serif';
+      c2.textAlign = 'center';
+      c2.fillText(o.label || '', 128, 262);
+    }
+    const face = plane((o.w || 0.7) * 0.86, (o.h || 0.92) * 0.88, clay('#ffffff', { map: canvasTexture(canvas), roughness: 0.9 }), 0, 0, 0.035);
+    g.add(face);
+    g.position.set(o.x, o.y, o.z);
+    g.rotation.y = o.yaw || 0;
+    return g;
+  }
+
   _rug(ctx, x, z, w, d, base, accent) {
     const rug = plane(w, d, clay('#ffffff', { map: rugTexture(base, accent), roughness: 1 }), x, 0.018, z);
     rug.name = 'areaRug';
@@ -610,7 +784,7 @@ export class OfficeScene {
     segs.forEach(([a, b]) => {
       const len = b - a;
       if (len < 0.12) return;
-      const wall = glassWall(len, height, { panes: Math.max(2, Math.round(len / 0.9)), opacity: o.opacity !== undefined ? o.opacity : 0.2 });
+      const wall = glassWall(len, height, { panes: Math.max(2, Math.round(len / 0.9)), opacity: o.opacity !== undefined ? o.opacity : 0.2, frame: o.frame });
       if (o.axis === 'x') wall.position.set((a + b) / 2, 0, o.at);
       else {
         wall.rotation.y = Math.PI / 2;
@@ -676,9 +850,11 @@ export class OfficeScene {
       const a = (i / chairs) * Math.PI * 2 + 0.4;
       const sx = cx + Math.cos(a) * 0.9;
       const sz = cz + Math.sin(a) * 0.9;
+      const yaw = Math.atan2(cx - sx, cz - sz);
       const ch = chair(o.chairColor || '#e7dccb', C.walnut);
-      ctx.add(ch, sx, sz, Math.atan2(cx - sx, cz - sz));
-      ctx.spot(sx, sz, Math.atan2(cx - sx, cz - sz), 'meeting');
+      ctx.add(ch, sx, sz, yaw);
+      ctx.spot(sx, sz, yaw, 'meeting');
+      if (o.seats) this._registerSeat(ctx, { x: sx, z: sz, yaw, type: 'chair', label: '회의 의자' });
     }
     const screenGroup = new THREE.Group();
     screenGroup.add(board(1.12, 0.72, 0.06, clay('#7d6a55', { roughness: 0.7 }), 0, 0, 0, 0.03));
@@ -688,8 +864,8 @@ export class OfficeScene {
     ctx.group.add(screenGroup);
     if (o.sign) {
       const sign = wallSign(o.sign, o.signSub || '', { w: 1.4, h: 0.46, bg: '#2b3140', accent: C.mint, border: true });
-      sign.position.set(cx, 2.58, backHalf ? z2 + 0.02 : z1 - 0.02);
-      sign.rotation.y = backHalf ? 0 : Math.PI;
+      sign.position.set(cx, 2.58, backHalf ? z2 + 0.04 : z1 - 0.04);
+      sign.rotation.y = 0;
       ctx.group.add(sign);
     }
     return { cx, cz };
@@ -712,11 +888,17 @@ export class OfficeScene {
     const water = waterPurifier();
     ctx.add(water, x2 - 0.36, backHalf ? z1 + 0.9 : z2 - 0.9, 0);
     const s1 = stool();
-    ctx.add(s1, cx - 0.7, counterZ + (backHalf ? 0.72 : -0.72), 0);
+    const s1z = counterZ + (backHalf ? 0.72 : -0.72);
+    ctx.add(s1, cx - 0.7, s1z, 0);
     ctx.block(s1, 0.05);
     const s2 = stool();
-    ctx.add(s2, cx + 0.2, counterZ + (backHalf ? 0.72 : -0.72), 0);
+    const s2z = counterZ + (backHalf ? 0.72 : -0.72);
+    ctx.add(s2, cx + 0.2, s2z, 0);
     ctx.block(s2, 0.05);
+    if (ctx.id === 1 || ctx.id === 8) {
+      this._registerSeat(ctx, { x: cx - 0.7, z: s1z, yaw: backHalf ? 0 : Math.PI, type: 'stool', label: '탕비실 스툴' });
+      this._registerSeat(ctx, { x: cx + 0.2, z: s2z, yaw: backHalf ? 0 : Math.PI, type: 'stool', label: '탕비실 스툴' });
+    }
     ctx.spot(cx - 0.7, counterZ + (backHalf ? 0.76 : -0.76), backHalf ? 0 : Math.PI, 'coffee');
     if (backHalf) {
       this._slatPartition(ctx, { axis: 'x', at: z2, from: x1, to: x1 + 0.55, height: 0.95 });
@@ -726,8 +908,8 @@ export class OfficeScene {
       this._slatPartition(ctx, { axis: 'x', at: z1, from: x2 - 1.0, to: x2, height: 0.95 });
     }
     const sign = wallSign('탕비실', 'COFFEE · TEA', { w: 1.05, h: 0.32, bg: '#f6ead8', fg: '#7a5a3a', accent: '#c9a37a' });
-    sign.position.set(cx + 0.2, 1.98, backHalf ? z1 + 0.02 : z2 - 0.02);
-    sign.rotation.y = backHalf ? 0 : Math.PI;
+    sign.position.set(cx + 0.2, 1.98, backHalf ? z1 + 0.04 : z2 - 0.04);
+    sign.rotation.y = 0;
     ctx.group.add(sign);
   }
 
@@ -738,8 +920,15 @@ export class OfficeScene {
     this._rug(ctx, cx, cz, Math.min(2.5, x2 - x1 - 0.2), Math.min(2.1, z2 - z1 - 0.2), o.rugBase || '#f2e0cd', o.rugAccent || '#dcc0a2');
     const c = sofa(o.sofaColor || '#cfd9c4');
     const sofaYaw = cz < 0 ? 0 : Math.PI;
-    ctx.add(c, cx, cz + (cz < 0 ? -0.5 : 0.5), sofaYaw);
+    const sofaZ = cz + (cz < 0 ? -0.5 : 0.5);
+    ctx.add(c, cx, sofaZ, sofaYaw);
     ctx.block(c, 0.06);
+    if (o.seats) {
+      [-0.52, 0.52].forEach((dx) => {
+        this._registerSeat(ctx, { x: cx + dx, z: sofaZ + (cz < 0 ? -0.06 : 0.06), yaw: sofaYaw, type: 'sofa', label: '소파' });
+      });
+      this._registerSeat(ctx, { x: cx, z: sofaZ + (cz < 0 ? -0.06 : 0.06), yaw: sofaYaw, type: 'sofa', label: '소파' });
+    }
     const table = roundTable(0.3, 0.4, C.walnut);
     ctx.add(table, cx, cz + (cz < 0 ? 0.32 : -0.32), 0);
     ctx.block(table, 0.05);
@@ -751,10 +940,27 @@ export class OfficeScene {
       ctx.add(bed, x2 - 1.05, cz - 0.72, Math.PI / 2);
       ctx.block(bed, 0.05);
     }
+    // 라운지 모드: 소파를 마주 보는 부클레 체어 2개 + 대리석 사이드 테이블 + 올리브나무
+    if (o.lounge) {
+      const chairZ = cz + (cz < 0 ? 1.12 : -1.12);
+      [-0.8, 0.8].forEach((dx, i) => {
+        const chairG = loungeChair(i ? '#e7d6c4' : '#ead9c6');
+        const yaw = cz < 0 ? Math.PI : 0;
+        ctx.add(chairG, cx + dx, chairZ, yaw);
+        ctx.block(chairG, 0.06);
+        this._registerSeat(ctx, { x: cx + dx, z: chairZ, yaw, type: 'lounge', label: '라운지 체어' });
+      });
+      const side = roundTable(0.3, 0.42, '#f4eee4');
+      ctx.add(side, cx, chairZ + (cz < 0 ? 0.06 : -0.06), 0);
+      ctx.block(side, 0.05);
+      const tree = oliveTree(0.85);
+      ctx.add(tree, x2 - 0.32, cz + (cz < 0 ? 1.3 : -1.3), 0.3);
+      ctx.block(tree, 0.06);
+    }
     ctx.spot(cx, cz + (cz < 0 ? 0.1 : -0.1), sofaYaw, 'rest');
     const sign = wallSign('휴게실', 'REST', { w: 0.95, h: 0.3, bg: '#f6ead8', fg: '#7a5a3a', accent: '#c9a37a' });
-    sign.position.set(cx, 1.84, cz < 0 ? z1 + 0.02 : z2 - 0.02);
-    sign.rotation.y = cz < 0 ? 0 : Math.PI;
+    sign.position.set(cx, 1.84, cz < 0 ? z1 + 0.04 : z2 - 0.04);
+    sign.rotation.y = 0;
     ctx.group.add(sign);
   }
 
@@ -833,8 +1039,16 @@ export class OfficeScene {
     mascot.root.rotation.y = o.yaw || 0;
     if (o.plate !== false) mascot.root.add(nameSprite(o.label || o.name, o.labelColor || '#fff6e6'));
     ctx.group.add(mascot.root);
+    const residentHit = new THREE.Mesh(
+      new THREE.SphereGeometry(0.34, 8, 6),
+      new THREE.MeshBasicMaterial({ transparent: true, opacity: 0, depthWrite: false })
+    );
+    residentHit.position.y = 0.5;
+    residentHit.userData.residentName = o.name || o.label || '친구';
+    mascot.root.add(residentHit);
+    ctx.pickables.push(residentHit);
     const obj = {
-      kind: 'resident', assistant: null, character: mascot, hit: null,
+      kind: 'resident', assistant: null, character: mascot, hit: residentHit,
       routine: {
         mode: seated ? 'desk' : 'idle', x: o.x, z: o.z, yaw: o.yaw || 0,
         home: { x: o.x, z: o.z, yaw: o.yaw || 0 }, timer: 8 + this._rng() * 12,
@@ -1036,80 +1250,158 @@ export class OfficeScene {
     ctx.group.add(hit);
     ctx.pickables.push(hit);
 
-    // 에스프레소 바
-    const counter = coffeeCounter(3.4, 0.66, 1.05);
-    ctx.add(counter, -4.7, -3.85, 0);
-    ctx.block(counter, 0.1);
-    const machine = espressoMachine('#9db3a9');
-    machine.position.set(-5.9, 1.08, -3.85);
+    // ── 프리미엄 카페: 대리석 바 · 헤링본 마루 · 무드 조명 ──────
+    this.cafe.catBubbleUntil = 0;
+
+    // (1) 에스프레소 바 — 플루티드 오크 몸체 + 크림 대리석 상판
+    const barX = -4.55;
+    const barZ = -3.9;
+    const counter = coffeeCounter(3.5, 0.72, 1.06);
+    ctx.add(counter, barX, barZ, 0);
+    ctx.block(counter, 0.12);
+    // 바 앞 유리 진열 케이크 돔
+    const dome = new THREE.Mesh(
+      new THREE.SphereGeometry(0.23, 18, 10, 0, Math.PI * 2, 0, Math.PI / 2),
+      clay(C.glass, { opacity: 0.26, roughness: 0.06, metalness: 0.05, transparent: true, depthWrite: false, side: THREE.DoubleSide })
+    );
+    dome.position.set(-3.12, 1.16, -3.92);
+    ctx.group.add(dome);
+    ctx.group.add(cyl(0.25, 0.25, 0.05, clay(C.marble, { roughness: 0.4 }), -3.12, 1.12, -3.92, 18));
+    ctx.group.add(cyl(0.16, 0.15, 0.13, clay(C.cream, { roughness: 0.95 }), -3.12, 1.21, -3.92, 16));
+    ctx.group.add(cyl(0.16, 0.16, 0.03, clay(C.rose, { roughness: 0.9 }), -3.12, 1.29, -3.92, 16));
+    ctx.group.add(ball(0.03, clay('#d9553f'), -3.12, 1.32, -3.92, 8));
+    // 벽면 2단 원목 선반 + 병·컵 + 간접조명
+    [1.6, 2.02].forEach((y) => {
+      ctx.group.add(board(3.15, 0.06, 0.32, clay(C.walnut, { roughness: 0.8 }), barX, y, -4.24, 0.02));
+      const under = ledStrip(2.9, '#ffd9a0', 1.2);
+      under.position.set(barX, y - 0.05, -4.08);
+      ctx.group.add(under);
+    });
+    const bottleColors = ['#8a5f3f', '#c9a25c', '#4f7f74', '#b8553f', '#d9c3a8', '#6a7f9a', '#a8805a'];
+    bottleColors.forEach((col, i) => {
+      const bx = barX - 1.42 + i * 0.4;
+      const bh = 0.24 + (i % 3) * 0.05;
+      ctx.group.add(cyl(0.036, 0.046, bh, clay(col, { roughness: 0.45, metalness: 0.1 }), bx, 1.66 + bh / 2, -4.22, 10));
+      ctx.group.add(cyl(0.013, 0.013, 0.05, clay('#54432f'), bx, 1.66 + bh + 0.025, -4.22, 6));
+      ctx.group.add(board(0.11, 0.05, 0.01, clay('#f7ecd9'), bx, 1.7 + bh * 0.45, -4.185, 0.004));
+    });
+    [C.mint, C.butter, C.rose, C.sky, C.peach].forEach((col, i) => {
+      const cup = mugSet(col);
+      cup.position.set(barX - 1.1 + i * 0.52, 2.05, -4.2);
+      ctx.group.add(cup);
+    });
+    // 메뉴 보드
+    const menuTex = menuBoardTexture('오늘의 메뉴', 'SLOW COFFEE');
+    const menuGroup = new THREE.Group();
+    menuGroup.name = 'cafeMenuBoard';
+    menuGroup.add(board(1.5, 0.92, 0.06, clay('#2d3b33', { roughness: 0.6 }), 0, 0, 0, 0.04));
+    menuGroup.add(plane(1.42, 0.84, clay('#ffffff', { map: menuTex, emissive: '#ffffff', emissiveMap: menuTex, emissiveIntensity: 0.2, roughness: 0.7 }), 0, 0, 0.042));
+    menuGroup.position.set(barX, 2.52, -4.31);
+    ctx.group.add(menuGroup);
+
+    const machine = espressoMachine('#ccc6ba');
+    machine.position.set(-5.55, 1.1, -3.92);
     ctx.group.add(machine);
+    // 머신 위 컵 3잔 + 스팀 지팡이 디테일
+    [-0.18, 0, 0.18].forEach((dx, i) => {
+      const cup = mugSet([C.cream, C.butter, C.rose][i]);
+      cup.scale.setScalar(0.8);
+      cup.position.set(-5.55 + dx, 1.47, -3.98);
+      ctx.group.add(cup);
+    });
+    ctx.group.add(cyl(0.012, 0.012, 0.16, clay('#c9c3b8', { metalness: 0.6, roughness: 0.3 }), -5.2, 1.24, -3.78, 6));
     const grinder = new THREE.Group();
-    grinder.add(cyl(0.11, 0.13, 0.34, clay('#5d6b66', { metalness: 0.2, roughness: 0.5 }), 0, 0.17, 0, 12));
-    grinder.add(cyl(0.09, 0.06, 0.12, clay('#3f4a46'), 0, 0.4, 0, 12));
-    grinder.position.set(-4.32, 1.08, -3.85);
+    grinder.add(cyl(0.11, 0.13, 0.34, clay('#4f5a55', { metalness: 0.25, roughness: 0.45 }), 0, 0.17, 0, 14));
+    grinder.add(cyl(0.09, 0.06, 0.12, clay('#38413d'), 0, 0.4, 0, 14));
+    grinder.add(cyl(0.06, 0.08, 0.14, clay(C.glass, { opacity: 0.4, transparent: true, roughness: 0.1 }), 0, 0.5, 0, 12));
+    grinder.position.set(-4.78, 1.09, -3.92);
     ctx.group.add(grinder);
-    const cupShelf = shelf(2.0, 1.1, 0.28, C.wood);
-    cupShelf.position.set(-4.7, 2.04, -4.24);
-    ctx.group.add(cupShelf);
-    for (let i = 0; i < 5; i += 1) {
-      const mug = mugSet([C.mint, C.butter, C.rose, C.sky, C.peach][i % 5]);
-      mug.position.set(-5.5 + i * 0.36, 2.05, -4.16);
-      ctx.group.add(mug);
-    }
-    this._wallSign(ctx, '☕ 에스프레소 바', 'ESPRESSO · DESSERT', -4.7, 2.62, -4.36, { w: 2.3, h: 0.66, bg: '#3b3026', fg: '#ffeccd', accent: C.amber, border: true });
-    [-5.6, -4.7, -3.8].forEach((x) => {
-      const s = stool('#e3c9a6');
-      ctx.add(s, x, -3.05, 0);
-      ctx.block(s, 0.05);
-      ctx.spot(x, -3.0, Math.PI, 'coffee');
+    // POS 태블릿 · 팁 자
+    const pos = laptop('#e9e2d6');
+    pos.scale.setScalar(0.72);
+    pos.position.set(-3.55, 1.11, -3.74);
+    pos.rotation.y = Math.PI - 0.35;
+    ctx.group.add(pos);
+    const tipJar = cyl(0.07, 0.07, 0.14, clay(C.glass, { opacity: 0.34, transparent: true, roughness: 0.06 }), -4.15, 1.24, -3.7, 12);
+    ctx.group.add(tipJar);
+    ctx.group.add(cyl(0.055, 0.055, 0.03, clay('#e8c98d', { metalness: 0.5, roughness: 0.3 }), -4.15, 1.18, -3.7, 10));
+    // 바 전체 클릭 → 커피 내리기
+    const barPick = new THREE.Mesh(
+      new THREE.PlaneGeometry(3.4, 1.0),
+      new THREE.MeshBasicMaterial({ transparent: true, opacity: 0, depthWrite: false, side: THREE.DoubleSide })
+    );
+    barPick.position.set(barX, 0.66, -3.42);
+    barPick.userData.serveCoffee = true;
+    ctx.group.add(barPick);
+    ctx.pickables.push(barPick);
+    // 바 스툴 3개
+    [-5.55, -4.6, -3.65].forEach((x) => {
+      const st = stool('#efe3d2');
+      ctx.add(st, x, -3.02, 0);
+      ctx.block(st, 0.06);
+      const ring = new THREE.Mesh(new THREE.TorusGeometry(0.19, 0.012, 5, 16), clay(C.brass, { metalness: 0.5, roughness: 0.3 }));
+      ring.rotation.x = Math.PI / 2;
+      ring.position.set(x, 0.1, -3.02);
+      ctx.group.add(ring);
+      ctx.spot(x, -2.98, Math.PI, 'coffee');
+      this._registerSeat(ctx, { x, z: -3.02, yaw: Math.PI, type: 'stool', label: '바 스툴' });
     });
 
-    // 디저트 쇼케이스
-    const show = dessertCase(1.5);
-    ctx.add(show, -2.35, -3.95, 0);
-    ctx.block(show, 0.09);
-    this._wallSign(ctx, '오늘의 디저트', 'DAILY BAKERY', -2.35, 2.3, -4.33, { w: 1.3, h: 0.4, bg: '#f6ead8', fg: '#7a5a3a', accent: '#c9a37a' });
+    // (2) 디저트 쇼케이스 — 대리석 베이스 + 유리 3단
+    const show = dessertCase(1.55);
+    ctx.add(show, -1.95, -3.96, 0);
+    ctx.block(show, 0.1);
+    this._wallSign(ctx, '오늘의 디저트', 'DAILY BAKERY', -1.95, 2.28, -4.33, { w: 1.35, h: 0.42, bg: '#f6ead8', fg: '#7a5a3a', accent: '#c9a37a' });
 
-    // 방명록 월 보드
-    const bFace = wallBoard(boardTexture([], { title: '카페 방명록', sub: '한마디 남겨 주세요' }), 3.0, 1.62);
-    bFace.position.set(0.7, 1.72, -4.24);
+    // (3) 방명록 보드 — 원목 프레임 + 놋쇠 + 픽처 라이트
+    const bFace = wallBoard(boardTexture([], { title: '카페 방명록', sub: '한마디 남겨 주세요' }), 2.9, 1.5);
+    bFace.position.set(0.55, 1.62, -4.24);
     bFace.name = 'guestbookBoard';
     ctx.group.add(bFace);
     this._cafeBoard = bFace;
-    const pickBoard = new THREE.Mesh(new THREE.PlaneGeometry(3.0, 1.62), new THREE.MeshBasicMaterial({ transparent: true, opacity: 0, depthWrite: false }));
+    ctx.group.add(board(3.0, 1.6, 0.03, clay(C.walnut, { roughness: 0.75 }), 0.55, 1.62, -4.31, 0.02));
+    [[-0.9, 0.79], [2.0, 0.79], [-0.9, -0.79], [2.0, -0.79]].forEach(([dx, dy]) => {
+      ctx.group.add(box(0.07, 0.07, 0.03, clay(C.brass, { metalness: 0.45, roughness: 0.35 }), 0.55 + dx, 1.62 + dy, -4.19));
+    });
+    const boardLight = pictureLight(2.2);
+    boardLight.position.set(0.55, 2.46, -4.16);
+    ctx.group.add(boardLight);
+    const pickBoard = new THREE.Mesh(new THREE.PlaneGeometry(2.9, 1.5), new THREE.MeshBasicMaterial({ transparent: true, opacity: 0, depthWrite: false }));
     pickBoard.position.set(0, 0, 0.07);
     pickBoard.userData.cafePanel = 'guestbook';
     bFace.add(pickBoard);
     ctx.pickables.push(pickBoard);
-    ctx.group.add(board(2.2, 0.06, 0.24, clay(C.wood), 0.7, 0.84, -4.28, 0.02));
-    [-0.1, 0.25, 0.6].forEach((x, i) => {
-      const pen = cyl(0.012, 0.012, 0.16, clay([C.rose, C.mint, C.butter][i % 3]), x, 0.9, -4.28, 5);
+    // 게시판 아래 펜 선반
+    ctx.group.add(board(2.9, 0.06, 0.24, clay(C.walnut, { roughness: 0.8 }), 0.55, 0.8, -4.3, 0.02));
+    [-0.4, 0, 0.4].forEach((dx, i) => {
+      const pen = cyl(0.012, 0.012, 0.16, clay([C.rose, C.mint, C.butter][i % 3]), 0.55 + dx, 0.86, -4.28, 5);
       pen.rotation.z = 0.2;
       ctx.group.add(pen);
     });
 
-    // 📚 자료신청방 (유리 부스)
+    // (4) 📚 자료신청방 (놋쇠 프레임 유리 부스)
     const booth = new THREE.Group();
     booth.name = 'requestBooth';
     const bx1 = 2.95, bx2 = 6.35, bz1 = -4.2, bz2 = -2.0;
-    this._glassLine(ctx, { axis: 'z', at: bx1, from: bz1 + 0.05, to: bz2 - 0.15, gap: [bz2 - 1.05, bz2 - 0.15], height: 2.2, opacity: 0.26 });
-    this._glassLine(ctx, { axis: 'x', at: bz2, from: bx1 + 0.75, to: bx2, height: 2.2, opacity: 0.26 });
-    booth.add(board(1.9, 0.92, 0.5, clay(C.wood), 4.6, 0.46, -3.85, 0.05));
-    booth.add(board(2.0, 0.06, 0.56, clay(C.walnut), 4.6, 0.95, -3.85, 0.03));
+    this._glassLine(ctx, { axis: 'z', at: bx1, from: bz1 + 0.05, to: bz2 - 0.15, gap: [bz2 - 1.05, bz2 - 0.15], height: 2.2, opacity: 0.24, frame: C.brass });
+    this._glassLine(ctx, { axis: 'x', at: bz2, from: bx1 + 0.75, to: bx2, height: 2.2, opacity: 0.24, frame: C.brass });
+    booth.add(board(2.0, 0.92, 0.52, clay('#ffffff', { map: marbleTexture(), roughness: 0.4 }), 4.6, 0.46, -3.85, 0.05));
+    booth.add(board(2.05, 0.06, 0.58, clay(C.brassDark, { metalness: 0.4, roughness: 0.4 }), 4.6, 0.95, -3.85, 0.03));
+    booth.add(board(1.94, 0.58, 0.04, clay(C.oak, { roughness: 0.85 }), 4.6, 0.3, -3.58, 0.02));
     const terminal = laptop('#e9e2d6');
     terminal.position.set(4.6, 0.98, -3.82);
     terminal.rotation.y = Math.PI;
     booth.add(terminal);
-    const stoolB = stool('#e3c9a6');
+    const stoolB = stool('#efe3d2');
     stoolB.position.set(4.6, 0, -3.05);
     booth.add(stoolB);
-    const plantB = plant(0.8, '#95c28c');
-    plantB.position.set(5.95, 0, -2.6);
+    const plantB = monstera(0.6);
+    plantB.position.set(5.95, 0, -2.62);
     booth.add(plantB);
     const reqTex = signTexture('📚 자료신청방', { sub: '학습지 · 활동지 신청', w: 512, h: 190, bg: '#2f6d5e', fg: '#f4ffe9', accent: '#ffe9a8', border: true, glow: true });
     const reqSign = new THREE.Group();
     reqSign.add(board(1.95, 0.74, 0.06, clay('#245247', { roughness: 0.6 }), 0, 0, 0, 0.04));
-    reqSign.add(plane(1.85, 0.68, clay('#ffffff', { map: reqTex, emissive: '#ffffff', emissiveMap: reqTex, emissiveIntensity: 0.5 }), 0, 0, 0.034));
+    reqSign.add(plane(1.85, 0.68, clay('#ffffff', { map: reqTex, emissive: '#ffffff', emissiveMap: reqTex, emissiveIntensity: 0.5 }), 0, 0, 0.042));
     reqSign.position.set(4.6, 2.3, -2.02);
     booth.add(reqSign);
     const reqPick = new THREE.Mesh(new THREE.PlaneGeometry(2.0, 2.6), new THREE.MeshBasicMaterial({ transparent: true, opacity: 0, depthWrite: false }));
@@ -1122,7 +1414,7 @@ export class OfficeScene {
     ctx.nav.addRect(5.5, -2.7, 6.25, -2.05, 0.12);
     ctx.spot(4.6, -2.7, 0, 'request');
 
-    // 카페 테이블 4 + 커뮤니티 테이블 (엘리베이터 앞 -5.9, 0.15 및 아래쪽 보행로 충분히 확보)
+    // (5) 테이블 · 비스트로 체어 (엘리베이터 앞 -5.9, 0.15 통로 확보)
     const tables = [
       { x: -4.0, z: -2.25, round: true },
       { x: -2.0, z: -1.55, round: true },
@@ -1136,70 +1428,163 @@ export class OfficeScene {
       const count = t.round ? 3 : 4;
       for (let k = 0; k < count; k += 1) {
         const a = (k / count) * Math.PI * 2 + i;
-        const sx = t.x + Math.cos(a) * (t.round ? 0.84 : 0.95);
-        const sz = t.z + Math.sin(a) * (t.round ? 0.84 : 0.78);
-        const ch = chair('#e7dccb', C.walnut);
-        ctx.add(ch, sx, sz, Math.atan2(t.x - sx, t.z - sz));
-        ctx.spot(sx, sz, Math.atan2(t.x - sx, t.z - sz), 'cafe');
+        const sx = t.x + Math.cos(a) * (t.round ? 0.86 : 0.98);
+        const sz = t.z + Math.sin(a) * (t.round ? 0.86 : 0.8);
+        const yaw = Math.atan2(t.x - sx, t.z - sz);
+        const ch = bistroChair(i % 2 ? '#e9d5ba' : '#f0e2cf', C.walnut);
+        ctx.add(ch, sx, sz, yaw);
+        ctx.spot(sx, sz, yaw, 'cafe');
+        this._registerSeat(ctx, { x: sx, z: sz, yaw, type: 'chair', label: '카페 의자' });
       }
       if (i === 0) {
         const mug = mugSet(C.mint);
         mug.position.set(t.x - 0.1, 0.755, t.z);
         ctx.group.add(mug);
-        const mini = plant(0.3, '#8fbf87');
-        mini.position.set(t.x + 0.13, 0.755, t.z - 0.04);
+        ctx.group.add(ball(0.09, clay(C.rose), t.x + 0.12, 0.76, t.z - 0.06, 12));
+        const mini = plant(0.28, '#8fbf87');
+        mini.position.set(t.x + 0.12, 0.755, t.z + 0.1);
         ctx.group.add(mini);
       }
       this._pendant(ctx, t.x, t.z, 2.5, i % 2 ? C.amber : '#f7e2bb');
     });
+    // 커뮤니티 테이블 — 대리석 상판
     const community = longTable(2.4, 0.95, C.walnut);
     ctx.add(community, 0.9, -1.35, 0);
     ctx.block(community, 0.08);
-    [0.2, 1.6].forEach((x) => {
-      const ch = chair('#e0d3bf', C.walnut);
-      ctx.add(ch, x, -1.95, 0);
-      ctx.spot(x, -1.95, 0, 'cafe');
+    ctx.group.add(board(2.32, 0.025, 0.88, clay('#ffffff', { map: marbleTexture(), roughness: 0.32 }), 0.9, 0.762, -1.35, 0.02));
+    const vase = cyl(0.08, 0.06, 0.22, clay(C.glass, { opacity: 0.3, transparent: true, roughness: 0.08 }), 0.9, 0.88, -1.35, 12);
+    ctx.group.add(vase);
+    ctx.group.add(ball(0.1, clay(C.rose), 0.9, 1.0, -1.35, 10));
+    [0.1, 1.7].forEach((x, i) => {
+      const yaw = i === 0 ? Math.PI : 0;
+      const ch = bistroChair('#e9d5ba', C.walnut);
+      ctx.add(ch, x, -1.95, yaw);
+      ctx.spot(x, -1.95, yaw, 'cafe');
+      this._registerSeat(ctx, { x, z: -1.95, yaw, type: 'chair', label: '커뮤니티 의자' });
+      const ch2 = bistroChair('#e9d5ba', C.walnut);
+      ctx.add(ch2, x, -0.75, i === 0 ? 0 : Math.PI);
+      this._registerSeat(ctx, { x, z: -0.75, yaw: i === 0 ? 0 : Math.PI, type: 'chair', label: '커뮤니티 의자' });
     });
 
+    // 소회의실 · 휴게 라운지
     this._meetingNook(ctx, {
-      x1: -6.3, x2: -3.6, z1: 1.6, z2: 4.15, chairs: 3,
+      x1: -6.3, x2: -3.6, z1: 1.6, z2: 4.15, chairs: 3, seats: true,
       sign: '소회의실', signSub: 'SMALL MEETING', chairColor: '#f0decf',
     });
-    this._restZone(ctx, { x1: 3.55, x2: 6.3, z1: 1.7, z2: 4.15, sofaColor: '#d9c9b4' });
+    this._restZone(ctx, { x1: 3.55, x2: 6.3, z1: 1.7, z2: 4.15, sofaColor: '#c99a86', rugBase: '#f2e0d2', rugAccent: '#dcc0a8', lounge: true, seats: true });
     this._pantryZone(ctx, { x1: 4.85, x2: 6.35, z1: -1.8, z2: 0.75 });
 
+    // (6) 현관 · 벽 장식 · 아치 거울 · 플랜테리어
     ctx.add(doormat(1.7, 0.8), 0.9, 3.55, 0);
-    ctx.wall(neonSign('OPEN', { w: 1.05, accent: C.mint }), -0.95, 2.35, -4.34, 0);
-    ctx.wall(neonSign('느린학습자 배움연구소', { w: 2.0, accent: '#a9d6c4' }), 0.7, 2.74, -4.34, 0);
-    const menuStand = easel(0.9, 1.1);
+    ctx.wall(neonSign('OPEN', { w: 0.8, accent: C.mint }), 2.52, 2.62, -4.3, 0);
+    ctx.wall(neonSign('느린학습자 배움연구소', { w: 1.75, accent: '#a9d6c4' }), 0.55, 2.56, -4.33, 0);
+    const menuStand = easel(0.94, 1.16);
     ctx.add(menuStand, 2.3, 3.45, -0.3);
     ctx.nav.addRect(1.9, 3.1, 2.7, 3.8, 0.1);
+    const chalkTex = menuBoardTexture('오늘의 커피', 'CHALK ART');
+    const chalk = plane(0.78, 0.62, clay('#ffffff', { map: chalkTex, roughness: 0.9 }), 0, 0.72, 0.115);
+    menuStand.add(chalk);
+
+    const mirror = archMirror(0.95, 1.7);
+    mirror.position.set(-0.55, 0.92, 3.86);
+    mirror.rotation.y = 0.4;
+    ctx.group.add(mirror);
+    const mirrorBase = board(0.8, 0.06, 0.34, clay('#ffffff', { map: marbleTexture(), roughness: 0.4 }), -0.55, 0.03, 3.86, 0.02);
+    mirrorBase.rotation.y = 0.4;
+    ctx.group.add(mirrorBase);
+    ctx.block(mirror, 0.06);
+    const mirrorPick = new THREE.Mesh(new THREE.PlaneGeometry(1.05, 1.7), new THREE.MeshBasicMaterial({ transparent: true, opacity: 0, depthWrite: false, side: THREE.DoubleSide }));
+    mirrorPick.position.set(-0.46, 1.0, 3.99);
+    mirrorPick.rotation.y = 0.4;
+    mirrorPick.userData.avatarMirror = true;
+    ctx.group.add(mirrorPick);
+    ctx.pickables.push(mirrorPick);
+    const art1 = this._artFrame(ctx, { x: -6.47, y: 1.86, z: -2.55, yaw: Math.PI / 2, color: '#d9b8a2', label: 'SLOW' });
+    const art2 = this._artFrame(ctx, { x: -6.47, y: 1.86, z: -3.35, yaw: Math.PI / 2, color: '#b8c9bd', label: 'BREW' });
+    ctx.group.add(art1);
+    ctx.group.add(art2);
 
     this._plantAt(ctx, -1.3, 0.45, 0.95);
-    this._plantAt(ctx, 6.05, 3.85, 1.15);
+    this._plantAt(ctx, 6.05, 3.85, 1.1);
     this._plantAt(ctx, 3.15, 0.95, 0.75);
-    this._plantAt(ctx, -1.0, 4.0, 0.85);
-    [-1.1, -2.0, -2.9].forEach((z, i) => {
-      const frame = board(0.56, 0.7, 0.05, clay('#f7ead8'), -6.48, 1.75, z, 0.03);
-      ctx.group.add(frame);
-      const art = plane(0.46, 0.56, clay(['#d9e8e1', '#f6dcc4', '#e4dcf0'][i], { roughness: 1 }), -6.47, 1.75, z);
-      art.rotation.y = Math.PI / 2;
-      ctx.group.add(art);
-    });
-    this._wallSign(ctx, '1F · 카페', 'OPEN TO EVERYONE', -5.9, 2.5, -4.34, { w: 1.7, h: 0.5, bg: '#2b3140', accent: C.amber, border: true });
+    const olive = oliveTree(1.05);
+    ctx.add(olive, -3.25, 4.02, 0.4);
+    ctx.block(olive, 0.08);
+    this._plantAt(ctx, 1.55, -3.9, 0.65);
+
+    // (7) 키오스크 · 낮잠 고양이 · 숨은 오브젝트
+    const kiosk = kioskStand();
+    ctx.add(kiosk, 2.55, 1.55, 0.16);
+    ctx.block(kiosk, 0.3);
+    const kioskPick = new THREE.Mesh(new THREE.PlaneGeometry(0.95, 1.55), new THREE.MeshBasicMaterial({ transparent: true, opacity: 0, depthWrite: false, side: THREE.DoubleSide }));
+    kioskPick.position.set(2.55, 1.0, 1.7);
+    kioskPick.rotation.y = 0.16;
+    kioskPick.userData.cafeQuiz = true;
+    ctx.group.add(kioskPick);
+    ctx.pickables.push(kioskPick);
+
+    const sun = sunbeam(2.4, 1.7, 0.2);
+    sun.position.set(3.25, 0.026, 3.96);
+    ctx.group.add(sun);
+    const cat = sleepingCat();
+    cat.position.set(3.25, 0, 3.99);
+    cat.scale.setScalar(1.16);
+    cat.rotation.y = 1.35;
+    cat.userData.baseY = 0;
+    ctx.group.add(cat);
+    ctx.nav.addRect(2.78, 3.52, 3.72, 4.32, 0.05);
+    const catPick = new THREE.Mesh(new THREE.PlaneGeometry(0.9, 0.72), new THREE.MeshBasicMaterial({ transparent: true, opacity: 0, depthWrite: false, side: THREE.DoubleSide }));
+    catPick.position.set(3.25, 0.42, 4.12);
+    catPick.rotation.y = -0.55;
+    catPick.userData.catNap = true;
+    ctx.group.add(catPick);
+    ctx.pickables.push(catPick);
+    this.cafe.cat = cat;
+    const catTag = wallSign('낮잠 고양이', 'NYAONG', { w: 0.62, h: 0.2, bg: '#f7ecdc', fg: '#7a5a3a', accent: '#e8b56a' });
+    catTag.position.set(2.55, 0.72, 4.18);
+    catTag.rotation.y = -0.2;
+    ctx.group.add(catTag);
+
+    // 숨은 오브젝트 1: 행운의 고양이 (바 끝)
+    const maneki = manekiNeko();
+    maneki.position.set(-2.94, 1.09, -4.05);
+    maneki.scale.setScalar(0.92);
+    ctx.group.add(maneki);
+    this._registerHidden(ctx, { id: 'maneki', label: '행운의 고양이', emoji: '🐱', x: -2.94, y: 1.3, z: -3.9, w: 0.62, h: 0.62 });
+    // 숨은 오브젝트 2: 책더미 (방명록 선반)
+    const charley = new THREE.Group();
+    charley.add(board(1.15, 0.06, 0.36, clay(C.walnut, { roughness: 0.8 }), 0, 0.86, 0, 0.02));
+    charley.add(box(0.05, 0.86, 0.05, clay(C.walnut), -0.5, 0.43, -0.12));
+    charley.add(box(0.05, 0.86, 0.05, clay(C.walnut), 0.5, 0.43, -0.12));
+    const books = bookStack(4);
+    books.position.set(1.88, 0.9, -4.12);
+    charley.add(books);
+    ctx.group.add(charley);
+    this._registerHidden(ctx, { id: 'books', label: '몰래 읽는 책더미', emoji: '📚', x: 1.88, y: 1.05, z: -3.92, w: 0.78, h: 0.6 });
+    // 숨은 오브젝트 3: 행운의 화분 (몬스테라)
+    const luckyPlant = monstera(1.05);
+    ctx.add(luckyPlant, -1.55, 3.95, 0.2);
+    ctx.block(luckyPlant, 0.08);
+    this._registerHidden(ctx, { id: 'plant', label: '행운의 몬스테라', emoji: '🪴', x: -1.55, y: 0.88, z: 3.82, w: 0.9, h: 1.2 });
 
     ctx.spot(1.0, 3.2, Math.PI, 'entry');
     ctx.spot(-3.0, 3.0, 0, 'cafe');
     ctx.spot(2.1, 1.9, 0.8, 'cafe');
 
-    // 손님 NPC — 북적이는 카페
-    const cafeLines = ['커피 맛있다 ☕', '여기 분위기 좋네', '자료신청 해볼까?', '오늘도 화이팅!', '창가 자리 최고야', '케이크 하나 더…'];
+    // (8) 손님 NPC — 북적이는 카페
+    const cafeLines = ['커피 맛있다 ☕', '여기 분위기 좋네', '자료신청 해볼까?', '오늘도 화이팅!', '창가 자리 최고야', '케이크 하나 더…', '고양이 진짜 귀엽다'];
     [
-      { x: -4.9, z: -0.6, yaw: Math.PI, kind: 'cat', color: '#f6c3a4', hold: true, mugColor: C.rose },
-      { x: -2.0, z: -1.9, yaw: 0, kind: 'bunny', color: '#d9c6ea', hold: true, mugColor: C.mint },
+      { x: -4.95, z: -0.6, yaw: Math.PI, kind: 'cat', color: '#f6c3a4', hold: true, mugColor: C.rose },
+      { x: -1.0, z: -2.55, yaw: 0, kind: 'bunny', color: '#d9c6ea', hold: true, mugColor: C.mint },
       { x: -2.9, z: 1.9, yaw: Math.PI, kind: 'fox', color: '#f0b083', hold: true, mugColor: C.butter },
-      { x: -4.2, z: -2.55, yaw: Math.PI, kind: 'bear', color: '#f6d98a', hold: true, mugColor: C.mint },
+      { x: -5.05, z: -2.55, yaw: Math.PI, kind: 'bear', color: '#f6d98a', hold: true, mugColor: C.mint },
     ].forEach((g, i) => this._npc(ctx, Object.assign({}, g, { mutters: cafeLines.slice(i, i + 3) })));
+
+    // 바 위 은은한 무드등 (실제 조명은 1개만)
+    const barGlow = new THREE.PointLight(0xffcf94, 0.5, 5.2, 1.9);
+    barGlow.position.set(barX, 2.1, -3.1);
+    ctx.group.add(barGlow);
+    this._cafeBarGlow = barGlow;
   }
 
   /* ── 2F 피클 비서실 ─────────────────────────────────────── */
@@ -1618,18 +2003,48 @@ export class OfficeScene {
     ctx.group.add(hit);
     ctx.pickables.push(hit);
 
-    // 베스트셀러 서가 (뒤 벽 3단 · 9칸)
+    this.library.slots = [];
+
+    // (1) 원목 슬랫 포인트 월 + 간접조명 (서가 뒤)
+    const slatWall = new THREE.Group();
+    slatWall.name = 'slatWall';
+    slatWall.add(board(9.6, 2.92, 0.1, clay('#6f4c33', { roughness: 0.9 }), 0, 1.46, 0, 0.03));
+    for (let i = 0; i < 31; i += 1) {
+      slatWall.add(box(0.075, 2.82, 0.06, clay(i % 2 ? '#966740' : '#a4744a', { roughness: 0.86 }), -4.65 + i * 0.31, 1.42, 0.07));
+    }
+    const slatGlowTop = ledStrip(9.2, '#ffe0ac', 1.15);
+    slatGlowTop.position.set(0, 2.82, 0.13);
+    slatWall.add(slatGlowTop);
+    const slatGlowBottom = ledStrip(9.2, '#ffcf94', 0.9);
+    slatGlowBottom.position.set(0, 0.16, 0.13);
+    slatWall.add(slatGlowBottom);
+    slatWall.position.set(-0.4, 0, -4.3);
+    ctx.group.add(slatWall);
+
+    // (2) 베스트셀러 서가 (3단 · 9칸) — 원목 + 놋쇠 인레이 + 선반 조명
     const shelfWall = new THREE.Group();
     shelfWall.name = 'bestsellerShelf';
-    const frameMat = clay(C.walnut, { roughness: 0.8 });
+    const frameMat = clay(C.walnut, { roughness: 0.78 });
+    const brassMat = clay(C.brass, { metalness: 0.4, roughness: 0.4 });
     const wallW = 8.2;
     const wallH = 2.55;
-    shelfWall.add(board(wallW + 0.2, wallH, 0.16, clay('#f3ebdd', { roughness: 0.9 }), 0, wallH / 2, -0.06, 0.05));
-    [0.06, 0.92, 1.78, 2.52].forEach((y) => shelfWall.add(board(wallW, 0.08, 0.42, frameMat, 0, y, 0.1, 0.02)));
-    [-wallW / 2, -wallW / 6, wallW / 6, wallW / 2].forEach((x) => shelfWall.add(board(0.08, wallH, 0.42, frameMat, x, wallH / 2, 0.1, 0.02)));
-    shelfWall.position.set(-0.4, 0, -4.05);
+    shelfWall.add(board(wallW + 0.28, wallH + 0.14, 0.2, clay('#4f3a29', { roughness: 0.85 }), 0, wallH / 2, -0.06, 0.05));
+    [0.06, 0.92, 1.78, 2.52].forEach((y) => {
+      shelfWall.add(board(wallW + 0.16, 0.085, 0.46, frameMat, 0, y, 0.1, 0.02));
+      shelfWall.add(board(wallW + 0.1, 0.02, 0.4, brassMat, 0, y + 0.052, 0.1, 0.01));
+      if (y > 0.1) {
+        const glow = ledStrip(wallW - 0.3, '#ffe3b4', 0.72);
+        glow.position.set(0, y - 0.06, 0.34);
+        shelfWall.add(glow);
+      }
+    });
+    [-wallW / 2, -wallW / 6, wallW / 6, wallW / 2].forEach((x) => {
+      shelfWall.add(board(0.09, wallH + 0.14, 0.46, frameMat, x, wallH / 2, 0.1, 0.02));
+      shelfWall.add(board(0.022, wallH, 0.47, brassMat, x + 0.055, wallH / 2, 0.1, 0.01));
+    });
+    shelfWall.position.set(-0.4, 0, -4.02);
     ctx.group.add(shelfWall);
-    ctx.nav.addRect(-4.9, -4.4, 3.9, -3.62, 0.12);
+    ctx.nav.addRect(-4.75, -4.4, 3.95, -3.55, 0.12);
 
     // 표지 카드 9칸
     for (let i = 0; i < 9; i += 1) {
@@ -1642,27 +2057,33 @@ export class OfficeScene {
       const back = board(0.72, 0.66, 0.03, clay('#fffaf2'), 0, 0.33, 0.02, 0.02);
       card.add(back);
       const face = new THREE.Mesh(new THREE.PlaneGeometry(0.64, 0.58), new THREE.MeshBasicMaterial({ map: canvasTexture(coverCanvas({ title: '자료 ' + (i + 1), slot: i })), transparent: true }));
-      face.position.set(0, 0.33, 0.04);
+      face.position.set(0, 0.33, 0.042);
       face.name = 'coverFace';
       card.add(face);
       const pick = new THREE.Mesh(new THREE.PlaneGeometry(0.74, 0.66), new THREE.MeshBasicMaterial({ transparent: true, opacity: 0, depthWrite: false }));
-      pick.position.set(0, 0.33, 0.05);
+      pick.position.set(0, 0.33, 0.055);
       pick.userData.librarySlot = i;
       card.add(pick);
       ctx.pickables.push(pick);
-      card.position.set(x, y, -3.78);
+      // 금빛 별 배지 (좋아요 받은 자료)
+      const star = this._starBadge();
+      star.position.set(0.25, 0.58, 0.11);
+      star.visible = false;
+      card.add(star);
+      card.position.set(x, y, -3.72);
       card.rotation.y = 0.06 * ((i % 3) - 1);
       ctx.group.add(card);
-      this.library.slots.push({ index: i, group: card, face, pick, item: null, x, y });
+      this.library.slots.push({ index: i, group: card, face, pick, item: null, x, y, star });
     }
-    this._wallSign(ctx, '오늘의 베스트 자료', 'SKY LOUNGE LIBRARY', -0.4, 2.78, -3.96, { w: 2.6, h: 0.42, bg: '#2b3140', accent: '#ffe9a8', border: true });
-    // 이용 안내 대시보드 (통유리 옆)
-    this._dashboard(ctx, 4.55, 1.75, -3.98, 1.7, 1.0, 'office', { name: 'libraryDashboard', glow: 0.35 });
+    this._wallSign(ctx, '오늘의 베스트 자료', 'SKY LOUNGE LIBRARY', -0.4, 2.72, -4.12, { w: 2.3, h: 0.3, bg: '#2b3140', accent: '#ffe9a8', border: true, glow: true });
+    // 이용 안내 대시보드 (벽 옆)
+    this._dashboard(ctx, 4.75, 1.85, -3.98, 1.6, 0.95, 'office', { name: 'libraryDashboard', glow: 0.35 });
 
-    // 이달의 자료 단상
+    // (3) 이달의 자료 단상 — 스포트라이트 + 별빛
     const podium = new THREE.Group();
-    podium.add(cyl(0.42, 0.48, 0.7, clay(C.wood, { roughness: 0.86 }), 0, 0.35, 0, 16));
-    podium.add(cyl(0.5, 0.5, 0.06, clay(C.walnut), 0, 0.72, 0, 16));
+    podium.add(cyl(0.42, 0.48, 0.7, clay(C.wood, { roughness: 0.86 }), 0, 0.35, 0, 18));
+    podium.add(cyl(0.5, 0.5, 0.06, clay(C.walnut), 0, 0.72, 0, 18));
+    podium.add(cyl(0.52, 0.52, 0.02, clay(C.brass, { metalness: 0.4, roughness: 0.35 }), 0, 0.755, 0, 18));
     podium.position.set(4.6, 0, -2.9);
     ctx.group.add(podium);
     ctx.block(podium, 0.1);
@@ -1673,21 +2094,32 @@ export class OfficeScene {
     podiumBook.position.set(4.6, 0.78, -2.9);
     podiumBook.rotation.y = -0.3;
     ctx.group.add(podiumBook);
+    const podiumGlow = glowSprite('#ffe9a8', 1.3, 0.32);
+    podiumGlow.position.set(4.6, 0.9, -2.9);
+    ctx.group.add(podiumGlow);
 
-    // 라운지 (독서 소파 · 테이블)
-    this._restZone(ctx, { x1: 4.6, x2: 6.3, z1: 1.3, z2: 4.1, sofaColor: '#cfc7b6', rugBase: '#eae2d4', rugAccent: '#d3c4ae' });
-    const reading = longTable(2.2, 0.8, C.wood);
+    // (4) 라운지 · 독서석 (부클레 체어 + 소파 + 올리브나무)
+    this._restZone(ctx, {
+      x1: 4.55, x2: 6.3, z1: 1.3, z2: 4.1, sofaColor: '#b9a48c',
+      rugBase: '#eae2d4', rugAccent: '#d3c4ae', lounge: true, seats: true,
+    });
+    const reading = longTable(2.2, 0.8, C.walnut);
     ctx.add(reading, -2.3, 1.6, 0);
     ctx.block(reading, 0.08);
+    ctx.group.add(board(2.12, 0.025, 0.74, clay('#ffffff', { map: marbleTexture(), roughness: 0.32 }), -2.3, 0.762, 1.6, 0.02));
     [-2.9, -1.7].forEach((x) => {
       const ch = armchair('#e6d7c6');
       ctx.add(ch, x, 2.55, Math.PI);
       ctx.block(ch, 0.05);
       ctx.spot(x, 2.45, Math.PI, 'cafe');
+      this._registerSeat(ctx, { x, z: 2.55, yaw: Math.PI, type: 'lounge', label: '독서 체어' });
     });
+    const readingLamp = floorLamp('#ffe6c2');
+    ctx.add(readingLamp, -3.55, 2.35, 0);
+    ctx.block(readingLamp, 0.04);
     this._pantryZone(ctx, { x1: -6.3, x2: -4.6, z1: 1.8, z2: 4.1 });
 
-    // 사서 새싹 (카운터)
+    // (5) 사서 새싹 (카운터)
     const counter = longTable(1.8, 0.7, C.wood);
     ctx.add(counter, -3.4, 1.0, 0);
     ctx.block(counter, 0.08);
@@ -1696,11 +2128,13 @@ export class OfficeScene {
       name: '사서 새싹', label: '🌱 사서 새싹', status: '진행 중',
     });
 
-    // 통유리 앞 화분 · 조명
+    // (6) 통유리 앞 화분 · 조명 · 러그
     this._plantAt(ctx, 5.9, -3.9, 1.0);
     this._plantAt(ctx, -6.0, -1.2, 0.9);
     this._plantAt(ctx, 3.2, 3.6, 1.0);
-    this._plantAt(ctx, -0.6, 3.9, 0.85);
+    const olive2 = oliveTree(1.0);
+    ctx.add(olive2, -0.6, 3.95, 0.4);
+    ctx.block(olive2, 0.08);
     this._pendant(ctx, -0.4, -2.2, 2.66, '#ffe6c4');
     this._pendant(ctx, -2.3, 1.6, 2.5, C.amber);
     this._pendant(ctx, 4.6, -2.9, 2.6, '#ffe9c7');
@@ -1708,17 +2142,69 @@ export class OfficeScene {
     ctx.spot(0.7, 2.6, Math.PI, 'cafe');
     ctx.spot(2.4, 0.4, 0.4, 'cafe');
 
-    // 스카이라운지 손님 NPC — 창가·소파에서 독서와 담소
-    const loungeLines = ['이 자료 진짜 좋다', '표지 예쁘다 ✨', '창밖 노을 봐', '학습지 받아가야지', '여기서 책 읽기 최고'];
+    // (7) 숨은 오브젝트 — 망원경 · 미니 트로피 · 응원 우체통
+    const scope = telescope();
+    ctx.add(scope, 5.72, -3.45, -0.8);
+    ctx.block(scope, 0.1);
+    this._registerHidden(ctx, { id: 'telescope', label: '별을 보는 망원경', emoji: '🔭', x: 5.72, y: 0.8, z: -3.3, w: 0.9, h: 1.0 });
+    const plinth = marblePlinth(0.82);
+    ctx.add(plinth, -5.5, -3.45, 0);
+    ctx.block(plinth, 0.08);
+    const miniTrophy = trophy('#e6c06a', 0.34);
+    miniTrophy.position.set(-5.5, 0.86, -3.45);
+    ctx.group.add(miniTrophy);
+    this._registerHidden(ctx, { id: 'trophy', label: '미니 트로피', emoji: '🏆', x: -5.5, y: 1.08, z: -3.3, w: 0.6, h: 0.6 });
+    const mail = postbox();
+    ctx.add(mail, 3.6, 3.95, 0.2);
+    ctx.block(mail, 0.06);
+    this._registerHidden(ctx, { id: 'postbox', label: '응원 쪽지 우체통', emoji: '📮', x: 3.6, y: 0.45, z: 4.12, w: 0.6, h: 0.8 });
+
+    // (8) 스카이라운지 손님 NPC
+    const loungeLines = ['이 자료 진짜 좋다', '표지 예쁘다 ✨', '창밖 노을 봐', '학습지 받아가야지', '여기서 책 읽기 최고', '별이 쏟아진다'];
     [
-      { x: -2.9, z: 2.5, yaw: Math.PI, kind: 'bunny', color: '#f0b4c4' },
-      { x: -1.7, z: 2.5, yaw: Math.PI, kind: 'penguin', color: '#bcd6e6' },
-      { x: 4.9, z: 2.95, yaw: Math.PI, kind: 'cat', color: '#cfd9c4' },
+      { x: -3.1, z: 3.2, yaw: Math.PI, kind: 'bunny', color: '#f0b4c4' },
+      { x: -0.9, z: 2.6, yaw: -1.6, kind: 'penguin', color: '#bcd6e6' },
+      { x: 4.95, z: 2.75, yaw: Math.PI, kind: 'cat', color: '#cfd9c4' },
       { x: 2.9, z: 3.4, yaw: -2.2, kind: 'fox', color: '#e8c9a8' },
     ].forEach((g, i) => this._npc(ctx, Object.assign({}, g, { mutters: loungeLines.slice(i, i + 3) })));
-    // 8F 안내
-    this._wallSign(ctx, '8F · 스카이라운지', 'OPEN LIBRARY', -5.9, 2.4, 4.33, { w: 1.7, h: 0.44, bg: '#2b3140', accent: '#ffe9a8', border: true, flip: true });
-    ctx.wall(neonSign('자료실 · OPEN', { w: 1.6, accent: '#ffe9a8' }), 4.9, 2.3, 4.33, Math.PI);
+
+    // (9) 안내 사인 — 앞쪽 열린 면이 아니라 안쪽 벽에
+    this._wallSign(ctx, '8F · 스카이라운지', 'OPEN LIBRARY', 4.78, 2.62, -4.3, { w: 1.35, h: 0.36, bg: '#2b3140', accent: '#ffe9a8', border: true });
+    ctx.wall(neonSign('자료실 · OPEN', { w: 1.25, accent: '#ffe9a8' }), -4.75, 2.6, -4.24, 0);
+
+    // (10) 스카이라운지 전용 무드등
+    const skyLamp = new THREE.PointLight(0xffd9a8, 0.7, 7.5, 1.7);
+    skyLamp.position.set(0.5, 2.4, 0.5);
+    ctx.group.add(skyLamp);
+    this._libraryLamp = skyLamp;
+    const shelfLamp = new THREE.PointLight(0xffd6a0, 0.4, 8.5, 1.6);
+    shelfLamp.position.set(-0.4, 2.35, -2.6);
+    ctx.group.add(shelfLamp);
+    this._shelfLamp = shelfLamp;
+
+    // (11) 통유리 밖 하늘 — 낮/노을/밤 3종 텍스처
+    this._skyTextures = this._skyTextures || {
+      day: canvasTexture(skyCanvas('day')),
+      sunset: canvasTexture(skyCanvas('sunset')),
+      night: canvasTexture(skyCanvas('night')),
+    };
+    this._skySideTextures = this._skySideTextures || {
+      day: canvasTexture(skyCanvas('day', true)),
+      sunset: canvasTexture(skyCanvas('sunset', true)),
+      night: canvasTexture(skyCanvas('night', true)),
+    };
+    const skyBackMat = new THREE.MeshBasicMaterial({ map: this._skyTextures.day });
+    const skyBack = new THREE.Mesh(new THREE.PlaneGeometry(ROOM.width + 6.0, 7.6), skyBackMat);
+    skyBack.position.set(0, 2.49, -HALF_D - 2.2);
+    skyBack.name = 'skyBackdrop';
+    ctx.group.add(skyBack);
+    this._skyMeshes = [skyBack];
+    // 창가 달빛/햇살 웅덩이
+    const skySun = sunbeam(4.2, 2.2, 0.16);
+    skySun.position.set(-2.6, 0.028, -2.6);
+    skySun.rotation.z = 0.5;
+    ctx.group.add(skySun);
+    this._skySunbeam = skySun;
   }
 
   /* ── 비서 캐릭터 (2F) ──────────────────────────────────── */
@@ -1935,7 +2421,7 @@ export class OfficeScene {
     return this.meal;
   }
 
-  /** 1F 방명록 보드에 최근 이름 · 자료신청 수를 반영 */
+  /** 1F 방명록 보드에 최근 글(포스트잇) · 자료신청 수를 반영 */
   setCafeBoard(data = {}) {
     if (!this._cafeBoard) return;
     const face = this._cafeBoard.getObjectByName('boardFace');
@@ -1943,9 +2429,117 @@ export class OfficeScene {
     const tex = boardTexture(data.names || [], {
       title: '카페 방명록',
       sub: data.requestCount ? '자료신청 ' + data.requestCount + '건 접수' : '한마디 남겨 주세요',
+      notes: data.notes || null,
+      highlight: !!data.highlight,
     });
     face.material.map = tex;
     face.material.needsUpdate = true;
+    if (data.highlight) {
+      const board = this._cafeBoard.getWorldPosition(new THREE.Vector3());
+      this.sparkleBurst(board.x + 0.6, board.y + 0.5, board.z + 0.25, '#ffd76a', 12);
+    }
+  }
+
+  /** 8F 서가 좋아요 → 금빛 별 배지 */
+  setLibraryLikes(likes = {}) {
+    this.library.likes = likes || {};
+    this.library.slots.forEach((slot) => {
+      if (!slot.star) return;
+      const id = slot.item ? String(slot.item.id) : null;
+      const count = id ? Number(this.library.likes[id] || 0) : 0;
+      slot.star.visible = count > 0;
+      slot.likeCount = count;
+    });
+  }
+
+  _starBadge() {
+    const canvas = makeCanvas(160, 160);
+    const ctx = canvas.getContext('2d');
+    if (ctx && ctx.fillRect) {
+      ctx.clearRect(0, 0, 160, 160);
+      ctx.save();
+      ctx.translate(80, 82);
+      ctx.shadowColor = 'rgba(255,214,110,0.95)';
+      ctx.shadowBlur = 18;
+      ctx.beginPath();
+      for (let i = 0; i < 10; i += 1) {
+        const r = i % 2 === 0 ? 56 : 24;
+        const a = (i / 10) * Math.PI * 2 - Math.PI / 2;
+        const x = Math.cos(a) * r;
+        const y = Math.sin(a) * r;
+        if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+      }
+      ctx.closePath();
+      const grad = ctx.createLinearGradient(-40, -50, 40, 50);
+      grad.addColorStop(0, '#fff3b0');
+      grad.addColorStop(0.5, '#f2c94c');
+      grad.addColorStop(1, '#d19a25');
+      ctx.fillStyle = grad;
+      ctx.fill();
+      ctx.lineWidth = 6;
+      ctx.strokeStyle = '#fff7d6';
+      ctx.stroke();
+      ctx.restore();
+    }
+    const sprite = new THREE.Sprite(new THREE.SpriteMaterial({ map: canvasTexture(canvas), transparent: true, depthWrite: false }));
+    sprite.name = 'starBadge';
+    sprite.scale.set(0.3, 0.3, 1);
+    return sprite;
+  }
+
+  /* ── 시간대(낮·노을·밤) ─────────────────────────────────── */
+
+  static resolveSkyMode(mode) {
+    if (mode === 'day' || mode === 'sunset' || mode === 'night') return mode;
+    const hour = new Date().getHours();
+    if (hour >= 6 && hour < 17) return 'day';
+    if (hour >= 17 && hour < 20) return 'sunset';
+    return 'night';
+  }
+
+  setTimeOfDay(mode = 'auto') {
+    this.sky.mode = mode;
+    const resolved = OfficeScene.resolveSkyMode(mode);
+    this.sky.current = resolved;
+    this._applySky(resolved);
+    return resolved;
+  }
+
+  _applySky(mode) {
+    const tex = this._skyTextures && this._skyTextures[mode];
+    const sideTex = this._skySideTextures && this._skySideTextures[mode];
+    if (this._skyMeshes) {
+      this._skyMeshes.forEach((mesh) => {
+        if (!mesh.material) return;
+        mesh.material.map = mesh.name === 'skySide' ? (sideTex || tex) : tex;
+        if (mesh.material.map) mesh.material.needsUpdate = true;
+      });
+    }
+    const day = mode === 'day';
+    const sunset = mode === 'sunset';
+    if (this.hemi) {
+      this.hemi.color.set(day ? '#fffaf0' : (sunset ? '#ffe0c2' : '#c6b3a2'));
+      this.hemi.groundColor.set(day ? '#e6d3ba' : (sunset ? '#d2a58c' : '#5d4b42'));
+      this.hemi.intensity = day ? 1.28 : (sunset ? 1.12 : 0.98);
+    }
+    if (this.key) {
+      this.key.color.set(day ? '#fff4e2' : (sunset ? '#ffbb80' : '#d3c1aa'));
+      this.key.intensity = day ? 1.55 : (sunset ? 1.65 : 0.42);
+      this.key.position.set(day ? 6 : (sunset ? 9 : -4), day ? 14 : 8, day ? 10 : 14);
+    }
+    if (this.fill) {
+      this.fill.color.set(day ? '#e8f1fb' : (sunset ? '#ffd2b8' : '#6f7fa8'));
+      this.fill.intensity = day ? 0.55 : (sunset ? 0.5 : 0.34);
+    }
+    if (this._libraryLamp) this._libraryLamp.intensity = day ? 0.5 : (sunset ? 0.95 : 1.7);
+    if (this._shelfLamp) this._shelfLamp.intensity = day ? 0.3 : (sunset ? 0.7 : 1.25);
+    if (this._cafeBarGlow) this._cafeBarGlow.intensity = day ? 0.45 : (sunset ? 0.65 : 0.85);
+    if (this._skySunbeam) this._skySunbeam.material.opacity = day ? 0.2 : (sunset ? 0.26 : 0.1);
+    // 각 층의 메인 무드등은 밤에 조금 더 밝게
+    this.floors.forEach((floor) => {
+      if (!floor.lamp) return;
+      floor.lamp.intensity = day ? 0.7 : (sunset ? 0.8 : 0.95);
+    });
   }
 
   /** 8F 스카이라운지 서가에 자료 표시 */
@@ -2014,7 +2608,7 @@ export class OfficeScene {
     const spawn = (this.cafe.entry && this.cafe.entry[this.currentFloor]) || this.cafe.rooms[this.currentFloor] || this.cafe.rooms[1];
     const mascot = makeMascot({
       kind: info.kind || 'bear', color: info.color || '#f6cf82', accessory: info.accessory || 'none',
-      name: info.name || '방문객', scale: 1.04,
+      name: info.name || '방문객', scale: 1.14,
     });
     mascot.root.add(nameSprite((info.name || '방문객').slice(0, 12), '#fff6e6'));
     mascot.root.position.set(spawn.x, 0, spawn.z);
@@ -2023,6 +2617,8 @@ export class OfficeScene {
     this.cafe.avatar = Object.assign({}, info, { x: spawn.x, z: spawn.z, yaw: spawn.yaw, mode: 'idle', path: null, pathIndex: 0, vy: 0 });
     this.cafe.avatarObj = { kind: 'avatar', character: mascot, routine: { phase: 0, status: '대기', mode: 'idle', seated: false } };
     this._placeAvatarGroup();
+    if (this.avatarOutfit) this.setAvatarOutfit(this.avatarOutfit);
+    if (info.outfit) this.setAvatarOutfit(info.outfit);
   }
 
   _placeAvatarGroup() {
@@ -2030,6 +2626,249 @@ export class OfficeScene {
     this.avatarGroup.position.y = floorY(this.currentFloor);
     this.avatarGroup.visible = !!this.cafe.avatar;
   }
+
+  /* ── 앉기 · 커피 · 감정표현 · 꾸미기 ─────────────────────── */
+
+  seatAvatar(seatId) {
+    if (!this.cafe.avatar) return false;
+    const seat = (this.cafe.seats || []).find((s) => s.id === seatId && s.floor === this.currentFloor);
+    if (!seat) return false;
+    const floor = this.floors.get(this.currentFloor);
+    if (!floor) return false;
+    const av = this.cafe.avatar;
+    // 자리 앞/옆의 빈 칸을 찾아 걸어간 뒤 앉습니다
+    const candidates = [
+      { x: seat.x - Math.sin(seat.yaw) * 0.64, z: seat.z - Math.cos(seat.yaw) * 0.64 },
+      { x: seat.x + Math.sin(seat.yaw) * 0.64, z: seat.z + Math.cos(seat.yaw) * 0.64 },
+      { x: seat.x + Math.cos(seat.yaw) * 0.62, z: seat.z - Math.sin(seat.yaw) * 0.62 },
+      { x: seat.x - Math.cos(seat.yaw) * 0.62, z: seat.z + Math.sin(seat.yaw) * 0.62 },
+    ];
+    const inRoom = (p) => p.x > -HALF_W + 0.2 && p.x < HALF_W - 0.2 && p.z > -HALF_D + 0.2 && p.z < HALF_D - 0.2;
+    const approach = candidates.find((p) => inRoom(p) && !floor.nav.blockedAt(p.x, p.z, 0.09)) || candidates[0];
+    const path = floor.nav.findPath({ x: av.x, z: av.z }, approach);
+    if (path && path.length) {
+      av.path = path;
+      av.pathIndex = 0;
+      av.mode = 'walk';
+    }
+    av.pendingSeat = seat;
+    return true;
+  }
+
+  _sitDown(seat) {
+    const av = this.cafe.avatar;
+    if (!av || !seat) return;
+    av.x = seat.x;
+    av.z = seat.z;
+    av.yaw = seat.yaw;
+    av.mode = 'sit';
+    av.seat = seat;
+    av.pendingSeat = null;
+    av.path = null;
+    if (this.cafe.avatarObj) this.cafe.avatarObj.routine.mode = 'sit';
+    if (this.onCafeAction) this.onCafeAction({ type: 'seat', label: seat.label || '의자' });
+  }
+
+  standAvatar() {
+    const av = this.cafe.avatar;
+    if (!av || av.mode !== 'sit') return false;
+    av.mode = 'idle';
+    av.seat = null;
+    if (this.cafe.avatarObj) this.cafe.avatarObj.routine.mode = 'idle';
+    const root = this.cafe.avatarObj.character.root;
+    root.position.y = 0;
+    this.cafe.avatarObj.character.bodyGroup.position.y = 0;
+    this.cafe.avatarObj.character.footL.position.z = 0.11 * (this.cafe.avatarObj.character.scale || 1);
+    this.cafe.avatarObj.character.footR.position.z = 0.11 * (this.cafe.avatarObj.character.scale || 1);
+    return true;
+  }
+
+  serveCoffee() {
+    if (!this.cafe.avatarObj) return false;
+    const av = this.cafe.avatar;
+    const arm = this.cafe.avatarObj.character.armR;
+    let cup = arm.getObjectByName('coffeeCup');
+    if (!cup) {
+      cup = mugSet('#f8eddb');
+      cup.name = 'coffeeCup';
+      cup.position.set(0.0, -0.2, 0.06);
+      cup.scale.setScalar(0.95);
+      arm.add(cup);
+      const steam = glowSprite('#ffe6c4', 0.22, 0.45);
+      steam.position.set(0, 0.08, 0);
+      steam.name = 'coffeeSteam';
+      cup.add(steam);
+    }
+    cup.visible = true;
+    av.hasCup = true;
+    av.sipUntil = 0;
+    av.nextSip = this.clock.getElapsedTime() + 4.5 + Math.random() * 3;
+    this.sayAvatar('☕ 따뜻한 한 잔, 천천히 마실게요');
+    if (this.onCafeAction) this.onCafeAction({ type: 'coffee' });
+    return true;
+  }
+
+  emote(emoji = '👋') {
+    if (!this.cafe.avatarObj) return false;
+    const root = this.cafe.avatarObj.character.root;
+    const tex = emojiTexture(emoji);
+    const mat = new THREE.SpriteMaterial({ map: tex, transparent: true, depthWrite: false });
+    const sprite = new THREE.Sprite(mat);
+    sprite.scale.set(0.52, 0.52, 1);
+    sprite.position.set(0, 1.02, 0);
+    sprite.name = 'avatarEmote';
+    root.add(sprite);
+    this._floaters.push({ sprite, life: 0, max: 2.5, baseY: 1.02, drift: 0.42 });
+    return true;
+  }
+
+  crownAvatar(seconds = 9) {
+    if (!this.cafe.avatarObj) return false;
+    const root = this.cafe.avatarObj.character.root;
+    let crown = root.getObjectByName('goldCrown');
+    if (!crown) {
+      crown = goldCrown();
+      crown.position.set(0, 0.95, 0);
+      crown.scale.setScalar(0.95);
+      root.add(crown);
+    }
+    crown.visible = true;
+    this._crownStart = this.clock.getElapsedTime();
+    this.cafe.crownUntil = this._crownStart + seconds;
+    const p = root.getWorldPosition(new THREE.Vector3());
+    this.sparkleBurst(p.x, p.y + 0.9, p.z, '#ffd76a', 20);
+    return true;
+  }
+
+  petCat() {
+    const cat = this.cafe.cat;
+    if (!cat) return false;
+    const t = this.clock.getElapsedTime();
+    cat.userData.hopUntil = t + 1.6;
+    cat.userData.hopStart = t;
+    let bubble = cat.getObjectByName('catBubble');
+    if (!bubble) {
+      bubble = bubbleSprite('냐옹~');
+      bubble.name = 'catBubble';
+      bubble.position.set(0, 0.8, 0.1);
+      cat.add(bubble);
+    }
+    bubble.visible = true;
+    this.cafe.catBubbleUntil = t + 3.2;
+    const p = cat.getWorldPosition(new THREE.Vector3());
+    this.sparkleBurst(p.x, p.y + 0.5, p.z, '#f5a8bb', 10);
+    this._floaters.push({ sprite: this._emojiSpriteAt('💖', 0, 0.8, 0.05, cat), life: 0, max: 2.2, baseY: 0.8, drift: 0.45 });
+    if (this.onCafeAction) this.onCafeAction({ type: 'cat' });
+    return true;
+  }
+
+  _emojiSpriteAt(emoji, x, y, z, parent) {
+    const sprite = new THREE.Sprite(new THREE.SpriteMaterial({ map: emojiTexture(emoji), transparent: true, depthWrite: false }));
+    sprite.scale.set(0.46, 0.46, 1);
+    sprite.position.set(x, y, z);
+    sprite.name = 'worldEmote';
+    if (parent) parent.add(sprite);
+    return sprite;
+  }
+
+  /** 비서·상주 캐릭터에게 인사 (끄덕임 + 말풍선 3초) */
+  greetAssistant(target) {
+    let obj = null;
+    if (target && typeof target === 'object') obj = target;
+    else if (this.objects.has(String(target))) obj = this.objects.get(String(target));
+    if (!obj) {
+      this.floors.forEach((floor) => {
+        floor.characters.forEach((c) => {
+          if (obj) return;
+          const nm = (c.character && c.character.name) || '';
+          if (nm && (nm === String(target) || c.assistant && String(c.assistant.id) === String(target))) obj = c;
+        });
+      });
+    }
+    if (!obj || !obj.character) return false;
+    const ch = obj.character;
+    const name = (obj.assistant && obj.assistant.name) || ch.name || obj.label || '친구';
+    const role = obj.assistant && obj.assistant.role;
+    const owner = !this.locked;
+    let text;
+    if (name.indexOf('느림표') >= 0) text = owner ? '느림표예요 🐢 인스타 기획 준비 중이에요!' : '느림표예요 🐢 천천히 둘러보세요!';
+    else if (role === 'schedule') text = owner ? '안녕하세요 대표님! 오늘 일정은 제가 챙길게요 📅' : '안녕하세요! 좋은 하루 보내세요 ☀️';
+    else if (role === 'blog') text = owner ? '블로그 흐름 좋아요! 오늘도 화이팅!' : '블로그에 놀러 오셨네요! 반가워요 💛';
+    else if (role === 'worksheet') text = owner ? '새 학습지 준비 중이에요 ✏️' : '학습지 만드는 중이에요! 반가워요 ✏️';
+    else if (role === 'writing') text = owner ? '문장 다듬을 준비 완료예요 ✍️' : '안녕하세요! 멋진 문장 만들어 드릴게요 ✍️';
+    else if (role === 'todo') text = owner ? '할 일, 제가 놓치지 않을게요 ✅' : '오늘 할 일 화이팅이에요 ✅';
+    else if (role === 'school_event') text = owner ? '학교 행사 일정 확인했어요 🏫' : '학교 행사 준비 중이에요 🏫';
+    else text = owner ? '안녕하세요 대표님! 오늘도 화이팅!' : '안녕하세요! 반가워요 👋';
+    let bubble = ch.root.getObjectByName('greetBubble');
+    if (!bubble) {
+      bubble = bubbleSprite(text);
+      bubble.name = 'greetBubble';
+      bubble.position.y = 1.18;
+      ch.root.add(bubble);
+    }
+    bubble.material.map = bubbleSprite(text).material.map;
+    bubble.material.needsUpdate = true;
+    bubble.visible = true;
+    obj.greetUntil = this.clock.getElapsedTime() + 3.2;
+    const p = ch.root.getWorldPosition(new THREE.Vector3());
+    this._floaters.push({ sprite: this._emojiSpriteAt('👋', 0.26, 1.0, 0, ch.root), life: 0, max: 1.8, baseY: 1.0, drift: 0.35 });
+    return true;
+  }
+
+  /** 아바타 꾸미기 (모자·선글라스·가방) */
+  setAvatarOutfit(outfit = {}) {
+    this.avatarOutfit = Object.assign({ hat: 'none', glasses: false, bag: 'none' }, outfit || {});
+    if (!this.cafe.avatarObj) return this.avatarOutfit;
+    const ch = this.cafe.avatarObj.character;
+    const head = ch.head;
+    const body = ch.bodyGroup;
+    ['outfitHat', 'outfitGlasses', 'outfitBag'].forEach((name) => {
+      const old = ch.root.getObjectByName(name);
+      if (old) old.parent.remove(old);
+    });
+    const o = this.avatarOutfit;
+    if (o.hat === 'beret' || o.hat === 'ribbon') {
+      const hat = new THREE.Group();
+      hat.name = 'outfitHat';
+      if (o.hat === 'beret') {
+        const cap = ball(0.16, clay('#c9563f', { roughness: 0.9 }), 0, 0.16, 0, 14);
+        cap.scale.set(1.25, 0.48, 1.1);
+        hat.add(cap);
+        hat.add(cyl(0.018, 0.018, 0.06, clay('#8f3b2c'), 0, 0.24, 0, 6));
+        hat.rotation.z = -0.16;
+      } else {
+        const bowL = ball(0.075, clay(C.rose, { roughness: 0.9 }), -0.1, 0.17, 0, 10);
+        bowL.scale.set(1.3, 0.8, 0.6);
+        const bowR = ball(0.075, clay(C.rose, { roughness: 0.9 }), 0.1, 0.17, 0, 10);
+        bowR.scale.set(1.3, 0.8, 0.6);
+        hat.add(bowL);
+        hat.add(bowR);
+        hat.add(ball(0.035, clay(shade(C.rose, -0.1)), 0, 0.17, 0.02, 8));
+      }
+      head.add(hat);
+    }
+    if (o.glasses) {
+      const glasses = new THREE.Group();
+      glasses.name = 'outfitGlasses';
+      [-0.088, 0.088].forEach((x) => {
+        glasses.add(board(0.115, 0.075, 0.02, clay('#2f2b2a', { metalness: 0.3, roughness: 0.4 }), x, 0.035, 0.2, 0.02));
+        glasses.add(board(0.09, 0.052, 0.012, clay('#4a5a66', { opacity: 0.55, transparent: true, roughness: 0.1 }), x, 0.035, 0.214, 0.01));
+      });
+      glasses.add(box(0.04, 0.012, 0.012, clay('#2f2b2a'), 0, 0.035, 0.206));
+      head.add(glasses);
+    }
+    if (o.bag && o.bag !== 'none') {
+      const bag = new THREE.Group();
+      bag.name = 'outfitBag';
+      const leather = clay(o.bag === 'mint' ? C.mintDark : '#a8774f', { roughness: 0.8 });
+      bag.add(board(0.2, 0.22, 0.1, leather, 0, 0.12, -0.23, 0.03));
+      bag.add(box(0.22, 0.04, 0.02, clay(C.brass, { metalness: 0.3 }), 0, 0.2, -0.19));
+      [-0.07, 0.07].forEach((x) => bag.add(box(0.02, 0.18, 0.02, leather, x, 0.22, -0.19)));
+      body.add(bag);
+    }
+    return this.avatarOutfit;
+  }
+
 
   setPeers(list) {
     const peers = Array.isArray(list) ? list : [];
@@ -2081,6 +2920,8 @@ export class OfficeScene {
 
   moveAvatarTo(x, z) {
     if (!this.cafe.avatar) return false;
+    if (this.cafe.avatar.mode === 'sit') this.standAvatar();
+    this.cafe.avatar.pendingSeat = null;
     const floor = this.floors.get(this.currentFloor);
     if (!floor) return false;
     const path = floor.nav.findPath({ x: this.cafe.avatar.x, z: this.cafe.avatar.z }, { x, z });
@@ -2119,11 +2960,15 @@ export class OfficeScene {
     const speed = 2.15;
     let moved = false;
     const joy = this.cafe.joystick;
-    if (Math.abs(joy.x) > 0.08 || Math.abs(joy.y) > 0.08) {
+    const joyActive = Math.abs(joy.x) > 0.08 || Math.abs(joy.y) > 0.08;
+    if (av.mode === 'sit' && joyActive) this.standAvatar();
+    const sitting = av.mode === 'sit';
+    if (!sitting) {
+      if (joyActive) {
       const dx = joy.x * speed * dt;
       const dz = -joy.y * speed * dt;
-      if (!nav.blockedAt(av.x + dx, av.z, 0.16) && this._freeOfOthers(this.currentFloor, av.x + dx, av.z, this.cafe.avatarObj, 0.42)) { av.x += dx; moved = true; }
-      if (!nav.blockedAt(av.x, av.z + dz, 0.16) && this._freeOfOthers(this.currentFloor, av.x, av.z + dz, this.cafe.avatarObj, 0.42)) { av.z += dz; moved = true; }
+      if (!nav.isBlocked(av.x + dx, av.z) && this._freeOfOthers(this.currentFloor, av.x + dx, av.z, this.cafe.avatarObj, 0.42)) { av.x += dx; moved = true; }
+      if (!nav.isBlocked(av.x, av.z + dz) && this._freeOfOthers(this.currentFloor, av.x, av.z + dz, this.cafe.avatarObj, 0.42)) { av.z += dz; moved = true; }
       if (moved) {
         av.yaw = lerpAngle(av.yaw, Math.atan2(dx, dz), 0.35);
         av.path = null;
@@ -2144,9 +2989,23 @@ export class OfficeScene {
           const step = Math.min(dist, speed * dt);
           const nx = av.x + (ddx / dist) * step;
           const nz = av.z + (ddz / dist) * step;
-          if (!nav.blockedAt(nx, nz, 0.16) && this._freeOfOthers(this.currentFloor, nx, nz, this.cafe.avatarObj, 0.4)) {
-            av.x = nx;
-            av.z = nz;
+          let mx = nx;
+          let mz = nz;
+          if (nav.isBlocked(nx, nz) || !this._freeOfOthers(this.currentFloor, nx, nz, this.cafe.avatarObj, 0.4)) {
+            // 막히면 벽을 따라 옆으로 미끄러지듯 이동합니다
+            const slideX = av.x + Math.sign(ddx || 1) * step;
+            const slideZ = av.z + Math.sign(ddz || 1) * step;
+            if (!nav.isBlocked(slideX, av.z) && this._freeOfOthers(this.currentFloor, slideX, av.z, this.cafe.avatarObj, 0.4)) {
+              mx = slideX; mz = av.z;
+            } else if (!nav.isBlocked(av.x, slideZ) && this._freeOfOthers(this.currentFloor, av.x, slideZ, this.cafe.avatarObj, 0.4)) {
+              mx = av.x; mz = slideZ;
+            } else {
+              mx = null; mz = null;
+            }
+          }
+          if (mx !== null) {
+            av.x = mx;
+            av.z = mz;
             av.yaw = lerpAngle(av.yaw, Math.atan2(ddx, ddz), 0.3);
             av.mode = 'walk';
             av.walkT = (av.walkT || 0) + dt;
@@ -2168,14 +3027,55 @@ export class OfficeScene {
     } else {
       av.mode = 'idle';
     }
-    const root = this.cafe.avatarObj.character.root;
-    root.position.set(av.x, av.mode === 'walk' ? Math.abs(Math.sin((av.walkT || 0) * 9)) * 0.05 : 0, av.z);
-    root.rotation.y = av.yaw;
+    }
+    // 걸어가던 자리에 도착하면 앉습니다
+    if (av.mode !== 'sit' && av.pendingSeat && !av.path) {
+      const seat = av.pendingSeat;
+      if (Math.hypot(av.x - seat.x, av.z - seat.z) < 1.0) this._sitDown(seat);
+      else av.pendingSeat = null;
+    }
     const ch = this.cafe.avatarObj.character;
-    const walking = av.mode === 'walk';
-    ch.armL.rotation.x = walking ? Math.sin((av.walkT || 0) * 9) * 0.55 : Math.sin(t * 1.6) * 0.06;
-    ch.armR.rotation.x = walking ? -Math.sin((av.walkT || 0) * 9) * 0.55 : -Math.sin(t * 1.6) * 0.06;
-    ch.bodyGroup.position.y = walking ? 0 : Math.sin(t * 2.2) * 0.012;
+    if (av.mode === 'sit') {
+      const breathe = Math.sin(t * 2.0) * 0.008;
+      ch.root.position.set(av.x, 0.2 + breathe, av.z);
+      ch.root.rotation.y = av.yaw;
+      ch.bodyGroup.position.y = -0.03 + breathe;
+      ch.footL.position.z = 0.24;
+      ch.footR.position.z = 0.24;
+      ch.armL.rotation.x = -0.5;
+      ch.head.rotation.y = Math.sin(t * 0.5) * 0.16;
+      ch.head.rotation.x = 0.02;
+      if (av.hasCup) {
+        if (!av.sipUntil && t > (av.nextSip || 0)) {
+          av.sipUntil = t + 1.1;
+          av.nextSip = t + 5.5 + Math.random() * 4;
+        }
+        const sipping = av.sipUntil && t < av.sipUntil;
+        ch.armR.rotation.x = sipping ? -1.55 : -0.95;
+        ch.head.rotation.x = sipping ? -0.05 : 0.02;
+      } else {
+        ch.armR.rotation.x = -0.4;
+      }
+    } else {
+      const root = ch.root;
+      root.position.set(av.x, av.mode === 'walk' ? Math.abs(Math.sin((av.walkT || 0) * 9)) * 0.05 : 0, av.z);
+      root.rotation.y = av.yaw;
+      const walking = av.mode === 'walk';
+      ch.armL.rotation.x = walking ? Math.sin((av.walkT || 0) * 9) * 0.55 : Math.sin(t * 1.6) * 0.06;
+      if (av.hasCup && !walking) {
+        if (!av.sipUntil && t > (av.nextSip || 0)) {
+          av.sipUntil = t + 1.1;
+          av.nextSip = t + 5.5 + Math.random() * 4;
+        }
+        ch.armR.rotation.x = av.sipUntil && t < av.sipUntil ? -1.5 : -0.85;
+      } else {
+        ch.armR.rotation.x = walking ? -Math.sin((av.walkT || 0) * 9) * 0.55 : -Math.sin(t * 1.6) * 0.06;
+      }
+      ch.bodyGroup.position.y = walking ? 0 : Math.sin(t * 2.2) * 0.012;
+      ch.footL.position.z = 0.11 * (ch.scale || 1);
+      ch.footR.position.z = 0.11 * (ch.scale || 1);
+    }
+    const root = ch.root;
     if (this.cafe.bubbleUntil && t > this.cafe.bubbleUntil) {
       const bubble = root.getObjectByName('bubble');
       if (bubble) bubble.visible = false;
@@ -2185,6 +3085,111 @@ export class OfficeScene {
       this.cafe.lastEmit = t;
       this.onAvatarMove({ x: av.x, z: av.z, floor: this.currentFloor });
     }
+  }
+
+  /* ── 반짝이 · 떠오르는 이모지 · 고양이 · 왕관 · 별 배지 ─────── */
+
+  sparkleBurst(x, y, z, color = '#ffe08a', count = 12) {
+    for (let i = 0; i < count; i += 1) {
+      const mesh = new THREE.Mesh(
+        new THREE.OctahedronGeometry(0.028 + Math.random() * 0.02, 0),
+        clay(color, { emissive: color, emissiveIntensity: 1.1, roughness: 0.4 })
+      );
+      mesh.position.set(x + (Math.random() - 0.5) * 0.24, y + (Math.random() - 0.5) * 0.2, z + (Math.random() - 0.5) * 0.24);
+      this.scene.add(mesh);
+      const a = Math.random() * Math.PI * 2;
+      this._sparkles.push({
+        mesh,
+        vx: Math.cos(a) * (0.5 + Math.random() * 0.7),
+        vy: 0.55 + Math.random() * 0.9,
+        vz: Math.sin(a) * (0.5 + Math.random() * 0.7),
+        life: 0,
+        max: 0.8 + Math.random() * 0.5,
+        spin: Math.random() * 6,
+      });
+    }
+  }
+
+  _updateExtras(dt, t) {
+    // 떠오르며 사라지는 이모지
+    for (let i = this._floaters.length - 1; i >= 0; i -= 1) {
+      const f = this._floaters[i];
+      f.life += dt;
+      const k = f.life / f.max;
+      if (k >= 1) {
+        if (f.sprite.parent) f.sprite.parent.remove(f.sprite);
+        if (f.sprite.material) f.sprite.material.dispose();
+        this._floaters.splice(i, 1);
+        continue;
+      }
+      f.sprite.position.y = f.baseY + f.drift * k * 1.4;
+      f.sprite.material.opacity = k < 0.15 ? k / 0.15 : Math.max(0, 1 - Math.max(0, (k - 0.55) / 0.45));
+      const s = 0.46 * (1 + k * 0.25);
+      f.sprite.scale.set(s, s, 1);
+    }
+    // 반짝이
+    for (let i = this._sparkles.length - 1; i >= 0; i -= 1) {
+      const sp = this._sparkles[i];
+      sp.life += dt;
+      const k = sp.life / sp.max;
+      if (k >= 1) {
+        if (sp.mesh.parent) sp.mesh.parent.remove(sp.mesh);
+        if (sp.mesh.material) sp.mesh.material.dispose();
+        this._sparkles.splice(i, 1);
+        continue;
+      }
+      sp.mesh.position.x += sp.vx * dt;
+      sp.mesh.position.y += sp.vy * dt;
+      sp.mesh.position.z += sp.vz * dt;
+      sp.vy -= 2.2 * dt;
+      sp.mesh.rotation.y += sp.spin * dt;
+      sp.mesh.rotation.x += sp.spin * 0.6 * dt;
+      const sc = Math.max(0.01, 1 - k);
+      sp.mesh.scale.setScalar(sc);
+    }
+    // 낮잠 고양이
+    const cat = this.cafe.cat;
+    if (cat) {
+      const tail = cat.getObjectByName('catTail');
+      if (tail) tail.rotation.y = Math.sin(t * 1.7) * 0.22;
+      if (cat.userData.hopUntil && t < cat.userData.hopUntil) {
+        const k = (t - (cat.userData.hopStart || t)) / 1.6;
+        cat.position.y = Math.abs(Math.sin(Math.min(1, k) * Math.PI * 1.5)) * 0.16 * (1 - Math.min(1, k));
+        cat.rotation.z = Math.sin(t * 9) * 0.04;
+      } else {
+        cat.position.y = 0;
+        cat.rotation.z = 0;
+      }
+      const b = cat.getObjectByName('catBubble');
+      if (b) b.visible = this.cafe.catBubbleUntil > t;
+    }
+    // 왕관
+    if (this.cafe.avatarObj) {
+      const crown = this.cafe.avatarObj.character.root.getObjectByName('goldCrown');
+      if (crown && crown.visible) {
+        crown.rotation.y = t * 1.8;
+        crown.position.y = 0.95 + Math.sin(t * 3) * 0.012;
+        if (this.cafe.crownUntil && t > this.cafe.crownUntil) crown.visible = false;
+      }
+    }
+    // 인기 자료 금빛 별 배지
+    const floor8 = this.floors.get(8);
+    if (floor8 && floor8.group.visible) {
+      this.library.slots.forEach((slot) => {
+        if (!slot.star || !slot.star.visible) return;
+        const p = 0.3 * (1 + Math.sin(t * 3 + slot.index) * 0.09);
+        slot.star.scale.set(p, p, 1);
+        slot.star.rotation.y = Math.sin(t * 1.5 + slot.index) * 0.25;
+      });
+    }
+    // 인사 말풍선 숨기기
+    this.floors.forEach((fl) => fl.characters.forEach((o) => {
+      if (o.greetUntil && t > o.greetUntil) {
+        o.greetUntil = 0;
+        const b = o.character.root.getObjectByName('greetBubble');
+        if (b) b.visible = false;
+      }
+    }));
   }
 
   _updatePeers(dt) {
@@ -2207,6 +3212,7 @@ export class OfficeScene {
   setFloor(n, opts = {}) {
     const id = Number(n);
     if (!this.floors.has(id)) return;
+    if (this.cafe.avatar && this.cafe.avatar.mode === 'sit') this.standAvatar();
     const prev = this.currentFloor;
     this.floors.forEach((floor, key) => { floor.group.visible = key === id; });
     this.currentFloor = id;
@@ -2409,7 +3415,42 @@ export class OfficeScene {
     if (!hits.length) return null;
     const hit = hits[0].object;
     if (hit.userData.assistantId) {
+      this.greetAssistant(hit.userData.assistantId);
       this.onSelect(hit.userData.assistantId);
+      return hit;
+    }
+    if (hit.userData.residentName) {
+      this.greetAssistant(hit.userData.residentName);
+      return hit;
+    }
+    if (hit.userData.seatId) {
+      this.seatAvatar(hit.userData.seatId);
+      return hit;
+    }
+    if (hit.userData.serveCoffee) {
+      this.serveCoffee();
+      return hit;
+    }
+    if (hit.userData.catNap) {
+      this.petCat();
+      return hit;
+    }
+    if (hit.userData.cafeQuiz) {
+      if (this.onCafeAction) this.onCafeAction({ type: 'quiz' });
+      return hit;
+    }
+    if (hit.userData.avatarMirror) {
+      if (this.onCafeAction) this.onCafeAction({ type: 'mirror' });
+      return hit;
+    }
+    if (hit.userData.hiddenId) {
+      const found = (this.cafe.hidden || []).find((h) => h.id === hit.userData.hiddenId && h.floor === this.currentFloor);
+      if (found) {
+        const p = hit.getWorldPosition(new THREE.Vector3());
+        this.sparkleBurst(p.x, p.y + 0.15, p.z, '#ffe08a', 16);
+        this._floaters.push({ sprite: this._emojiSpriteAt(found.emoji || '✨', p.x, p.y + 0.5, p.z, this.scene), life: 0, max: 2.0, baseY: p.y + 0.5, drift: 0.45, world: true });
+        if (this.onCafeAction) this.onCafeAction({ type: 'hidden', id: found.id, label: found.label, emoji: found.emoji });
+      }
       return hit;
     }
     if (hit.userData.mealBoard) {
@@ -2454,6 +3495,7 @@ export class OfficeScene {
         floor.characters.forEach((obj) => this._animateCharacter(obj.character, obj, t));
       }
       this._updateAvatar(dt, t);
+      this._updateExtras(dt, t);
       this._updateElevator(dt);
       this._updatePeers(dt);
       this._separateCrowd();
@@ -2541,6 +3583,13 @@ export class OfficeScene {
       }
     }
     c.bodyGroup.scale.setScalar(1 + Math.sin(t * 2 + r.phase) * 0.012);
+    if (obj.greetUntil && t < obj.greetUntil) {
+      c.root.position.y += Math.abs(Math.sin(t * 7)) * 0.09;
+      c.head.rotation.x = -0.1 + Math.sin(t * 6) * 0.09;
+      c.armR.rotation.x = -1.7 + Math.sin(t * 8) * 0.25;
+      const greetBubble = c.root.getObjectByName('greetBubble');
+      if (greetBubble) greetBubble.visible = true;
+    }
     c.eyes.forEach((eye, i) => {
       const blink = (Math.sin(t * 1.7 + r.phase + i * 0.2) > 0.985) ? 0.12 : 1;
       eye.scale.y = 1.12 * blink;
@@ -2777,6 +3826,8 @@ export class OfficeScene {
     for (let i = 0; i < floor.characters.length; i += 1) {
       const obj = floor.characters[i];
       if (obj === self) continue;
+      // 방문객 아바타는 손님 NPC 곁을 지나갈 수 있어요(길이 막혀 멈추지 않도록).
+      if (self && self.kind === 'avatar' && obj.kind === 'npc') continue;
       const r = obj.routine;
       if (Math.hypot(r.x - x, r.z - z) < radius) return false;
     }

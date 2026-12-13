@@ -38,6 +38,7 @@ export function createCafeView(app) {
   let tab = app.cafeTab || 'guestbook';
   let guestbook = { loading: true, rows: [] };
   let submitted = null;
+  let lastNotesCount = -1;
   const el = document.createElement('div');
   el.className = 'cafe-view';
 
@@ -49,7 +50,7 @@ export function createCafeView(app) {
         '<div class="cafe-hero-text">' +
           '<span class="cafe-eyebrow">1F · CAFE · OPEN</span>' +
           '<h2>☕ 카페 &amp; 📚 자료신청방</h2>' +
-          '<p>누구나 들어와 구경하고, 방명록과 학습지 신청을 남길 수 있어요. 3D 아바타로 걸어 다녀 보세요.</p>' +
+          '<p>누구나 들어와 구경하고, 방명록과 학습지 신청을 남길 수 있어요. 3D 아바타로 걷고, 의자에 앉고, 커피를 들고, 거울로 꾸며 보세요.</p>' +
         '</div>' +
         '<button type="button" class="btn ghost small" data-copy-cafe>🔗 1층 카페 링크 복사</button>' +
       '</div>' +
@@ -123,11 +124,14 @@ export function createCafeView(app) {
             '<button type="button" class="avatar-color' + (c === current.color ? ' active' : '') + '" data-color="' + c + '" style="background:' + c + '"></button>').join('') + '</div></div>' +
           '<div class="avatar-actions"><button type="button" class="btn primary" data-save-avatar>입장 / 저장</button>' +
           '<button type="button" class="btn ghost" data-leave-avatar>아바타 숨기기</button></div>' +
+          '<div class="avatar-actions avatar-play"><button type="button" class="btn ghost" data-coffee>☕ 커피 한 잔</button>' +
+          '<button type="button" class="btn ghost" data-mirror>👒 거울로 꾸미기</button>' +
+          '<button type="button" class="btn ghost" data-quiz>🎯 오늘의 퀴즈</button></div>' +
         '</div>' +
       '</div>' +
       '<div class="avatar-say"><label class="field"><span>한마디 말풍선</span><input id="cafe-say" maxlength="40" placeholder="예: 안녕하세요!"></label>' +
       '<button type="button" class="btn ghost" data-say>💬 말하기</button></div>' +
-      '<p class="cafe-note">바닥을 클릭하면 걸어가요. PC는 방향키/WASD, 폰은 왼쪽 아래 조이스틱을 써 보세요. 엘리베이터 안에 들어가면 층을 고를 수 있어요.</p>';
+      '<p class="cafe-note">바닥을 클릭하면 걸어가요. 빈 의자·소파를 누르면 앉고, 바를 누르면 커피를 들 수 있어요. 아치 거울·키오스크·낮잠 고양이도 눌러 보세요. PC는 방향키/WASD, 폰은 왼쪽 아래 조이스틱을 써요.</p>';
   }
 
   function bind() {
@@ -251,6 +255,15 @@ export function createCafeView(app) {
         if (input) input.value = '';
       });
     }
+    const coffeeBtn = el.querySelector('[data-coffee]');
+    if (coffeeBtn) coffeeBtn.addEventListener('click', () => {
+      if (!app.avatar) { toast('먼저 아바타로 입장해 주세요.', 'info'); return; }
+      app.serveCoffee();
+    });
+    const mirrorBtn = el.querySelector('[data-mirror]');
+    if (mirrorBtn) mirrorBtn.addEventListener('click', () => app.openAvatarDressModal());
+    const quizBtn = el.querySelector('[data-quiz]');
+    if (quizBtn) quizBtn.addEventListener('click', () => app.openQuizModal());
   }
 
   async function load() {
@@ -260,9 +273,14 @@ export function createCafeView(app) {
     guestbook = { loading: false, rows: res.rows || [], missing: !!res.missing };
     render();
     if (app.office && app.office.setCafeBoard) {
+      const rows = guestbook.rows || [];
+      const grew = lastNotesCount >= 0 && rows.length > lastNotesCount;
+      lastNotesCount = rows.length;
       app.office.setCafeBoard({
-        names: (guestbook.rows || []).slice(0, 6).map((r) => r.name),
+        names: rows.slice(0, 6).map((r) => r.name),
+        notes: rows.slice(0, 6).map((r) => ({ name: r.name, message: r.message })),
         requestCount: 0,
+        highlight: grew,
       });
     }
   }

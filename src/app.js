@@ -21,6 +21,9 @@ import { openDirectorRecommendations } from './views/director.js';
 import { openNotificationModal } from './views/notifications.js';
 import { createCafeView, AVATAR_KINDS, AVATAR_COLORS } from './views/cafe.js';
 import { createLibraryView, openLibraryItemModal } from './views/library.js';
+import { pickTodayQuiz, answerQuiz } from './lib/cafe-quiz.js';
+import { pickTip } from './lib/cafe-tips.js';
+import { likeMapForItems } from './lib/library-likes.js';
 import { createRoomView } from './views/room.js';
 import { createMeetingView } from './views/meeting.js';
 import { createCeoView } from './views/ceo.js';
@@ -50,6 +53,7 @@ const app = {
   cafeTab: 'guestbook',
   avatar: null,
   draftAvatar: null,
+  skyTime: 'auto',
   pendingRequests: 0,
   liveCollapsed: typeof window !== 'undefined' && window.innerWidth <= 980,
   elevatorOpen: false,
@@ -57,6 +61,7 @@ const app = {
 
 const FOCUS_STORAGE_KEY = 'yechan-ai-office:focus-mode';
 const AVATAR_KEY = 'yechan-ai-office:cafe-avatar';
+const SKY_STORAGE_KEY = 'yechan-ai-office:sky-time';
 const FLOOR_KEY = 'yechan-ai-office:last-floor';
 const LIVE_KEY = 'yechan-ai-office:live-collapsed';
 
@@ -110,6 +115,7 @@ async function boot() {
   app.state = app.store.getState();
   app.store.onEvent(onStoreEvent);
   app.avatar = readAvatarPref();
+  app.skyTime = readSkyPref();
   app.liveCollapsed = readFlag(LIVE_KEY) || window.innerWidth < 620;
 
   pickDefaultAssistant();
@@ -127,6 +133,7 @@ async function boot() {
   registerServiceWorker();
   startReminderLoop();
   bindMovement();
+  bindCafeControls();
   updateConnectionPill();
   maybeOnboard();
   window.addEventListener('resize', debounce(() => { if (app.office) app.office.resize(); }, 150));
@@ -167,6 +174,9 @@ function cacheElements() {
   els.elevator = document.getElementById('elevator-overlay');
   els.joystick = document.getElementById('cafe-joystick');
   els.joystickKnob = document.getElementById('cafe-joystick-knob');
+  els.emoteBar = document.getElementById('cafe-emote-bar');
+  els.skyToggle = document.getElementById('sky-time-toggle');
+  els.officeStage = document.getElementById('office-stage');
   els.officeHint = document.getElementById('office-hint');
   els.statusLegend = document.getElementById('status-legend');
   els.cafeLink = document.getElementById('cafe-link-btn');
@@ -502,13 +512,28 @@ function readAvatarPref() {
     const raw = localStorage.getItem(AVATAR_KEY);
     const value = raw ? JSON.parse(raw) : null;
     if (!value || !value.name) return null;
+    const outfit = value.outfit && typeof value.outfit === 'object' ? {
+      hat: ['beret', 'ribbon'].includes(value.outfit.hat) ? value.outfit.hat : 'none',
+      glasses: !!value.outfit.glasses,
+      bag: ['leather', 'mint'].includes(value.outfit.bag) ? value.outfit.bag : 'none',
+    } : null;
     return {
       name: String(value.name).slice(0, 14),
       kind: AVATAR_KINDS.some((k) => k.id === value.kind) ? value.kind : 'bear',
       color: /^#[0-9a-f]{6}$/i.test(value.color || '') ? value.color : '#f6cf82',
+      outfit,
     };
   } catch (err) {
     return null;
+  }
+}
+
+function readSkyPref() {
+  try {
+    const value = localStorage.getItem(SKY_STORAGE_KEY);
+    return ['auto', 'day', 'sunset', 'night'].includes(value) ? value : 'auto';
+  } catch (err) {
+    return 'auto';
   }
 }
 
@@ -519,6 +544,7 @@ function setAvatar(avatar) {
     else localStorage.removeItem(AVATAR_KEY);
   } catch (err) { /* 저장 공간 없음 */ }
   if (app.office && app.office.setMyAvatar) app.office.setMyAvatar(app.avatar);
+  if (app.office && app.avatar && app.avatar.outfit && app.office.setAvatarOutfit) app.office.setAvatarOutfit(app.avatar.outfit);
   updateJoystick();
 }
 
@@ -576,8 +602,192 @@ function openAvatarOnboarding() {
 
 function updateJoystick() {
   if (!els.joystick) return;
-  const visible = !!app.avatar && (app.floor === 1 || app.floor === 8);
-  els.joystick.classList.toggle('hidden', !visible);
+  const onCafe = !!app.avatar && (app.floor === 1 || app.floor === 8);
+  els.joystick.classList.toggle('hidden', !onCafe);
+  if (els.emoteBar) els.emoteBar.classList.toggle('hidden', !onCafe);
+  if (els.skyToggle) {
+    els.skyToggle.classList.toggle('hidden', app.floor !== 8);
+    updateSkyButtons();
+  }
+}
+
+function updateSkyButtons() {
+  if (!els.skyToggle) return;
+  els.skyToggle.querySelectorAll('[data-sky-time]').forEach((btn) => {
+    const on = btn.getAttribute('data-sky-time') === (app.skyTime || 'auto');
+    btn.classList.toggle('active', on);
+    btn.setAttribute('aria-pressed', on ? 'true' : 'false');
+  });
+}
+
+function applySkyTime(mode) {
+  app.skyTime = ['auto', 'day', 'sunset', 'night'].includes(mode) ? mode : 'auto';
+  try { localStorage.setItem(SKY_STORAGE_KEY, app.skyTime); } catch (err) { /* 저장 공간 없음 */ }
+  if (app.office && app.office.setTimeOfDay) app.office.setTimeOfDay(app.skyTime);
+  updateSkyButtons();
+  updateStageMood();
+}
+
+function updateStageMood() {
+  if (!els.officeStage) return;
+  const resolved = (app.office && app.office.sky && app.office.sky.current) || (app.skyTime === 'auto' ? 'day' : app.skyTime);
+  els.officeStage.dataset.sky = resolved;
+}
+
+function bindCafeControls() {
+  if (els.emoteBar) {
+    els.emoteBar.querySelectorAll('[data-cafe-emote]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        if (!app.avatar) { toast('먼저 아바타로 입장해 주세요.', 'info'); return; }
+        const emoji = btn.getAttribute('data-cafe-emote') || '👋';
+        if (app.office && app.office.emote) app.office.emote(emoji);
+        if (emoji === '☕' && app.office && app.office.serveCoffee) app.office.serveCoffee();
+      });
+    });
+  }
+  if (els.skyToggle) {
+    els.skyToggle.querySelectorAll('[data-sky-time]').forEach((btn) => {
+      btn.addEventListener('click', () => applySkyTime(btn.getAttribute('data-sky-time')));
+    });
+    updateSkyButtons();
+  }
+}
+
+/* ── 카페 메타버스 액션 (퀴즈 · 쪽지 · 거울 · 자리) ──────────── */
+
+function handleCafeAction(event = {}) {
+  if (!event || !event.type) return;
+  if (event.type === 'quiz') { openQuizModal(); return; }
+  if (event.type === 'hidden') { openTipModal(event); return; }
+  if (event.type === 'mirror') { openAvatarDressModal(); return; }
+  if (event.type === 'seat') { toast((event.label || '자리') + '에 앉았어요. 바닥을 누르면 일어나요.', 'info'); return; }
+  if (event.type === 'coffee') { toast('☕ 커피를 들었어요. 가끔 한 모금 마셔요.', 'success'); return; }
+  if (event.type === 'cat') { toast('고양이가 기지개를 켜며 냐옹~ 💖', 'info'); }
+}
+
+function openTipModal(event = {}) {
+  const tip = pickTip(String(event.id || event.label || 'cafe') + ':' + Date.now() + ':' + Math.random());
+  const modal = openModal({
+    title: (tip.emoji || event.emoji || '💌') + ' ' + tip.title,
+    subtitle: (event.label || '카페에서 찾은 쪽지') + ' · 오늘의 교육 팁',
+    content: '<div class="tip-card"><div class="tip-emoji">' + escapeHtml(tip.emoji || '💌') + '</div>' +
+      '<div><p>' + escapeHtml(tip.body) + '</p></div></div>' +
+      '<p class="meta-line">천천히 읽고, 오늘 한 아이에게 한 번만 써 보세요.</p>',
+    footer: '<span class="meta-line">숨은 오브젝트를 누르면 새 쪽지가 나와요</span><div class="foot-right">' +
+      '<button type="button" class="btn ghost small" data-another-tip>다른 쪽지</button>' +
+      '<button type="button" class="btn primary" data-close>확인</button></div>',
+  });
+  modal.footer.querySelector('[data-close]').addEventListener('click', modal.close);
+  const another = modal.footer.querySelector('[data-another-tip]');
+  if (another) another.addEventListener('click', () => { modal.close(); openTipModal(event); });
+  return modal;
+}
+
+function openQuizModal() {
+  const quiz = pickTodayQuiz();
+  const modal = openModal({
+    title: '🎯 오늘의 느린학습자 O·X',
+    subtitle: '카페 키오스크 · 기초학력 퀴즈',
+    content: '<p class="quiz-question">' + escapeHtml(quiz.question) + '</p>' +
+      '<div class="quiz-answers">' +
+        '<button type="button" class="quiz-answer o" data-quiz-answer="o">O</button>' +
+        '<button type="button" class="quiz-answer x" data-quiz-answer="x">X</button>' +
+      '</div>' +
+      '<div class="quiz-result-slot"></div>',
+    footer: '<span class="meta-line">오늘의 문제 1개 · 현장 교사 눈높이</span><div class="foot-right">' +
+      '<button type="button" class="btn primary" data-close>닫기</button></div>',
+  });
+  const slot = modal.body.querySelector('.quiz-result-slot');
+  let answered = false;
+  modal.body.querySelectorAll('[data-quiz-answer]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      if (answered) return;
+      answered = true;
+      const choice = btn.getAttribute('data-quiz-answer') === 'o';
+      const result = answerQuiz(quiz, choice);
+      slot.innerHTML = '<div class="quiz-result ' + (result.correct ? 'correct' : 'wrong') + '">' +
+        '<strong>' + escapeHtml(result.message) + '</strong><p>' + escapeHtml(result.explain) + '</p></div>';
+      modal.body.querySelectorAll('[data-quiz-answer]').forEach((b) => { b.disabled = true; });
+      if (result.correct) {
+        const crowned = app.office && app.office.crownAvatar ? app.office.crownAvatar(10) : false;
+        toast(crowned ? '정답! 황금 왕관을 받았어요 👑' : '정답! 아바타로 입장하면 왕관이 씌워져요 👑', 'success');
+      } else {
+        toast('아쉽지만 괜찮아요. 해설을 읽어 보세요 🌱', 'info');
+      }
+    });
+  });
+  modal.footer.querySelector('[data-close]').addEventListener('click', modal.close);
+  return modal;
+}
+
+function saveAvatarOutfit(outfit) {
+  if (!app.avatar) return null;
+  app.avatar = Object.assign({}, app.avatar, { outfit });
+  try { localStorage.setItem(AVATAR_KEY, JSON.stringify(app.avatar)); } catch (err) { /* 저장 공간 없음 */ }
+  if (app.office && app.office.setAvatarOutfit) app.office.setAvatarOutfit(outfit);
+  return outfit;
+}
+
+function openAvatarDressModal() {
+  if (!app.avatar) {
+    toast('먼저 아바타로 입장하면 거울 앞에서 꾸밀 수 있어요.', 'info');
+    app.cafeTab = 'avatar';
+    if (app.floor !== 1) goFloor(1); else mountView();
+    return null;
+  }
+  const current = Object.assign({ hat: 'none', glasses: false, bag: 'none' }, app.avatar.outfit || {});
+  const groups = [
+    { title: '모자', items: [
+      { key: 'hat', value: 'none', emoji: '🚫', label: '모자 없음' },
+      { key: 'hat', value: 'beret', emoji: '👒', label: '베레모' },
+      { key: 'hat', value: 'ribbon', emoji: '🎀', label: '리본' },
+    ] },
+    { title: '선글라스', items: [
+      { key: 'glasses', value: false, emoji: '🚫', label: '선글라스 없음' },
+      { key: 'glasses', value: true, emoji: '🕶️', label: '선글라스' },
+    ] },
+    { title: '가방', items: [
+      { key: 'bag', value: 'none', emoji: '🚫', label: '가방 없음' },
+      { key: 'bag', value: 'leather', emoji: '🎒', label: '책가방' },
+      { key: 'bag', value: 'mint', emoji: '👜', label: '민트 가방' },
+    ] },
+  ];
+  const optionHtml = (o) => {
+    const active = o.key === 'glasses' ? (!!current.glasses === (o.value === true)) : (current[o.key] === o.value);
+    return '<button type="button" class="outfit-option' + (active ? ' active' : '') + '" data-outfit-key="' + o.key + '" data-outfit-value="' + escapeHtml(String(o.value)) + '">' +
+      '<b>' + o.emoji + '</b><span>' + o.label + '</span></button>';
+  };
+  const grid = () => '<div data-outfit-groups>' + groups.map((g) =>
+    '<p class="outfit-note outfit-group-title">' + g.title + '</p><div class="outfit-grid">' + g.items.map(optionHtml).join('') + '</div>'
+  ).join('') + '</div>';
+  const modal = openModal({
+    title: '👒 내 아바타 꾸미기',
+    subtitle: '아치형 거울 앞 · 바로 착용되고 저장돼요',
+    content: '<p class="outfit-note">모자 · 선글라스 · 가방을 골라 보세요. 거울에 비친 내 모습이 바로 바뀌어요.</p>' + grid() +
+      '<p class="outfit-note" data-outfit-state>지금: ' + escapeHtml(current.hat === 'none' ? '모자 없음' : current.hat === 'beret' ? '베레모' : '리본') + ' · ' + (current.glasses ? '선글라스' : '선글라스 없음') + ' · ' + escapeHtml(current.bag === 'none' ? '가방 없음' : current.bag === 'mint' ? '민트 가방' : '책가방') + '</p>',
+    footer: '<span class="meta-line">다음에 들어와도 그대로예요</span><div class="foot-right"><button type="button" class="btn primary" data-close>저장하고 닫기</button></div>',
+  });
+  const gridWrap = modal.body.querySelector('[data-outfit-groups]');
+  const state = modal.body.querySelector('[data-outfit-state]');
+  const refresh = () => {
+    gridWrap.innerHTML = grid();
+    state.textContent = '지금: ' + (current.hat === 'none' ? '모자 없음' : current.hat === 'beret' ? '베레모' : '리본') + ' · ' + (current.glasses ? '선글라스' : '선글라스 없음') + ' · ' + (current.bag === 'none' ? '가방 없음' : current.bag === 'mint' ? '민트 가방' : '책가방');
+    bindGrid();
+  };
+  const bindGrid = () => {
+    gridWrap.querySelectorAll('[data-outfit-key]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const key = btn.getAttribute('data-outfit-key');
+        const raw = btn.getAttribute('data-outfit-value');
+        current[key] = key === 'glasses' ? (raw === 'true') : raw;
+        saveAvatarOutfit(Object.assign({}, current));
+        refresh();
+      });
+    });
+  };
+  bindGrid();
+  modal.footer.querySelector('[data-close]').addEventListener('click', () => { saveAvatarOutfit(Object.assign({}, current)); modal.close(); toast('꾸민 모습을 저장했어요!', 'success'); });
+  return modal;
 }
 
 function bindMovement() {
@@ -1208,14 +1418,17 @@ async function initOffice() {
         if (item) openLibraryItemModal(app, item);
         else toast(isOwner() ? '오른쪽 + 자료 올리기 버튼으로 서가에 자료를 등록해 보세요.' : '아직 등록된 자료가 없어요.', 'info');
       },
+      onCafeAction: (event) => handleCafeAction(event),
     });
     app.office.setLocked(!isOwner());
     app.office.setAssistants(staffOrder(activeAssistants()));
     app.office.select(app.selectedId);
     if (typeof app.office.setMealMenu === 'function') app.office.setMealMenu(isOwner() ? (app.meal || { loading: true }) : null);
     if (app.focus.active && typeof app.office.setFocusMode === 'function') app.office.setFocusMode(app.focus);
-    if (app.avatar) app.office.setMyAvatar(app.avatar);
     if (app.floor !== 1 || app.avatar) app.office.setFloor(app.floor, { instant: true });
+    if (app.avatar) app.office.setMyAvatar(app.avatar);
+    if (app.office.setTimeOfDay) app.office.setTimeOfDay(app.skyTime);
+    updateStageMood();
     updateJoystick();
     renderBubbles();
     if (app.floor === 8) refreshLibraryScene();
@@ -1238,7 +1451,9 @@ async function initOffice() {
 function refreshLibraryScene() {
   if (!app.office || !app.office.setLibraryItems) return;
   import('./lib/cafe-data.js').then((mod) => mod.listLibraryItems()).then((res) => {
-    app.office.setLibraryItems(res.rows || []);
+    const rows = res.rows || [];
+    app.office.setLibraryItems(rows);
+    if (app.office.setLibraryLikes) app.office.setLibraryLikes(likeMapForItems(rows));
   }).catch(() => {});
 }
 
@@ -1448,6 +1663,13 @@ app.goFloor = goFloor;
 app.rideToFloor = rideToFloor;
 app.openLogin = openLoginModal;
 app.setAvatar = setAvatar;
+app.handleCafeAction = handleCafeAction;
+app.openQuizModal = openQuizModal;
+app.openTipModal = openTipModal;
+app.openAvatarDressModal = openAvatarDressModal;
+app.applySkyTime = applySkyTime;
+app.serveCoffee = () => (app.office && app.office.serveCoffee ? app.office.serveCoffee() : false);
+app.emoteAvatar = (emoji) => (app.office && app.office.emote ? app.office.emote(emoji) : false);
 app.copyCafeLink = copyCafeLink;
 app.openRequests = openRequests;
 app.openMeetingReserve = openMeetingReserveModal;
