@@ -937,16 +937,29 @@ export class OfficeScene {
       ride.t += dt;
       if (ride.phase === 'close') {
         ev.target = 0;
-        if (ride.t >= 0.45) {
-          this.setFloor(ride.target);
-          this._elevatorRide = { phase: 'move', t: 0, target: ride.target };
+        if (ride.t >= 0.3) {
+          const from = this.currentFloor;
+          const lo = Math.min(from, ride.target);
+          const hi = Math.max(from, ride.target);
+          // 통유리 엘리베이터 이동 중 지나가는 층들 모두 표시
+          this.floors.forEach((floor, key) => { floor.group.visible = key >= lo && key <= hi; });
+          const dur = Math.max(0.45, Math.abs(ride.target - from) * 0.22);
+          this._elevatorRide = { phase: 'move', t: 0, dur, from, target: ride.target, fromY: floorY(from) + 1.30, toY: floorY(ride.target) + 1.30 };
         }
       } else if (ride.phase === 'move') {
         ev.target = 0;
-        if (ride.t >= 0.5) this._elevatorRide = { phase: 'open', t: 0, target: ride.target };
+        const k = Math.min(1, ride.t / (ride.dur || 0.7));
+        const eased = k < 0.5 ? 2 * k * k : 1 - Math.pow(-2 * k + 2, 2) / 2;
+        this._target.y = ride.fromY + (ride.toY - ride.fromY) * eased;
+        this._updateCamera(0);
+        this._updateFrustum();
+        if (k >= 1) {
+          this.setFloor(ride.target, { instant: true });
+          this._elevatorRide = { phase: 'open', t: 0, target: ride.target };
+        }
       } else {
         ev.target = 1;
-        if (ride.t >= 0.75) this._elevatorRide = null;
+        if (ride.t >= 0.7) this._elevatorRide = null;
       }
     } else if (av) {
       const nearDoor = av.x > ev.zone.x1 && av.x < ev.zone.x2 && av.z > ev.zone.z1 && av.z < ev.zone.z2;
@@ -1109,11 +1122,11 @@ export class OfficeScene {
     ctx.nav.addRect(5.5, -2.7, 6.25, -2.05, 0.12);
     ctx.spot(4.6, -2.7, 0, 'request');
 
-    // 카페 테이블 4 + 커뮤니티 테이블
+    // 카페 테이블 4 + 커뮤니티 테이블 (엘리베이터 앞 -5.9, 0.15 및 아래쪽 보행로 충분히 확보)
     const tables = [
-      { x: -4.9, z: -1.35, round: true },
-      { x: -2.3, z: -1.1, round: true },
-      { x: -4.3, z: 1.8, round: false },
+      { x: -4.0, z: -2.25, round: true },
+      { x: -2.0, z: -1.55, round: true },
+      { x: -0.35, z: 0.45, round: false },
       { x: -2.1, z: 1.25, round: true },
     ];
     tables.forEach((t, i) => {
@@ -2414,7 +2427,7 @@ export class OfficeScene {
     if (hit.userData.librarySlot !== undefined) {
       const slot = this.library.slots[hit.userData.librarySlot];
       if (slot && slot.item) this.onLibraryItem(slot.item);
-      else this.onCafePanel('library');
+      else this.onLibraryItem(null);
       return hit;
     }
     if (hit.userData.cafeFloor && this.cafe.avatar) {

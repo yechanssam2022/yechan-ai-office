@@ -1204,7 +1204,10 @@ async function initOffice() {
       },
       onElevatorCall: () => openElevatorPicker(),
       onMeetingRequest: () => { if (app.floor !== 7) goFloor(7); setTimeout(openMeetingReserveModal, 250); },
-      onLibraryItem: (item) => openLibraryItemModal(app, item),
+      onLibraryItem: (item) => {
+        if (item) openLibraryItemModal(app, item);
+        else toast(isOwner() ? '오른쪽 + 자료 올리기 버튼으로 서가에 자료를 등록해 보세요.' : '아직 등록된 자료가 없어요.', 'info');
+      },
     });
     app.office.setLocked(!isOwner());
     app.office.setAssistants(staffOrder(activeAssistants()));
