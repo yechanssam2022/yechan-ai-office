@@ -27,7 +27,8 @@ export function createMeetingView(app) {
     el.innerHTML =
       '<div class="meeting-hero">' +
         '<div><span class="cafe-eyebrow">6F · MEETING · FOUR MINDS</span><h2>🧭 4자 비교 &amp; 채택 회의실</h2>' +
-        '<p>안건을 한 번 던지면 <b>피클 · 뮤즈 · 클로드 · 지피티</b>가 각자의 관점으로 답해요. 마음에 드는 안을 채택하면 역할이 나뉘어 실행으로 이어집니다.</p></div>' +
+        '<p>안건을 한 번 던지면 <b>피클 · 느림표 · 클로드 · 지피티</b>가 각자의 관점으로 답해요. 마음에 드는 안을 채택하면 역할이 나뉘어 실행으로 이어집니다.</p>' +
+        '<p class="meeting-time-info">⏰ <b>정기 회의: 매일 07:00</b> (정기 브리핑 07:30) · 언제든 <b>수시 호출</b> 가능</p></div>' +
         '<div class="meeting-participants">' + PERSONAS.map((p) =>
           '<span class="participant" style="--p:' + p.color + '"><i>' + p.emoji + '</i>' + p.name + '</span>').join('') + '</div>' +
       '</div>' +

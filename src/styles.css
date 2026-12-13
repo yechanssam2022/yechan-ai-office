@@ -3069,6 +3069,7 @@ a { color: var(--teal); }
 }
 .cafe-hero h2, .library-hero h2, .room-hero h2, .meeting-hero h2, .ceo-hero h2 { margin: 2px 0 4px; font-size: 18px; letter-spacing: -0.03em; }
 .cafe-hero p, .library-hero p, .room-hero p, .meeting-hero p, .ceo-hero p { margin: 0; font-size: 11.5px; line-height: 1.55; color: var(--ink-soft); }
+.meeting-time-info { margin-top: 4px !important; font-size: 11px !important; color: var(--accent-dark) !important; font-weight: 700; }
 .cafe-tabs { display: flex; gap: 5px; padding: 6px 4px 10px; border-bottom: 1px solid var(--line-soft); overflow-x: auto; }
 .cafe-tab {
   border: 1px solid var(--line); background: var(--panel); color: var(--ink-soft);

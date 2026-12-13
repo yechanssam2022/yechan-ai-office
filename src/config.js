@@ -89,9 +89,12 @@ export const CHARACTER_STYLES = {
   glasses_pro: {
     label: '새싹', emoji: '🌱', summary: '민트 새싹', description: '머리 위 새싹이 쏙 올라온 민트 새싹 마스코트',
   },
+  turtle: {
+    label: '거북이', emoji: '🐢', summary: '새싹 거북이', description: '초록 등껍질과 머리 위 새싹이 달린 느림표 거북이 마스코트',
+  },
 };
 
-export const CHARACTER_STYLE_ORDER = ['classic', 'bob', 'ponytail', 'parted', 'glasses_pro'];
+export const CHARACTER_STYLE_ORDER = ['classic', 'bob', 'ponytail', 'parted', 'glasses_pro', 'turtle'];
 
 export const CHARACTER_ACCESSORIES = {
   none: { label: '기본', description: '액세서리 없이 깔끔하게' },

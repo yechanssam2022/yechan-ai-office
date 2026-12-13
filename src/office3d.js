@@ -1300,7 +1300,7 @@ export class OfficeScene {
       x: -2.1, z: -0.9, rot: 0, w: 1.8, d: 0.85, screen: 'office', laptop: true,
       papers: true, mugColor: C.rose, name: 'museDesk',
     });
-    this._resident(ctx, { x: desk.x, z: desk.z, yaw: desk.yaw, kind: 'bunny', color: '#e8a9bd', accessory: 'necktie', name: '뮤즈', label: '🎨 뮤즈', status: '진행 중' });
+    this._resident(ctx, { x: desk.x, z: desk.z, yaw: desk.yaw, kind: 'turtle', color: '#9edba1', shellColor: '#3f7c4c', accessory: 'none', name: '느림표', label: '🐢 느림표', status: '진행 중' });
 
     const easelG = easel(1.15, 1.35);
     ctx.add(easelG, 0.85, -1.05, -0.35);
@@ -1452,7 +1452,7 @@ export class OfficeScene {
     // 네 명의 회의 참석자
     const seats = [
       { x: -1.28, z: -1.75, yaw: 0, kind: 'bear', color: '#a8d0a2', label: '🥒 피클', acc: 'headset' },
-      { x: 1.45, z: -1.75, yaw: 0, kind: 'bunny', color: '#e8a9bd', label: '🎨 뮤즈', acc: 'necktie' },
+      { x: 1.45, z: -1.75, yaw: 0, kind: 'turtle', color: '#9edba1', shellColor: '#3f7c4c', label: '🐢 느림표', name: '느림표', acc: 'none' },
       { x: -1.28, z: 0.6, yaw: Math.PI, kind: 'dino', color: '#b8a9e2', label: '🛠 클로드', acc: 'glasses' },
       { x: 1.45, z: 0.6, yaw: Math.PI, kind: 'cat', color: '#93cca4', label: '✨ 지피티', acc: 'none' },
     ];

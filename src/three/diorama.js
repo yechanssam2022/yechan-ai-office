@@ -1013,7 +1013,7 @@ export function approvalPapers() {
 
 const KIND_EARS = {
   bear: 'round', bunny: 'long', cat: 'triangle', fox: 'fox', duck: 'none',
-  sprout: 'leaf', dino: 'spikes', penguin: 'none', pickle: 'leaf',
+  sprout: 'leaf', dino: 'spikes', penguin: 'none', pickle: 'leaf', turtle: 'leaf',
 };
 
 function limbPivot(parent, x, y, z) {
@@ -1033,6 +1033,7 @@ export function makeMascot(conf = {}) {
   const color = conf.color || {
     bear: '#f6cf82', bunny: '#c9bce8', cat: '#f6c3a4', fox: '#f0b083',
     duck: '#f8e19a', sprout: '#a9d6c4', dino: '#c6b8ea', penguin: '#bcd6e6', pickle: '#9ccf9a',
+    turtle: '#9edba1',
   }[kind];
   const accent = conf.accent || shade(color, -0.1);
   const skin = clay(color, { roughness: 0.98 });
@@ -1056,6 +1057,26 @@ export function makeMascot(conf = {}) {
     const belly = ball(bodyR * 0.78, cream, 0, bodyR * 0.98, bodyR * 0.34, 18);
     belly.scale.set(0.92, 1.02, 0.55);
     bodyGroup.add(belly);
+  }
+  if (kind === 'turtle') {
+    // 거북이 등껍질 (초록 돔 + 테두리 림 + 마디 돌기)
+    const shellColor = conf.shellColor || '#3f7c4c';
+    const shellMat = clay(shellColor, { roughness: 0.92 });
+    const shellRimMat = clay(shade(shellColor, 0.08), { roughness: 0.9 });
+    const shell = ball(bodyR * 0.9, shellMat, 0, bodyR * 1.05, -bodyR * 0.52, 16);
+    shell.scale.set(0.96, 1.1, 0.65);
+    shell.name = 'turtleShell';
+    bodyGroup.add(shell);
+
+    const rim = new THREE.Mesh(new THREE.TorusGeometry(bodyR * 0.74, 0.034 * scale, 6, 16), shellRimMat);
+    rim.position.set(0, bodyR * 1.05, -bodyR * 0.58);
+    rim.rotation.x = Math.PI / 2;
+    bodyGroup.add(rim);
+
+    for (let i = 0; i < 3; i += 1) {
+      const plate = ball(0.046 * scale, shellRimMat, (i - 1) * 0.09 * scale, bodyR * (1.05 + (i === 1 ? 0.05 : -0.04)), -bodyR * 0.82, 8);
+      bodyGroup.add(plate);
+    }
   }
   if (kind === 'pickle') {
     // 오이/피클 돌기

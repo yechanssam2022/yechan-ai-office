@@ -15,7 +15,7 @@ export const PERSONAS = [
     tagline: '학교 현장에서 내일 바로 쓰는 순서와 준비물',
   },
   {
-    id: 'muse', name: '뮤즈', emoji: '🎨', color: '#d98fa6',
+    id: 'muse', name: '느림표', emoji: '🐢', color: '#439b62',
     lens: '인스타·스레드·릴스 콘텐츠 & SNS 성장',
     tagline: '@setstudioo 콘텐츠 기획과 성장 전략',
   },
@@ -153,7 +153,7 @@ export function buildAssignments(adopted, question) {
       steps: ['대상(학년·인원)과 수업 장면 확정', '준비물·인쇄·배포 순서 체크리스트', '수업 뒤 회수·피드백 정리'],
     },
     muse: {
-      owner: '뮤즈', emoji: '🎨', color: '#d98fa6', title: '인스타·스레드·릴스 콘텐츠',
+      owner: '느림표', emoji: '🐢', color: '#439b62', title: '인스타·스레드·릴스 콘텐츠',
       steps: ['릴스 3컷 구성(첫 3초 훅 포함)', '스레드 3개 + 피드 카드 문구', '업로드 요일·시간 정하고 예약'],
     },
     claude: {

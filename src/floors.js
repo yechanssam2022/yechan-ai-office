@@ -17,9 +17,9 @@ export const FLOORS = [
     desc: '대표 자리 · 송산초 급식 보드 · 종합 달력/결재 대기 · 달붕이 비서 데스크',
   },
   {
-    n: 6, key: 'meeting', name: '회의실', sub: '피클 · 뮤즈 · 클로드 · 지피티 4자 비교',
+    n: 6, key: 'meeting', name: '회의실', sub: '피클 · 느림표 · 클로드 · 지피티 4자 비교',
     emoji: '🧭', public: false,
-    desc: '한 번 묻고 네 관점을 비교해 대표가 채택하는 합동 회의실',
+    desc: '매일 아침 07:00 정기회의 · 수시 호출 상시 가능 · 4자 비교 합동 회의실',
   },
   {
     n: 5, key: 'gpt', name: '지피티', sub: 'ChatGPT · Codex 전용실',
@@ -32,9 +32,9 @@ export const FLOORS = [
     desc: '코드·구조·검증 · Claude Code 브리지 연결',
   },
   {
-    n: 3, key: 'muse', name: '뮤즈', sub: '인스타·스레드·릴스 · SNS 성장',
-    emoji: '🎨', public: false,
-    desc: '인스타그램(@setstudioo)·스레드·릴스 콘텐츠 기획과 SNS 성장을 맡아요',
+    n: 3, key: 'muse', name: '뮤즈 (느림표)', sub: '인스타·스레드·릴스 · SNS 성장',
+    emoji: '🐢', public: false,
+    desc: '느림표의 집무실 · 인스타그램(@setstudioo)·스레드·릴스 콘텐츠 기획과 성장을 전담해요',
   },
   {
     n: 2, key: 'pickle', name: '피클', sub: '달붕이 & 피클 비서실',

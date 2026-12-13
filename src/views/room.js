@@ -10,11 +10,11 @@ import { personaOf } from '../lib/agenda.js';
 
 const ROOMS = {
   3: {
-    key: '3f', persona: 'muse', title: '🎨 3F 뮤즈 전용실', sub: '인스타·스레드·릴스 콘텐츠 & SNS 성장',
-    desc: '인스타그램 @setstudioo · 스레드 · 릴스 기획과 성장 전략을 맡는 방이에요. 아이디어를 던지면 콘텐츠 구성·카피·업로드 순서로 정리해 드려요.',
+    key: '3f', persona: 'muse', title: '🐢 3F 느림표 전용실', sub: '인스타·스레드·릴스 콘텐츠 & SNS 성장',
+    desc: '인스타그램 @setstudioo · 스레드 · 릴스 기획과 성장을 전담하는 느림표(뮤즈)의 전용실이에요. 아이디어를 던지면 콘텐츠 구성·카피·업로드 순서로 정리해 드려요.',
     prompts: ['이번 주 릴스 3편 기획해 줘', '스레드에 올릴 짧은 글 5개', '인스타 프로필·하이라이트 정리', '다음 주 콘텐츠 캘린더 짜 줘'],
     placeholder: '예: 받아쓰기 학습지 홍보 릴스 기획해 줘',
-    bridge: '4F/5F/6F 브리지가 켜져 있으면 뮤즈도 PC에서 자동으로 답해요.',
+    bridge: '느림표 브리지(rooms/3f-muse/ 또는 bridge/)를 통해 인스타·스레드 기획을 주고받아요.',
   },
   4: {
     key: '4f', persona: 'claude', title: '🛠 4F 클로드 전용실', sub: '개발 · 분석 · Claude Code 브리지',
