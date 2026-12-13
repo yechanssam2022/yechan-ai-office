@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>예찬쌤의 AI 비서실</title>
-  <meta name="description" content="일정관리·블로그 관리 비서가 함께 일하는 3D AI 비서실. 느린학습자 배움연구소의 나만의 비서실.">
+  <meta name="description" content="8층 3D AI 비서실. 1층 카페·8층 스카이라운지 자료실은 누구나, 2층~7층 업무는 예찬쌤 전용.">
   <meta name="theme-color" content="#f6e9da">
   <meta name="color-scheme" content="light">
   <meta name="apple-mobile-web-app-capable" content="yes">
@@ -24,13 +24,14 @@
         <span class="brand-mark" aria-hidden="true">🏢</span>
         <div class="brand-text">
           <h1>예찬쌤의 AI 비서실</h1>
-          <p>느린학습자 배움연구소 · 나만의 3D 비서실</p>
+          <p>8층 3D 빌딩 · 느린학습자 배움연구소</p>
         </div>
       </div>
       <div class="topbar-actions">
         <button id="connection-pill" class="pill warn" type="button" title="연결 상태">
-          <i></i>연결 대기 (데모 모드)
+          <i></i>연결 대기
         </button>
+        <button id="login-btn" class="btn primary small hidden" type="button">🔐 예찬쌤 로그인</button>
         <button id="director-btn" class="btn ghost small director-btn" type="button" aria-label="소장실 — 새 비서·새 업무 추천" title="소장실 — 새 비서·새 업무 추천">
           <span class="director-btn-icon" aria-hidden="true">👔</span><span class="director-btn-label">소장</span>
         </button>
@@ -41,17 +42,48 @@
     </header>
 
     <main class="layout">
-      <section class="office-panel" aria-label="3D 비서실">
-        <div id="office3d" class="office-canvas"></div>
-        <button id="overview-calendar-btn" class="overview-cal-btn" type="button" aria-label="종합 달력 및 할 일 열기" title="개인일정·학교행사·할 일 한눈에 보기">📅 종합 달력</button>
-        <div id="bubbles" class="bubble-layer" aria-live="polite"></div>
-        <div id="office-fallback" class="office-fallback hidden"></div>
-        <div class="office-hint">책상·소장을 눌러 보기 · 드래그로 회전 · 휠/핀치로 확대</div>
-        <div class="status-legend" aria-hidden="true">
-          <span><i style="background:#c9a78c"></i>대기</span>
-          <span><i style="background:#43a596"></i>진행 중</span>
-          <span><i style="background:#e0a13a"></i>검토 대기</span>
-          <span><i style="background:#6aa86f"></i>완료</span>
+      <aside class="floor-rail" id="floor-rail" aria-label="층별 안내">
+        <div class="rail-head">
+          <span class="rail-title">층별 안내</span>
+          <span class="rail-sub">ELEVATOR</span>
+        </div>
+        <div class="rail-list" id="floor-list"></div>
+        <div class="rail-now"><span>현재 층</span><strong id="floor-now">1F</strong></div>
+      </aside>
+
+      <section class="office-panel" aria-label="8층 3D AI 비서실">
+        <div class="office-head">
+          <div class="office-head-text">
+            <span class="office-eyebrow" id="floor-eyebrow">1F · CAFE</span>
+            <div class="office-title-row">
+              <h2 id="floor-title">1F 카페</h2>
+              <span id="floor-state" class="floor-state open">누구나 입장</span>
+            </div>
+            <p class="office-sub" id="floor-sub">누구나 입장 가능 · 공개 방명록</p>
+            <p class="office-desc" id="floor-desc">따뜻한 우드 카페 · 방명록 · 자료신청방</p>
+          </div>
+          <div class="office-head-actions">
+            <button type="button" id="cafe-link-btn" class="btn ghost small">🔗 1층 카페 링크 복사</button>
+          </div>
+        </div>
+        <div class="office-stage" id="office-stage">
+          <div id="office3d" class="office-canvas"></div>
+          <div id="bubbles" class="bubble-layer" aria-live="polite"></div>
+          <div id="office-fallback" class="office-fallback hidden"></div>
+          <button id="overview-calendar-btn" class="overview-cal-btn" type="button" aria-label="종합 달력 및 할 일 열기" title="개인일정·학교행사·할 일 한눈에 보기">📅 종합 달력</button>
+          <div id="live-panel" class="live-panel"></div>
+          <div id="elevator-overlay" class="elevator-overlay hidden" aria-live="polite"></div>
+          <div id="cafe-joystick" class="cafe-joystick hidden" aria-hidden="true">
+            <div class="joystick-ring"><div id="cafe-joystick-knob" class="joystick-knob"></div></div>
+            <span>WALK</span>
+          </div>
+          <div class="office-hint" id="office-hint">바닥을 눌러 걷기 · 방향키/WASD · 엘리베이터로 층 이동</div>
+          <div class="status-legend" id="status-legend" aria-hidden="true">
+            <span><i style="background:#c9a78c"></i>대기</span>
+            <span><i style="background:#43a596"></i>진행 중</span>
+            <span><i style="background:#e0a13a"></i>검토 대기</span>
+            <span><i style="background:#6aa86f"></i>완료</span>
+          </div>
         </div>
       </section>
 
@@ -65,6 +97,7 @@
               <span id="assistant-role">비서를 추가해 주세요</span>
             </div>
           </div>
+          <div id="floor-head" class="floor-head hidden"></div>
           <div class="drawer-head-actions">
             <label class="status-control">
               <span>상태</span>

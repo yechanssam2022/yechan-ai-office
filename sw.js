@@ -3,7 +3,7 @@
  * - 웹 푸시 수신/표시
  * CDN(Three.js, Supabase)은 캐시 우선 + 백그라운드 갱신으로 처리합니다.
  */
-const VERSION = 'ai-office-v1.3.14';
+const VERSION = 'ai-office-v1.4.0';
 const CORE_CACHE = VERSION + '-core';
 const RUNTIME_CACHE = VERSION + '-runtime';
 
@@ -16,6 +16,9 @@ const CORE_ASSETS = [
   './src/app.js',
   './src/config.js',
   './src/office3d.js',
+  './src/floors.js',
+  './src/three/diorama.js',
+  './src/three/nav.js',
   './src/assistants/registry.js',
   './src/lib/store.js',
   './src/lib/date-parser.js',
@@ -23,9 +26,18 @@ const CORE_ASSETS = [
   './src/lib/schedule-utils.js',
   './src/lib/ui.js',
   './src/lib/avatar.js',
+  './src/lib/cafe-data.js',
+  './src/lib/room-chat.js',
+  './src/lib/agenda.js',
   './src/lib/school-meal.js',
   './src/lib/school-schedule.js',
   './src/views/chat.js',
+  './src/views/cafe.js',
+  './src/views/library.js',
+  './src/views/room.js',
+  './src/views/meeting.js',
+  './src/views/ceo.js',
+  './src/views/requests.js',
   './src/views/board.js',
   './src/views/schedule.js',
   './src/views/blog.js',

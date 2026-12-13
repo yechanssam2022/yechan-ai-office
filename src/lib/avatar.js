@@ -14,9 +14,9 @@ import {
   CHARACTER_ACCESSORY_ORDER,
 } from '../config.js';
 
-const ROLE_DEFAULT_STYLES = { schedule: 'classic', blog: 'bob' };
+const ROLE_DEFAULT_STYLES = { schedule: 'classic', blog: 'bob', school_event: 'parted', todo: 'ponytail', writing: 'ponytail', worksheet: 'glasses_pro' };
 
-/* 소장님(소장실 주인) 모습: 남성 오피스 룩 — 깔끔한 숏컷·정장 재킷·넥타이 */
+/* 대표(예찬쌤) 모습: 크림 곰돌이 + 안경 + 넥타이 */
 export const DIRECTOR_AVATAR = { style: 'classic', accessory: 'necktie', color: '#39435e' };
 
 /** 3D 장면이 그리는 소장 캐릭터용 가짜 비서 정보 (남자 소장 = 예찬쌤) */

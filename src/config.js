@@ -67,41 +67,27 @@ export const ASSISTANT_COLORS = [
   '#8bb86a', '#b08d74', '#6fa8c9', '#c97b6a', '#9a8ac9',
 ];
 
-/* ── 3D 캐릭터(사람) 꾸미기 ───────────────────────────────────
- * 동물·로봇이 아니라 실제 사무실 동료처럼 보이는 5가지 사람 스타일입니다.
- * 각 스타일은 헤어스타일·옷차림·실루엣이 모두 다릅니다.
+/* ── 3D 클레이 마스코트 꾸미기 ────────────────────────────────
+ * 2026-12-13 캐릭터 전면 개편: 사람 동료 → 말랑한 클레이 마스코트.
+ * 저장 키(style)는 예전 데이터와 호환되도록 그대로 두고, 모습만 마스코트로 바뀝니다.
+ *   classic = 곰돌이 · bob = 토끼 · ponytail = 여우 · parted = 고양이 · glasses_pro = 새싹
  * 선택값은 assistants.automation_rules.avatar = { style, accessory } 에 저장됩니다.
  */
 export const CHARACTER_STYLES = {
   classic: {
-    label: '깔끔한 숏컷',
-    emoji: '🧑‍💼',
-    summary: '셔츠 + 재킷',
-    description: '짧게 정돈한 숏컷에 셔츠와 재킷을 갖춰 입은 단정한 오피스 룩',
+    label: '곰돌이', emoji: '🐻', summary: '노란 곰돌이', description: '둥근 귀와 볼터치가 귀여운 노란 곰돌이 마스코트',
   },
   bob: {
-    label: '단발 오피스',
-    emoji: '👩‍💼',
-    summary: '카라 블라우스 + 자켓',
-    description: '턱선에 닿는 단발에 카라 블라우스와 오픈 자켓, 펜슬 스커트 룩',
+    label: '토끼', emoji: '🐰', summary: '연보라 토끼', description: '긴 귀가 살랑거리는 연보라 토끼 마스코트',
   },
   ponytail: {
-    label: '포니테일',
-    emoji: '🧑‍🦱',
-    summary: '가디건 + 스마트 캐주얼',
-    description: '한쪽으로 묶은 포니테일에 오픈 가디건을 걸친 편안한 스마트 캐주얼',
+    label: '여우', emoji: '🦊', summary: '주황 여우', description: '뾰족한 귀와 복슬 꼬리가 매력인 주황 여우',
   },
   parted: {
-    label: '가르마 펌',
-    emoji: '🧑‍🏫',
-    summary: '니트 + 재킷',
-    description: '가운데 가르마로 넘긴 웨이브 헤어에 포근한 크루넥 니트를 입은 룩',
+    label: '고양이', emoji: '🐱', summary: '복숭아 고양이', description: '수염과 동그란 코가 귀여운 복숭아 고양이',
   },
   glasses_pro: {
-    label: '안경 쓴 매니저',
-    emoji: '🤓',
-    summary: '둥근 안경 + 셔츠·조끼',
-    description: '둥근 안경을 쓴 연구원·매니저. 셔츠 위에 조끼를 입은 단정한 룩',
+    label: '새싹', emoji: '🌱', summary: '민트 새싹', description: '머리 위 새싹이 쏙 올라온 민트 새싹 마스코트',
   },
 };
 
