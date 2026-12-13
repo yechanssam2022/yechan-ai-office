@@ -12,7 +12,7 @@
  * ⚠️ service_role(비밀) 키는 절대 여기에 넣지 마세요. anon key만 사용합니다.
  */
 export const APP_CONFIG = {
-  officeTitle: '예찬쌤의 AI 비서실',
+  officeTitle: '쌤작업실 X 느린학습자 배움연구소',
   ownerName: '예찬쌤',
   blogName: '느린학습자 배움연구소',
   blogUrl: 'https://blog.naver.com/yechanssam',

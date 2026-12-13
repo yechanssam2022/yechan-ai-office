@@ -45,12 +45,13 @@ const app = {
   notified: new Set(),
   focus: { active: false, until: null, directive: '', mode: 'work' },
   drawerExpanded: false,
+  officeExpanded: false,
   floor: 1,
   cafeTab: 'guestbook',
   avatar: null,
   draftAvatar: null,
   pendingRequests: 0,
-  liveCollapsed: false,
+  liveCollapsed: typeof window !== 'undefined' && window.innerWidth <= 980,
   elevatorOpen: false,
 };
 
@@ -150,6 +151,7 @@ function cacheElements() {
   els.viewRoot = document.getElementById('view-root');
   els.layout = document.querySelector('.layout');
   els.drawerExpand = document.getElementById('drawer-expand-btn');
+  els.officeExpand = document.getElementById('office-expand-btn');
   els.office = document.getElementById('office3d');
   els.officeStage = document.getElementById('office-stage');
   els.bubbles = document.getElementById('bubbles');
@@ -195,6 +197,7 @@ function bindChrome() {
     else openSetupHelp();
   });
   if (els.drawerExpand) els.drawerExpand.addEventListener('click', () => setDrawerExpanded(!app.drawerExpanded));
+  if (els.officeExpand) els.officeExpand.addEventListener('click', () => setOfficeExpanded(!app.officeExpanded));
   els.assistantSelect.addEventListener('change', () => selectAssistant(els.assistantSelect.value));
   els.statusSelect.addEventListener('change', async () => {
     const assistant = selectedAssistant();
@@ -638,6 +641,7 @@ function bindMovement() {
 
 function setDrawerExpanded(expanded) {
   app.drawerExpanded = !!expanded;
+  if (app.drawerExpanded && app.officeExpanded) setOfficeExpanded(false);
   if (els.layout) els.layout.classList.toggle('drawer-expanded', app.drawerExpanded);
   if (!els.drawerExpand) return;
   els.drawerExpand.setAttribute('aria-pressed', app.drawerExpanded ? 'true' : 'false');
@@ -649,6 +653,25 @@ function setDrawerExpanded(expanded) {
   if (icon) icon.textContent = app.drawerExpanded ? '🏢' : '⤢';
   if (text) text.textContent = app.drawerExpanded ? '사무실' : '크게';
   if (!app.drawerExpanded && app.office && typeof app.office.resize === 'function') {
+    requestAnimationFrame(() => app.office.resize());
+  }
+}
+
+function setOfficeExpanded(expanded) {
+  app.officeExpanded = !!expanded;
+  if (app.officeExpanded && app.drawerExpanded) setDrawerExpanded(false);
+  if (els.layout) els.layout.classList.toggle('office-expanded', app.officeExpanded);
+  if (els.officeExpand) {
+    els.officeExpand.setAttribute('aria-pressed', app.officeExpanded ? 'true' : 'false');
+    const label = app.officeExpanded ? '채팅·패널 다시 보기' : '3D 화면 크게 보기';
+    els.officeExpand.setAttribute('aria-label', label);
+    els.officeExpand.title = label;
+    const icon = els.officeExpand.querySelector('.expand-icon');
+    const text = els.officeExpand.querySelector('.expand-label');
+    if (icon) icon.textContent = app.officeExpanded ? '💬' : '⤢';
+    if (text) text.textContent = app.officeExpanded ? '채팅' : '크게';
+  }
+  if (app.office && typeof app.office.resize === 'function') {
     requestAnimationFrame(() => app.office.resize());
   }
 }
