@@ -266,7 +266,7 @@ function openLoginModal(opts = {}) {
     content:
       '<div class="security-modal-note">3D 비서실 8개 층은 로그인 없이도 구경할 수 있어요. 다만 개인 일정·할 일·채팅·블로그·자료신청 열람은 로그인 후에만 열립니다.</div>' +
       '<form class="form" id="login-form">' +
-        '<label class="field"><span>이메일</span><input type="email" name="email" required autocomplete="email" placeholder="yechanssam2022@gmail.com"></label>' +
+        '<label class="field"><span>이메일</span><input type="email" name="email" required autocomplete="off" placeholder="이메일 주소를 입력하세요"></label>' +
         '<label class="field"><span>비밀번호</span><input type="password" name="password" autocomplete="current-password" placeholder="매직링크를 쓰면 비워 두세요"></label>' +
         '<div class="auth-actions"><button type="submit" class="btn primary">비밀번호로 로그인</button>' +
         '<button type="button" class="btn ghost" id="send-magic">로그인 링크 받기</button></div>' +
