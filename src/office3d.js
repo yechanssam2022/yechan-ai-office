@@ -2150,7 +2150,7 @@ export class OfficeScene {
       ctx.group.add(cyl(0.08, 0.11, 0.26, clay(C.glass, { opacity: 0.42, transparent: true, roughness: 0.08 }), x, 0.92, -3.42, 12));
       ctx.group.add(cyl(0.07, 0.07, 0.1, clay(col, { opacity: 0.9, roughness: 0.9 }), x, 0.83, -3.42, 12));
     });
-    this._wallSign(ctx, '피클 실험실', 'IDEA LAB', 1.95, 2.3, -4.3, { w: 1.4, h: 0.34, bg: '#2f4433', fg: '#f2f8ec', accent: '#c6dfb4', border: true });
+    // '피클 실험실' 팻말 제거 요청 반영 (2026-12-14)
 
     // (3) 탕비실 (오른쪽 뒤) · 휴게실 (오른쪽 앞) — 소파 앞 파티션 없음
     this._pantryZone(ctx, { x1: 3.8, x2: 6.35, z1: -4.15, z2: -2.6, noSlat: true });
