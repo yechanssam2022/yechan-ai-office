@@ -266,10 +266,10 @@ a { color: var(--teal); }
   position: absolute;
   left: 0; top: 0;
   transform: translate(-50%, -100%);
-  max-width: 136px;
-  padding: 6px 9px 7px;
+  max-width: 172px;
+  padding: 7px 11px 8px;
   border-radius: 13px 13px 13px 4px;
-  background: rgba(255, 252, 246, 0.97);
+  background: rgba(255, 253, 248, 0.98);
   border: 1px solid var(--line);
   box-shadow: 0 4px 12px rgba(111, 82, 55, 0.14);
   text-align: left;
@@ -293,11 +293,11 @@ a { color: var(--teal); }
 
 .speech-bubble .bubble-name {
   display: block;
-  font-size: 8.5px;
+  font-size: 9.5px;
   font-weight: 700;
-  color: var(--muted);
+  color: #7a6a58;
   letter-spacing: 0.01em;
-  margin-bottom: 1px;
+  margin-bottom: 2px;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -308,9 +308,10 @@ a { color: var(--teal); }
   -webkit-line-clamp: 3;
   -webkit-box-orient: vertical;
   overflow: hidden;
-  font-size: 10.5px;
-  line-height: 1.32;
-  color: var(--ink-soft);
+  font-size: 12.5px;
+  font-weight: 700;
+  line-height: 1.34;
+  color: #111827;
   word-break: keep-all;
 }
 
@@ -3034,17 +3035,35 @@ a { color: var(--teal); }
 .live-panel.public .live-sub { color: var(--muted); }
 
 /* ── 엘리베이터 층 선택 ─────────────────────────────────── */
-.elevator-overlay { position: absolute; inset: 0; z-index: 6; display: flex; align-items: flex-end; justify-content: center; padding: 16px; pointer-events: none; }
+.elevator-overlay {
+  position: absolute; inset: 0; z-index: 30;
+  display: flex; align-items: center; justify-content: center;
+  padding: 16px;
+  pointer-events: none;
+}
 .elevator-card {
   pointer-events: auto; width: min(520px, 100%);
+  max-height: calc(100% - 16px);
+  overflow-y: auto;
   border-radius: 20px; padding: 12px;
-  background: rgba(30, 33, 42, 0.82);
+  background: rgba(30, 33, 42, 0.9);
   border: 1px solid rgba(255, 255, 255, 0.16);
   box-shadow: 0 18px 40px rgba(28, 20, 14, 0.35);
   color: #f7f2ea;
   backdrop-filter: blur(14px);
   -webkit-backdrop-filter: blur(14px);
   animation: popIn 0.16s ease;
+}
+/* 엘리베이터를 고르는 동안에는 감정표현 바·조이스틱이 버튼을 가리지 않습니다 */
+.office-stage.elevator-open .cafe-emote-bar,
+.office-stage.elevator-open .cafe-emote-toggle,
+.office-stage.elevator-open .cafe-joystick,
+.office-stage.elevator-open .sky-time-toggle,
+.office-stage.elevator-open .office-hint,
+.office-stage.elevator-open .status-legend {
+  visibility: hidden;
+  opacity: 0;
+  pointer-events: none;
 }
 .elevator-head { display: flex; align-items: center; gap: 9px; padding: 2px 4px 10px; }
 .elevator-head span { font-size: 20px; }
@@ -3067,6 +3086,17 @@ a { color: var(--teal); }
 .ename { font-size: 9.5px; opacity: 0.9; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
 .elock { font-size: 9px; }
 .elevator-note { margin: 8px 4px 2px; font-size: 9.5px; color: #c9c3b8; }
+
+/* 좁은 화면에서는 3D 화면 안에 갇히지 않고 화면 전체에 띄웁니다 */
+@media (max-width: 980px) {
+  .elevator-overlay {
+    position: fixed;
+    z-index: 60;
+    padding: 14px;
+    background: rgba(32, 26, 20, 0.34);
+  }
+  .elevator-card { max-height: min(76vh, 560px); }
+}
 
 /* ── 조이스틱 ───────────────────────────────────────────── */
 .cafe-joystick { position: absolute; right: 16px; bottom: 48px; z-index: 5; display: flex; flex-direction: column; align-items: center; gap: 3px; touch-action: none; }

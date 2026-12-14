@@ -499,6 +499,9 @@ function openElevatorPicker() {
       (isOwner() ? '' : '<p class="elevator-note">2F~7F는 3D 구경은 자유, 업무 열람은 대표님 로그인 후에 열려요.</p>') +
     '</div>';
   els.elevator.classList.remove('hidden');
+  // 엘리베이터 층 선택 중에는 감정표현 바·조이스틱을 잠시 숨겨 버튼이 가려지지 않게 합니다
+  if (els.officeStage) els.officeStage.classList.add('elevator-open');
+  if (app.emoteOpen) setEmoteOpen(false);
   els.elevator.querySelector('[data-elevator-close]').addEventListener('click', closeElevatorPicker);
   els.elevator.querySelectorAll('[data-elevator-floor]').forEach((btn) => {
     btn.addEventListener('click', () => rideToFloor(Number(btn.getAttribute('data-elevator-floor'))));
@@ -507,6 +510,7 @@ function openElevatorPicker() {
 
 function closeElevatorPicker() {
   app.elevatorOpen = false;
+  if (els.officeStage) els.officeStage.classList.remove('elevator-open');
   if (els.elevator) {
     els.elevator.classList.add('hidden');
     els.elevator.innerHTML = '';
@@ -518,7 +522,7 @@ function rideToFloor(n) {
   if (n === app.floor) return;
   if (app.office && typeof app.office.rideElevator === 'function') {
     app.office.rideElevator(n);
-    setTimeout(() => goFloor(n, { skip3d: true }), 470);
+    setTimeout(() => goFloor(n, { skip3d: true }), 700);
   } else {
     goFloor(n);
   }
@@ -1493,6 +1497,10 @@ async function initOffice() {
         if (tab === 'request' && app.view && app.view.update) app.view.update();
       },
       onElevatorCall: () => openElevatorPicker(),
+      onResident: (name) => {
+        const who = name ? name + ' 비서' : '상주 비서';
+        toast(isOwner() ? who + '가 2F에서 함께 일하고 있어요.' : who + '는 2F에서 일하고 있어요. 업무 내용은 대표님 로그인 후에 볼 수 있어요.', 'info');
+      },
       onMeetingRequest: () => { if (app.floor !== 7) goFloor(7); setTimeout(openMeetingReserveModal, 250); },
       onLibraryItem: (item) => {
         if (item) openLibraryItemModal(app, item);
@@ -1576,7 +1584,13 @@ function renderBubbles() {
 }
 
 function positionBubbles(points) {
-  (points || []).forEach((point) => {
+  const list = points || [];
+  if (!list.length) {
+    // 좌표가 없을 때(엘리베이터 이동 중·층 전환)는 말풍선을 모두 숨깁니다
+    els.bubbles.querySelectorAll('.speech-bubble').forEach((el) => { el.style.opacity = '0'; });
+    return;
+  }
+  list.forEach((point) => {
     const el = els.bubbles.querySelector('[data-bubble-id="' + CSS.escape(point.id) + '"]');
     if (!el) return;
     if (!point.visible || point.y < 0 || String(point.id) !== String(app.bubbleVisibleId)) {

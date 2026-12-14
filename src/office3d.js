@@ -36,6 +36,20 @@ export const STYLE_KIND = {
   glasses_pro: 'sprout',
 };
 
+/**
+ * 2F 피클실 기본 상주 비서 6명.
+ * 로그인 전(방문객)이거나 비서 데이터를 아직 못 받은 상태에서도
+ * 2F 책상이 비어 보이지 않도록, 비어 있는 자리를 이 상주 명단으로 채웁니다.
+ */
+export const RESIDENT_STAFF = [
+  { id: 'resident-schedule', name: '일정관리', role: 'schedule', emoji: '📅', color: '#e08a5b', status: '진행 중', kind: 'bear', accessory: 'glasses' },
+  { id: 'resident-blog', name: '블로그관리', role: 'blog', emoji: '📊', color: '#7aa8a0', status: '진행 중', kind: 'bunny', accessory: 'none' },
+  { id: 'resident-school', name: '학교행사', role: 'school_event', emoji: '🏫', color: '#6b9ed4', status: '검토 대기', kind: 'fox', accessory: 'glasses' },
+  { id: 'resident-todo', name: '해야할일', role: 'todo', emoji: '✅', color: '#d49a56', status: '진행 중', kind: 'cat', accessory: 'none' },
+  { id: 'resident-writing', name: '글정리', role: 'writing', emoji: '✍️', color: '#9b7fd4', status: '완료', kind: 'sprout', accessory: 'necktie' },
+  { id: 'resident-worksheet', name: '학습지', role: 'worksheet', emoji: '📝', color: '#e0798c', status: '진행 중', kind: 'turtle', accessory: 'none' },
+];
+
 export const FLOOR_INFO = {
   1: {
     id: 1, num: '1F', name: '카페', sub: '누구나 입장 · 스터디룸 · 공개 방명록',
@@ -397,49 +411,107 @@ function nameSprite(text, color = '#fff6e6') {
   return sprite;
 }
 
-function bubbleSprite(text) {
-  const canvas = makeCanvas(512, 200);
+/* 말풍선 — 글씨를 크고 진하게(먹색) 그리고, 텍스처는 글자별로 한 번만 만들어 재사용 */
+const BUBBLE_CACHE = new Map();
+const BUBBLE_BOX = { w: 512, h: 208, body: 158 };
+
+function bubbleTexture(text) {
+  const key = String(text || '').slice(0, 44);
+  const cached = BUBBLE_CACHE.get(key);
+  if (cached) return cached;
+  const { w: W, h: H, body: bodyH } = BUBBLE_BOX;
+  const canvas = makeCanvas(W, H);
   const ctx = canvas.getContext('2d');
   if (ctx && ctx.fillRect) {
-    ctx.clearRect(0, 0, 512, 200);
-    ctx.fillStyle = 'rgba(255,252,245,0.97)';
-    ctx.strokeStyle = '#e2cfb7';
-    ctx.lineWidth = 4;
+    ctx.clearRect(0, 0, W, H);
+    // 꼬리 먼저, 그 위에 본문 — 본문 아래 테두리가 꼬리 윗선을 덮습니다
+    ctx.fillStyle = 'rgba(255,253,248,0.99)';
+    ctx.strokeStyle = '#d3b997';
+    ctx.lineWidth = 6;
     ctx.beginPath();
-    ctx.moveTo(30, 12);
-    ctx.arcTo(500, 12, 500, 150, 30);
-    ctx.arcTo(500, 150, 12, 150, 30);
-    ctx.arcTo(12, 150, 12, 12, 30);
-    ctx.arcTo(12, 12, 500, 12, 30);
+    ctx.moveTo(W / 2 - 34, bodyH - 6);
+    ctx.lineTo(W / 2, H - 8);
+    ctx.lineTo(W / 2 + 34, bodyH - 6);
     ctx.closePath();
     ctx.fill();
     ctx.stroke();
-    ctx.fillStyle = '#fffbf4';
-    ctx.beginPath();
-    ctx.moveTo(220, 150);
-    ctx.lineTo(256, 184);
-    ctx.lineTo(292, 150);
-    ctx.closePath();
+    rrect(ctx, 6, 6, W - 12, bodyH, 36);
+    ctx.fillStyle = 'rgba(255,253,248,0.99)';
     ctx.fill();
-    ctx.fillStyle = '#4b3a2d';
-    ctx.font = '800 42px ' + FONT;
-    ctx.textAlign = 'center';
-    ctx.textBaseline = 'middle';
+    ctx.strokeStyle = '#d3b997';
+    ctx.lineWidth = 6;
+    ctx.stroke();
+    // 글자 — 여백 최소, 최대 2줄, 진한 먹색
     const words = String(text || '').slice(0, 44).split(' ');
     const lines = [];
     let line = '';
-    words.forEach((w) => {
-      if ((line + ' ' + w).trim().length > 16 && line) { lines.push(line); line = w; }
-      else line = (line + ' ' + w).trim();
+    words.forEach((word) => {
+      if ((line + ' ' + word).trim().length > 9 && line) { lines.push(line); line = word; }
+      else line = (line + ' ' + word).trim();
     });
     if (line) lines.push(line);
-    lines.slice(0, 2).forEach((l, i) => ctx.fillText(l, 256, 60 + i * 40));
+    const shown = lines.slice(0, 2);
+    const fontFor = (px) => '800 ' + px + 'px ' + FONT;
+    let fontPx = 54;
+    ctx.font = fontFor(fontPx);
+    const widest = () => shown.reduce((max, l) => Math.max(max, ctx.measureText(l).width || 0), 0);
+    while (fontPx > 32 && widest() > W - 40) { fontPx -= 2; ctx.font = fontFor(fontPx); }
+    ctx.fillStyle = '#111827';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    const step = Math.min(66, fontPx + 12);
+    const top = bodyH / 2 - ((shown.length - 1) * step) / 2;
+    shown.forEach((l, i) => ctx.fillText(l, W / 2, top + i * step));
   }
-  const sprite = new THREE.Sprite(new THREE.SpriteMaterial({ map: canvasTexture(canvas), transparent: true, depthWrite: false }));
-  sprite.scale.set(1.55, 0.6, 1);
-  sprite.position.y = 1.14;
+  const tex = canvasTexture(canvas);
+  if (BUBBLE_CACHE.size < 48) BUBBLE_CACHE.set(key, tex);
+  return tex;
+}
+
+function bubbleSprite(text) {
+  const sprite = new THREE.Sprite(new THREE.SpriteMaterial({ map: bubbleTexture(text), transparent: true, depthWrite: false }));
+  sprite.scale.set(2.3, 0.92, 1);
+  sprite.position.y = 1.3;
   sprite.name = 'bubble';
   return sprite;
+}
+
+/** 다기 세트 — 주전자 + 찻잔 2개 + 다과 접시 (대표실 접견용) */
+function teaSet() {
+  const g = new THREE.Group();
+  g.name = 'teaSet';
+  const porcelain = clay('#f8f4ec', { roughness: 0.35 });
+  const brass = clay(C.brass, { metalness: 0.5, roughness: 0.32 });
+  g.add(board(0.66, 0.022, 0.42, clay(C.walnut, { roughness: 0.6 }), 0, 0.011, 0, 0.02));
+  // 주전자
+  const pot = new THREE.Group();
+  const body = ball(0.105, porcelain, 0, 0.1, 0, 16);
+  body.scale.set(1, 0.84, 1);
+  pot.add(body);
+  pot.add(cyl(0.042, 0.055, 0.022, porcelain, 0, 0.185, 0, 12));
+  pot.add(ball(0.026, brass, 0, 0.207, 0, 8));
+  const spout = cyl(0.011, 0.019, 0.13, porcelain, 0.105, 0.115, 0, 8);
+  spout.rotation.z = -0.85;
+  pot.add(spout);
+  const handle = new THREE.Mesh(new THREE.TorusGeometry(0.06, 0.01, 6, 12, Math.PI * 1.1), porcelain);
+  handle.position.set(-0.1, 0.12, 0);
+  handle.rotation.z = Math.PI / 2;
+  pot.add(handle);
+  pot.position.set(-0.18, 0.022, 0);
+  g.add(pot);
+  // 찻잔 2개 (받침 + 찻물)
+  [[0.1, -0.1], [0.1, 0.1]].forEach(([x, z]) => {
+    g.add(cyl(0.056, 0.05, 0.012, porcelain, x, 0.028, z, 14));
+    g.add(cyl(0.036, 0.029, 0.05, porcelain, x, 0.058, z, 14));
+    g.add(cyl(0.031, 0.031, 0.008, clay('#c98a5a'), x, 0.077, z, 12));
+  });
+  // 다과 접시 (쿠키 3개)
+  g.add(cyl(0.075, 0.068, 0.012, clay('#efe7da', { roughness: 0.5 }), 0.23, 0.028, 0.02, 16));
+  [[-0.03, 0.0], [0.03, 0.02], [0.0, -0.035]].forEach(([dx, dz]) => {
+    const cookie = cyl(0.024, 0.024, 0.012, clay('#d9a86c'), 0.23 + dx, 0.04, 0.02 + dz, 10);
+    g.add(cookie);
+  });
+  return g;
 }
 
 const FOCUS_TAG_CACHE = new Map();
@@ -688,6 +760,7 @@ export class OfficeScene {
     this.onElevatorCall = options.onElevatorCall || (() => {});
     this.onMeetingRequest = options.onMeetingRequest || (() => {});
     this.onCafeAction = options.onCafeAction || (() => {});
+    this.onResident = options.onResident || (() => {});
 
     this.scene = new THREE.Scene();
     this.clock = new THREE.Clock();
@@ -706,6 +779,7 @@ export class OfficeScene {
     this.selectedRing = null;
     this.restLit = true;
     this._staffSlots = [];
+    this.residents = new Map();
     this.cafe = {
       avatar: null, avatarObj: null, peers: new Map(), joystick: { x: 0, y: 0 },
       lastEmit: 0, rooms: {
@@ -791,12 +865,104 @@ export class OfficeScene {
 
   _buildBuilding() {
     FLOOR_NUMBERS.forEach((n) => this._buildFloor(n));
+    this._buildShaft();
     this.avatarGroup = new THREE.Group();
     this.avatarGroup.name = 'avatarGroup';
     this.scene.add(this.avatarGroup);
     this.peerGroup = new THREE.Group();
     this.peerGroup.name = 'peerGroup';
     this.scene.add(this.peerGroup);
+  }
+
+  /**
+   * 엘리베이터 이동 연출 전용 — 통유리 엘리베이터 칸 + 층별 놋쇠 띠·층 표지판.
+   * 이동 중에는 8개 층을 풀 디테일로 그리지 않고 각 층의 '벽·바닥 껍데기'만 보여 줘서
+   * 지나가는 층이 슬쩍 스쳐 지나가듯 보입니다 (렉 0에 가깝게).
+   */
+  _buildShaft() {
+    const g = new THREE.Group();
+    g.name = 'elevatorShaft';
+    g.visible = false;
+    const brass = clay(C.brass, { metalness: 0.45, roughness: 0.38 });
+    FLOOR_NUMBERS.forEach((n) => {
+      const y = floorY(n);
+      // 층 경계 놋쇠 띠 (앞쪽 모서리)
+      g.add(box(ROOM.width + 0.2, 0.05, 0.05, brass, 0, y + 0.01, HALF_D + 0.16));
+      // 층 표지판 — 지나가며 한눈에 읽힙니다
+      const info = FLOOR_INFO[n];
+      const label = info ? info.num + ' ' + info.name : n + 'F';
+      const tex = signTexture(label, { w: 512, h: 160, bg: '#2b3140', fg: '#fff6e6', accent: '#a9d6c4', border: true });
+      const sign = plane(1.35, 0.42, clay('#ffffff', { map: tex, emissive: '#ffffff', emissiveMap: tex, emissiveIntensity: 0.45 }), -3.95, y + 1.62, HALF_D + 0.19);
+      sign.name = 'shaftSign' + n;
+      g.add(sign);
+    });
+    // 통유리 엘리베이터 칸 (손님과 함께 올라갑니다)
+    const cabin = new THREE.Group();
+    cabin.name = 'rideCabin';
+    cabin.add(board(1.54, 0.09, 1.54, clay(C.cream, { roughness: 0.85 }), 0, 0.045, 0, 0.04));
+    // 천장은 위에서 손님이 보이도록 테두리만 (위에서 내려다보는 화면이라 판을 막으면 안 보입니다)
+    [[0, -0.75], [0, 0.75]].forEach(([, dz]) => cabin.add(box(1.6, 0.05, 0.06, brass, 0, 2.36, dz)));
+    [[-0.75, 0], [0.75, 0]].forEach(([dx]) => cabin.add(box(0.06, 0.05, 1.6, brass, dx, 2.36, 0)));
+    [[-0.73, -0.73], [0.73, -0.73], [-0.73, 0.73], [0.73, 0.73]].forEach(([dx, dz]) => {
+      cabin.add(cyl(0.028, 0.028, 2.34, brass, dx, 1.19, dz, 8));
+    });
+    const glassMat = clay(C.glass, { opacity: 0.14, roughness: 0.08, transparent: true, depthWrite: false, side: THREE.DoubleSide });
+    const front = plane(1.46, 2.2, glassMat, 0, 1.2, 0.73);
+    cabin.add(front);
+    const side = plane(1.46, 2.2, glassMat, -0.73, 1.2, 0);
+    side.rotation.y = Math.PI / 2;
+    cabin.add(side);
+    const back = plane(1.46, 2.2, glassMat, 0, 1.2, -0.73);
+    cabin.add(back);
+    const rail = cyl(0.021, 0.021, 1.32, brass, 0, 1.0, -0.68, 8);
+    rail.rotation.z = Math.PI / 2;
+    cabin.add(rail);
+    cabin.add(ball(0.07, clay('#fff6dc', { emissive: '#ffe2b0', emissiveIntensity: 1.3 }), 0, 2.28, 0, 10));
+    const light = new THREE.PointLight(0xffe6c2, 0.85, 3.4, 1.6);
+    light.position.set(0, 2.1, 0);
+    cabin.add(light);
+    cabin.position.set(-5.95, 0, 0.15);
+    g.add(cabin);
+    this._rideCabin = cabin;
+    this._shaft = g;
+    this.scene.add(g);
+  }
+
+  /** 이동 연출: 각 층은 벽·바닥 껍데기만 남기고, 엘리베이터 칸만 보여 줍니다 */
+  _setRideMode(on) {
+    if (!this._hiddenChildren) this._hiddenChildren = new Map();
+    if (on) {
+      this.floors.forEach((floor) => {
+        const shellName = 'shell' + (floor.def ? floor.def.num : '');
+        floor.group.children.forEach((child) => {
+          if (child.name === shellName) return;
+          if (!this._hiddenChildren.has(child)) this._hiddenChildren.set(child, child.visible);
+          child.visible = false;
+        });
+        // 층 바닥판·받침대는 위에서 내려다볼 때 엘리베이터 칸을 가리므로 벽·몰딩만 남깁니다
+        const shell = floor.group.getObjectByName(shellName);
+        if (shell) {
+          ['floor', 'base', 'rim'].forEach((name) => {
+            const part = shell.getObjectByName(name);
+            if (!part) return;
+            if (!this._hiddenChildren.has(part)) this._hiddenChildren.set(part, part.visible);
+            part.visible = false;
+          });
+        }
+        floor.group.visible = true;
+      });
+      if (this.peerGroup) this.peerGroup.visible = false;
+      if (this._shaft) {
+        this._shaft.visible = true;
+        if (this._rideCabin) this._rideCabin.position.y = floorY(this.currentFloor);
+      }
+    } else {
+      this._hiddenChildren.forEach((visible, child) => { child.visible = visible; });
+      this._hiddenChildren.clear();
+      if (this._shaft) this._shaft.visible = false;
+      if (this.peerGroup) this.peerGroup.visible = true;
+      this.floors.forEach((floor, key) => { floor.group.visible = key === this.currentFloor; });
+    }
   }
 
   _buildFloor(id) {
@@ -1231,6 +1397,64 @@ export class OfficeScene {
     ctx.group.add(sign);
   }
 
+  /**
+   * 7F 대표실 접견 라운지 — 마주 보는 가죽·패브릭 소파, 월넛+대리석 티테이블,
+   * 다기 세트, 고급 러그, 따뜻한 스탠드 조명, 대형 화분까지 갖춘 품격 있는 응접실.
+   */
+  _vipLounge(ctx, o) {
+    const { x1, x2, z1, z2 } = o;
+    const cx = (x1 + x2) / 2;
+    const cz = (z1 + z2) / 2;
+    // 고급 러그 — 짙은 테두리 + 크림 필드
+    this._rug(ctx, cx, cz, Math.min(3.0, x2 - x1), Math.min(2.4, z2 - z1), o.rugBase || '#f0e4d4', o.rugAccent || '#b9976c');
+    // 3인 소파 (뒤쪽) — 룸 안쪽을 바라보고 앉습니다
+    const couch = sofa(o.sofaColor || '#d8c6ae');
+    ctx.add(couch, cx, cz - 0.95, 0);
+    ctx.block(couch, 0.06);
+    // 마주 보는 암체어 2개 (앞쪽) — 소파를 바라봅니다
+    [-0.78, 0.78].forEach((dx, i) => {
+      const chairG = armchair(i ? o.chairColor || '#c9b7a4' : '#d5c4af');
+      ctx.add(chairG, cx + dx, cz + 0.85, Math.PI);
+      ctx.block(chairG, 0.05);
+    });
+    // 중앙 티테이블 — 월넛 프레임 + 대리석 상판 + 다기 세트
+    const table = new THREE.Group();
+    table.name = 'vipTeaTable';
+    table.add(board(1.22, 0.07, 0.76, clay(C.walnut, { roughness: 0.65 }), 0, 0.4, 0, 0.05));
+    table.add(board(1.16, 0.035, 0.7, clay('#ffffff', { map: marbleTexture(), roughness: 0.3 }), 0, 0.45, 0, 0.02));
+    [[-0.5, -0.28], [0.5, -0.28], [-0.5, 0.28], [0.5, 0.28]].forEach(([dx, dz]) => {
+      table.add(cyl(0.028, 0.032, 0.4, clay(C.brass, { metalness: 0.45, roughness: 0.35 }), dx, 0.2, dz, 8));
+    });
+    table.add(board(0.92, 0.03, 0.5, clay(C.walnut, { roughness: 0.7 }), 0, 0.06, 0, 0.02));
+    const tea = teaSet();
+    tea.position.set(0, 0.47, 0);
+    table.add(tea);
+    table.position.set(cx, 0, cz - 0.02);
+    ctx.group.add(table);
+    ctx.block(table, 0.05);
+    // 따뜻한 스탠드 조명 (소파 옆)
+    const lamp = floorLamp('#f7e2c0');
+    ctx.add(lamp, x2 - 0.28, cz - 0.85, 0);
+    ctx.block(lamp, 0.04);
+    const warm = new THREE.PointLight(0xffd9a2, 0.75, 4.4, 1.8);
+    warm.position.set(cx + 0.1, 1.75, cz);
+    ctx.group.add(warm);
+    // 대형 화분 (몬스테라) + 갤러리 액자
+    const big = monstera(1.15);
+    ctx.add(big, x1 + 0.3, z2 - 0.5, 0.4);
+    ctx.block(big, 0.06);
+    const olive = oliveTree(0.9);
+    ctx.add(olive, x2 - 0.3, z1 + 0.42, -0.5);
+    ctx.block(olive, 0.06);
+    const art = this._artFrame(ctx, { x: x1 - 0.06, y: 1.7, z: cz - 0.55, w: 0.9, h: 0.66, color: o.artColor || '#c9a98a', label: 'DALBONGI', yaw: Math.PI / 2 });
+    ctx.group.add(art);
+    // 접견석 표시
+    const sign = wallSign('VIP 접견 라운지', 'PRIVATE LOUNGE', { w: 1.35, h: 0.32, bg: '#3b2f22', fg: '#ffeccd', accent: C.butter, border: true });
+    sign.position.set(x1 - 0.05, 2.42, cz + 0.75);
+    sign.rotation.y = Math.PI / 2;
+    ctx.group.add(sign);
+  }
+
   _desk(ctx, o) {
     const w = o.w || 1.7;
     const d = o.d || 0.8;
@@ -1425,23 +1649,28 @@ export class OfficeScene {
       ride.t += dt;
       if (ride.phase === 'close') {
         ev.target = 0;
-        if (ride.t >= 0.3) {
+        if (ride.t >= 0.24) {
           const from = this.currentFloor;
-          const lo = Math.min(from, ride.target);
-          const hi = Math.max(from, ride.target);
-          // 통유리 엘리베이터 이동 중 지나가는 층들 모두 표시
-          this.floors.forEach((floor, key) => { floor.group.visible = key >= lo && key <= hi; });
-          const dur = Math.max(0.45, Math.abs(ride.target - from) * 0.22);
-          this._elevatorRide = { phase: 'move', t: 0, dur, from, target: ride.target, fromY: floorY(from) + 1.30, toY: floorY(ride.target) + 1.30 };
+          // 렉 방지: 지나가는 층을 전부 풀 디테일로 그리지 않고 가벼운 층간 프레임만 보입니다
+          this._setRideMode(true);
+          const dur = Math.max(0.34, Math.min(0.62, Math.abs(ride.target - from) * 0.08));
+          this._elevatorRide = {
+            phase: 'move', t: 0, dur, from, target: ride.target,
+            fromY: floorY(from) + 1.30, toY: floorY(ride.target) + 1.30,
+          };
         }
       } else if (ride.phase === 'move') {
         ev.target = 0;
-        const k = Math.min(1, ride.t / (ride.dur || 0.7));
+        const k = Math.min(1, ride.t / (ride.dur || 0.6));
         const eased = k < 0.5 ? 2 * k * k : 1 - Math.pow(-2 * k + 2, 2) / 2;
         this._target.y = ride.fromY + (ride.toY - ride.fromY) * eased;
         this._updateCamera(0);
         this._updateFrustum();
+        // 손님도 엘리베이터를 함께 타고 올라갑니다
+        if (this.avatarGroup) this.avatarGroup.position.y = this._target.y - 1.30;
+        if (this._rideCabin) this._rideCabin.position.y = this._target.y - 1.30;
         if (k >= 1) {
+          this._setRideMode(false);
           this.setFloor(ride.target, { instant: true });
           this._elevatorRide = { phase: 'open', t: 0, target: ride.target };
         }
@@ -2520,7 +2749,7 @@ export class OfficeScene {
     greeter.root.rotation.y = -Math.PI / 2;
     greeter.root.add(nameSprite('달붕이 비서', '#e9ffe6'));
     const greetBubble = bubbleSprite('대표님 만남은 저에게!');
-    greetBubble.position.y = 1.2;
+    greetBubble.position.y = 1.34;
     greeter.root.add(greetBubble);
     const greeterChair = chair('#e9dcc6', C.walnut);
     ctx.add(greeterChair, -3.0, 0.15, -Math.PI / 2);
@@ -2559,16 +2788,21 @@ export class OfficeScene {
     ctx.group.add(deskSign);
     ctx.spot(-3.0, 1.6, 0, 'window');
 
-    // (4) 대기 라운지 (왼쪽 앞)
-    this._restZone(ctx, {
-      x1: -6.3, x2: -3.75, z1: 1.9, z2: 4.12, sofaColor: '#cfc2ae',
-      rugBase: '#f3e9d8', rugAccent: '#ddcbb0', lounge: true,
+    // (4) VIP 접견 라운지 (왼쪽 앞) — 마주 보는 소파·대리석 티테이블·다기·러그·스탠드 조명·대형 화분
+    this._vipLounge(ctx, {
+      x1: -6.45, x2: -3.45, z1: 1.5, z2: 4.16,
+      sofaColor: '#d8c6ae', chairColor: '#c9b7a4',
+      rugBase: '#f0e4d4', rugAccent: '#b9976c',
     });
     // (5) 오른쪽 앞 휴게 · 탕비실
     this._restZone(ctx, {
       x1: 4.7, x2: 6.3, z1: 1.9, z2: 4.12, sofaColor: '#d7c5ae',
       rugBase: '#f2e9da', rugAccent: '#dcc9ad',
     });
+    const restTea = teaSet();
+    restTea.position.set(5.5, 0.43, 2.46);
+    restTea.scale.setScalar(0.85);
+    ctx.group.add(restTea);
     this._pantryZone(ctx, { x1: 4.95, x2: 6.4, z1: -4.15, z2: -2.5, noSlat: true });
     this._plantAt(ctx, -6.1, 1.35, 1.0);
     this._plantAt(ctx, 4.35, 4.0, 0.9);
@@ -2968,7 +3202,8 @@ export class OfficeScene {
     const machine = espressoMachine(dir < 0 ? '#b9c6c2' : '#c8c2b6');
     ctx.add(machine, x + dir * 0.05, z - len * 0.24, rot + Math.PI);
     const fr = fridge(0.64, 1.5);
-    ctx.add(fr, x, z + len / 2 + 0.52, dir < 0 ? Math.PI : 0);
+    // 냉장고 문(손잡이)은 벽이 아니라 방 안쪽 — 캐릭터가 서서 문을 열 수 있는 방향으로
+    ctx.add(fr, x, z + len / 2 + 0.52, dir < 0 ? -Math.PI / 2 : Math.PI / 2);
     ctx.block(fr, 0.08);
     [-0.34, 0.32].forEach((dz) => {
       const st = stool('#efe3d2');
@@ -3096,7 +3331,7 @@ export class OfficeScene {
       x: desk.x, z: desk.z, yaw: desk.yaw, kind: 'bear', color: '#f0d6a8',
       accessory: 'glasses', name: '쌤작업실', label: '👔 쌤작업실 대표', status: '진행 중',
     });
-    // 접견 의자 2 + 티테이블
+    // 접견 의자 2 + 다기 세트가 놓인 티테이블 (안쪽 응접)
     [-0.85, 0.85].forEach((dx) => {
       const gch = armchair('#e2d2bd');
       ctx.add(gch, cx + dx, z1 + 2.5, Math.PI);
@@ -3105,6 +3340,13 @@ export class OfficeScene {
     const tea = roundTable(0.4, 0.42, C.walnut);
     ctx.add(tea, cx, z1 + 3.05, 0);
     ctx.block(tea, 0.05);
+    const suiteTea = teaSet();
+    suiteTea.position.set(cx, 0.45, z1 + 3.05);
+    suiteTea.scale.setScalar(0.92);
+    ctx.group.add(suiteTea);
+    const suiteLamp = floorLamp('#f7e0bd');
+    ctx.add(suiteLamp, x1 + 0.55, z1 + 3.0, 0);
+    ctx.block(suiteLamp, 0.04);
     const sh = shelf(1.9, 1.8, 0.34, C.walnut);
     sh.position.set(x1 + 0.28, 0, (z1 + z2) / 2 - 0.2);
     sh.rotation.y = Math.PI / 2;
@@ -3164,6 +3406,87 @@ export class OfficeScene {
       this._removeCharacter(obj);
       this.objects.delete(id);
     });
+    // 비서 데이터가 없거나 적으면(비로그인 방문객·첫 접속) 2F 책상이 비지 않도록 상주 비서로 채웁니다
+    this._syncResidents(incoming);
+  }
+
+  /** 2F 상주 비서 6석 유지 — 실제 비서가 앉은 자리는 건드리지 않습니다 */
+  _syncResidents(incoming = []) {
+    const slots = this._staffSlots.length;
+    if (!slots) return;
+    const realCount = Math.min(incoming.length, slots);
+    const roles = new Set(incoming.map((a) => a.role));
+    const wanted = [];
+    RESIDENT_STAFF.forEach((def) => {
+      if (wanted.length + realCount >= slots) return;
+      if (roles.has(def.role)) return;
+      if (wanted.some((w) => w.id === def.id)) return;
+      wanted.push(def);
+    });
+    const keep = new Set(wanted.map((def) => def.id));
+    Array.from(this.residents.keys()).forEach((id) => {
+      if (keep.has(id)) return;
+      const obj = this.residents.get(id);
+      this._removeCharacter(obj);
+      this.residents.delete(id);
+    });
+    wanted.forEach((def, i) => {
+      const slotIndex = Math.min(slots - 1, realCount + i);
+      let obj = this.residents.get(def.id);
+      if (!obj) {
+        this._createResident(def, slotIndex);
+        return;
+      }
+      const slot = this._staffSlots[slotIndex];
+      if (obj.slotIndex === slotIndex || !slot) return;
+      obj.slotIndex = slotIndex;
+      obj.routine.home = { x: slot.x, z: slot.z, yaw: slot.yaw };
+      obj.routine.mode = 'desk';
+      obj.routine.seated = true;
+      obj.routine.x = slot.x;
+      obj.routine.z = slot.z;
+      obj.routine.yaw = slot.yaw;
+      obj.character.root.position.set(slot.x, 0.4, slot.z);
+      obj.character.root.rotation.y = slot.yaw;
+    });
+  }
+
+  /** 상주 비서 마스코트 — 2F 책상에서 일하는 모습으로 항상 남아 있습니다 */
+  _createResident(def, slotIndex) {
+    const slot = this._staffSlots[slotIndex] || { x: 0, z: 1.5, yaw: 0 };
+    const floor = this.floors.get(2);
+    if (!floor) return null;
+    const mascot = makeMascot({
+      kind: def.kind, color: def.color, accessory: def.accessory, name: def.name, scale: 1,
+    });
+    mascot.root.name = 'resident-' + def.id;
+    const home = { x: slot.x, z: slot.z, yaw: slot.yaw };
+    mascot.root.position.set(home.x, 0.4, home.z);
+    mascot.root.rotation.y = home.yaw;
+    const hit = new THREE.Mesh(
+      new THREE.SphereGeometry(0.34, 8, 6),
+      new THREE.MeshBasicMaterial({ transparent: true, opacity: 0, depthWrite: false })
+    );
+    hit.position.y = 0.55;
+    hit.userData.residentId = def.id;
+    hit.userData.residentName = def.name;
+    mascot.root.add(hit);
+    floor.group.add(mascot.root);
+    floor.pickables.push(hit);
+    this.pickables.push(hit);
+    const obj = {
+      kind: 'staff', resident: true, assistant: Object.assign({}, def), character: mascot, hit,
+      floorId: 2, visiting: null, slotIndex,
+      routine: {
+        mode: 'desk', x: home.x, z: home.z, yaw: home.yaw, home,
+        timer: 1e9, path: null, pathIndex: 0, seated: true, spot: null,
+        phase: this._rng() * Math.PI * 2, status: def.status || '진행 중', idle: 0, napCooldown: 1e9,
+      },
+    };
+    floor.characters.push(obj);
+    this.characters.push(mascot);
+    this.residents.set(def.id, obj);
+    return obj;
   }
 
   _createStaff(assistant, index, kind, avatar, signature) {
@@ -3678,7 +4001,7 @@ export class OfficeScene {
     if (!bubble) {
       bubble = bubbleSprite('냐옹~');
       bubble.name = 'catBubble';
-      bubble.position.set(0, 0.8, 0.1);
+      bubble.position.set(0, 0.95, 0.1);
       cat.add(bubble);
     }
     bubble.visible = true;
@@ -3731,7 +4054,7 @@ export class OfficeScene {
     if (!bubble) {
       bubble = bubbleSprite(text);
       bubble.name = 'greetBubble';
-      bubble.position.y = 1.18;
+      bubble.position.y = 1.32;
       ch.root.add(bubble);
     }
     bubble.material.map = bubbleSprite(text).material.map;
@@ -4344,6 +4667,11 @@ export class OfficeScene {
     const hits = this._raycaster.intersectObjects(targets, false);
     if (!hits.length) return null;
     const hit = hits[0].object;
+    if (hit.userData.residentId) {
+      this.greetAssistant(this.residents.get(hit.userData.residentId));
+      if (this.onResident) this.onResident(hit.userData.residentName || '');
+      return hit;
+    }
     if (hit.userData.assistantId) {
       this.greetAssistant(hit.userData.assistantId);
       this.onSelect(hit.userData.assistantId);
@@ -4451,11 +4779,13 @@ export class OfficeScene {
 
   _reportProjections() {
     if (!this.onProject) return;
+    // 엘리베이터 이동 중에는 층이 가려져 있으니 말풍선 좌표도 보내지 않습니다
+    if (this._elevatorRide) { this.onProject([]); return; }
     const floor = this.floors.get(this.currentFloor);
     if (!floor) return;
     const points = [];
     floor.characters.forEach((obj) => {
-      if (!obj.assistant) return;
+      if (!obj.assistant || obj.resident) return;
       const r = obj.routine;
       const p = this.project(r.x, r.seated ? 1.16 : 0.9, r.z);
       points.push({ id: String(obj.assistant.id), x: p.x, y: p.y, visible: p.visible });
@@ -4710,14 +5040,16 @@ export class OfficeScene {
 
   _decideRoutine(obj, floor) {
     const r = obj.routine;
-    r.timer = 20 + this._rng() * 30;
-    if (obj.kind === 'staff' && !obj.visiting && !this.focus.active && obj.floorId === 2 && this._rng() < 0.24) {
+    // 2F 상주 비서는 책상을 비우지 않습니다 (2F가 비어 보이지 않도록)
+    if (obj.resident) { r.timer = 1e9; return; }
+    r.timer = (obj.kind === 'staff' ? 36 : 20) + this._rng() * (obj.kind === 'staff' ? 46 : 30);
+    if (obj.kind === 'staff' && !obj.visiting && !this.focus.active && obj.floorId === 2 && this._rng() < 0.12 && this._awayStaffCount() < 1) {
       const status = r.status;
       const choices = status === '검토 대기' ? [7, 7, 6]
         : (status === '완료' ? [7, 1, 6, 1]
           : [1, 1, 6, 3, 4, 5]);
       const target = choices[Math.floor(this._rng() * choices.length)];
-      if (target && target !== 2 && this._visitFloor(obj, target, 18 + this._rng() * 16)) return;
+      if (target && target !== 2 && this._visitFloor(obj, target, 12 + this._rng() * 8)) return;
     }
     if (obj.floorId !== 2 && !obj.visiting) return;
     const spots = floor.spots.filter((s) => s.kind !== 'desk');
@@ -4749,6 +5081,13 @@ export class OfficeScene {
       r.mode = 'walk';
       r.seated = false;
     }
+  }
+
+  /** 2F를 비운 비서 수 (한 번에 한 명만 다른 층에 다녀옵니다) */
+  _awayStaffCount() {
+    let count = 0;
+    this.objects.forEach((obj) => { if (obj.floorId !== 2) count += 1; });
+    return count;
   }
 
   /** 다른 캐릭터(아바타 포함)의 몸과 겹치지 않는지 */
@@ -4853,6 +5192,7 @@ export class OfficeScene {
     if (this._unbind) this._unbind();
     if (this._sizeObserver) { this._sizeObserver.disconnect(); this._sizeObserver = null; }
     this.objects.clear();
+    this.residents.clear();
     this.characters.length = 0;
     this.pickables.length = 0;
     this.cafe.peers.clear();
