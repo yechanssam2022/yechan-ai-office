@@ -111,7 +111,7 @@ export function runCli(kind, prompt) {
   let args;
   if (kind === 'codex') {
     const cleanPrompt = String(prompt || '').replace(/[\r\n]+/g, ' ').replace(/"/g, "'").slice(0, 800);
-    args = ['exec', '--skip-git-repo-check', cleanPrompt];
+    args = ['exec', '--dangerously-skip-permissions', '--skip-git-repo-check', cleanPrompt];
   } else {
     const cleanPrompt = String(prompt || '').replace(/[\r\n]+/g, ' ').replace(/"/g, "'").slice(0, 1500);
     args = ['-p', cleanPrompt, '--output-format', 'text'];
