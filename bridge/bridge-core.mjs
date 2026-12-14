@@ -106,15 +106,13 @@ export async function postMessage(room, message) {
 export function runCli(kind, prompt) {
   const isWin = process.platform === 'win32';
   const bin = kind === 'codex' ? (env.CODEX_BIN || 'codex') : (env.CLAUDE_BIN || 'claude');
-  // codex CLI는 non-interactive 모드에서 'codex exec [PROMPT]' 형태로 한 개의 인자를 받습니다.
-  // Windows에서는 여러 줄 프롬프트를 1줄로 정돈하거나 큰따옴표로 감싸서 전달해야 인자 분리 에러가 안 납니다.
+  // Windows cmd(shell: true)에서 >, <, |, &, ^, % 등이 리다이렉션/파이프로 해석되지 않도록 제거
+  const sanitize = (s, max) => String(s || '').replace(/[\r\n]+/g, ' ').replace(/[><|&^%"]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, max);
   let args;
   if (kind === 'codex') {
-    const cleanPrompt = String(prompt || '').replace(/[\r\n]+/g, ' ').replace(/"/g, "'").slice(0, 800);
-    args = ['exec', '--dangerously-skip-permissions', '--skip-git-repo-check', cleanPrompt];
+    args = ['exec', '--skip-git-repo-check', sanitize(prompt, 800)];
   } else {
-    const cleanPrompt = String(prompt || '').replace(/[\r\n]+/g, ' ').replace(/"/g, "'").slice(0, 1500);
-    args = ['-p', cleanPrompt, '--output-format', 'text'];
+    args = ['-p', sanitize(prompt, 1500), '--output-format', 'text'];
   }
   if (config.dryRun) {
     return Promise.resolve('[dry-run] ' + prompt.slice(0, 120) + ' …');
