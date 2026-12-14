@@ -216,6 +216,9 @@ grant select, insert, update, delete on table public.room_messages to authentica
 grant select on table public.cafe_guestbook to anon, authenticated;
 grant insert on table public.cafe_guestbook to anon, authenticated;
 
+-- 피클 비서(service_role) 전체 권한
+grant all on table public.cafe_guestbook, public.cafe_material_requests, public.cafe_meeting_requests, public.library_items, public.room_messages to service_role;
+
 -- ------------------------------------------------------------
 -- 8. 실시간(Realtime) 발행 — 대화방·자료신청 상태
 -- ------------------------------------------------------------
