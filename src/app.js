@@ -1477,6 +1477,13 @@ function restoreFocusMode() { const stored = readStoredFocusMode(); if (stored.a
 
 async function initOffice() {
   try {
+    // 수수고딕(MongSuSuGothicMW) 폰트 준비 대기 후 3D 씬 시작
+    if (document.fonts && document.fonts.load) {
+      try {
+        await document.fonts.load('800 54px SuSuGothicMW');
+        await document.fonts.ready;
+      } catch (e) {}
+    }
     const module = await import('./office3d.js');
     app.office = new module.OfficeScene(els.office, {
       floor: app.floor,

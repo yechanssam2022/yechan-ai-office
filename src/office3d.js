@@ -451,7 +451,7 @@ function bubbleTexture(text) {
     });
     if (line) lines.push(line);
     const shown = lines.slice(0, 2);
-    const fontFor = (px) => '800 ' + px + 'px ' + FONT;
+    const fontFor = (px) => '800 ' + px + 'px "SuSuGothicMW", -apple-system, sans-serif';
     let fontPx = 54;
     ctx.font = fontFor(fontPx);
     const widest = () => shown.reduce((max, l) => Math.max(max, ctx.measureText(l).width || 0), 0);
