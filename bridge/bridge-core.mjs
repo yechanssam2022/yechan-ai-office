@@ -163,8 +163,8 @@ export async function pollRoom(room, persona) {
     return 0;
   }
   const now = Date.now();
-  const bridgeRoles = ['bridge', 'bridge-claude', 'bridge-codex'];
-  const isBridge = (row) => bridgeRoles.indexOf(row.role) >= 0 || /브리지/.test(row.speaker || '');
+  const bridgeRoles = ['bridge', 'bridge-claude', 'bridge-codex', 'claude', 'gpt', 'muse', 'pickle'];
+  const isBridge = (row) => bridgeRoles.indexOf(row.role) >= 0 || /브리지|클로드|지피티|뮤즈|느림표|피클/.test(row.speaker || '');
   let acted = 0;
 
   for (let i = 0; i < rows.length; i += 1) {
@@ -193,7 +193,10 @@ export async function pollRoom(room, persona) {
     try {
       log('[' + room + '] 새 메시지에 답하는 중… "' + String(row.content).slice(0, 40) + '"');
       const reply = await runCli(persona.cli || 'claude', prompt);
-      if (!reply) continue;
+      if (!reply || /Not logged in|login/i.test(reply)) {
+        log('[' + room + '] 로그인 필요 또는 빈 응답이라 단톡방에 올리지 않습니다.');
+        continue;
+      }
       const kind = row.kind === 'question' ? 'answer' : 'message';
       await postMessage(room, { speaker: '@' + persona.name, role: persona.id, kind, content: reply, sessionId: row.session_id });
       log('[' + room + '] 답변을 올렸어요.');
