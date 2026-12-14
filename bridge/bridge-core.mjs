@@ -10,6 +10,11 @@
  *  추가 API 과금 없음: 이미 쓰고 있는 Claude Pro / ChatGPT 구독 CLI만 사용합니다.
  */
 import { spawn } from 'node:child_process';
+import { readFileSync, existsSync } from 'node:fs';
+import { resolve, dirname } from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const __dirname = dirname(fileURLToPath(import.meta.url));
 
 const env = process.env;
 
@@ -144,12 +149,23 @@ export function runCli(kind, prompt) {
   });
 }
 
+function getLocalBlogContext() {
+  const p = resolve(__dirname, 'blog_context.md');
+  if (existsSync(p)) {
+    try { return readFileSync(p, 'utf8'); } catch (e) {}
+  }
+  return '';
+}
+
 function personaPrompt(persona, room, message) {
+  const blogData = getLocalBlogContext();
+  const blogSection = blogData ? ['\n[참고 데이터: 느린학습자 배움연구소 블로그 26편 목록]', blogData.slice(0, 3000), ''].join('\n') : '';
+
   return [
     '[AI 비서실 · ' + room + ' · ' + persona.name + ']',
     '당신은 쌤작업실(충남 당진 송산초 교사, 느린학습자 배움연구소 @setstudioo 운영)의 ' + persona.name + '입니다.',
     '역할: ' + persona.lens,
-    '',
+    blogSection,
     '쌤작업실의 메시지:',
     message,
     '',
