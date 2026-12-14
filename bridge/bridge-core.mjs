@@ -102,21 +102,25 @@ export async function postMessage(room, message) {
   return row;
 }
 
-/** CLI 호출 (Claude Code · Codex) */
+/** CLI 호출 (Claude Code · Codex) — stdin 파이프로 전달해 Windows 인자 깨짐/줄바꿈 분할 방지 */
 export function runCli(kind, prompt) {
   const bin = kind === 'codex' ? (env.CODEX_BIN || 'codex') : (env.CLAUDE_BIN || 'claude');
-  const args = kind === 'codex' ? ['exec', prompt] : ['-p', prompt, '--output-format', 'text'];
+  const args = kind === 'codex' ? ['exec', '-'] : ['-p', '--output-format', 'text'];
   if (config.dryRun) {
     return Promise.resolve('[dry-run] ' + prompt.slice(0, 120) + ' …');
   }
   return new Promise((resolve, reject) => {
-    const child = spawn(bin, args, { stdio: ['ignore', 'pipe', 'pipe'], shell: process.platform === 'win32' });
+    const child = spawn(bin, args, { stdio: ['pipe', 'pipe', 'pipe'], shell: process.platform === 'win32' });
     let out = '';
     let errOut = '';
     const timer = setTimeout(() => {
       child.kill('SIGKILL');
       reject(new Error(bin + ' 응답이 ' + Math.round(config.cliTimeoutMs / 1000) + '초를 넘어 중단했어요.'));
     }, config.cliTimeoutMs);
+    if (child.stdin) {
+      child.stdin.write(String(prompt || ''), 'utf8');
+      child.stdin.end();
+    }
     child.stdout.on('data', (chunk) => { out += chunk.toString(); });
     child.stderr.on('data', (chunk) => { errOut += chunk.toString(); });
     child.on('error', (err) => {
@@ -173,8 +177,8 @@ export async function pollRoom(room, persona) {
     const age = now - new Date(row.created_at).getTime();
     if (age < config.answerAfterMs) continue;
     const later = rows.slice(i + 1);
-    const answered = later.some((r) => isBridge(r) || (row.kind === 'question' && r.kind === 'answer' && r.role === persona.id));
-    if (answered) continue;
+    const answeredByMe = later.some((r) => r.role === persona.id || (r.speaker && r.speaker.indexOf(persona.name) >= 0));
+    if (answeredByMe) continue;
 
     if (row.kind === 'assignment') {
       const prompt = '[역할 분담 실행] ' + row.content + '\n\n위 역할을 실제로 진행한다고 가정하고, 지금 바로 할 수 있는 첫 3단계와 필요한 준비물을 6줄 이내로 정리해 주세요.';
