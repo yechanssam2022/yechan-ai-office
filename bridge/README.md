@@ -85,7 +85,7 @@ node bridge/claude-bridge.mjs
 | 환경 변수 | 기본값 | 설명 |
 | --- | --- | --- |
 | `BRIDGE_ROOMS` | `4f,6f` (클로드) / `5f,6f` (코덱스) | 감시할 방 (`3f`,`4f`,`5f`,`6f`) |
-| `ANSWER_AFTER_SECONDS` | `25` | 예찬쌤 메시지에 답하기까지 기다리는 시간 |
+| `ANSWER_AFTER_SECONDS` | `25` | 쌤작업실 메시지에 답하기까지 기다리는 시간 |
 | `POLL_SECONDS` | `8` | 새 메시지를 확인하는 주기 |
 | `BRIDGE_CLI_TIMEOUT_SECONDS` | `180` | CLI 응답 최대 대기 |
 | `CLAUDE_BIN` / `CODEX_BIN` | `claude` / `codex` | CLI 실행 파일 이름·경로 |
@@ -96,7 +96,7 @@ node bridge/claude-bridge.mjs
 
 ## 4. 무엇을 하나요?
 
-- **4F/5F 방**: 예찬쌤 메시지에 아직 답이 없으면, 25초 뒤 각자의 관점으로 답합니다.
+- **4F/5F 방**: 쌤작업실 메시지에 아직 답이 없으면, 25초 뒤 각자의 관점으로 답합니다.
 - **6F 회의실**: 안건(`question`)이 올라오고 25초 안에 답이 없으면 브리지가 자기 관점 답변(`answer`)을 올립니다.
   (브라우저가 먼저 Gemini로 4개 답변을 만들면 브리지는 조용히 쉽니다.)
 - **역할 분담(`assignment`)**: 채택하면 생기는 `[피클 담당] [뮤즈 담당] …` 카드를 읽고,

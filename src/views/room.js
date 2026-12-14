@@ -85,10 +85,10 @@ export function createRoomView(app, floorNum) {
       return '<div class="room-empty">' + persona.emoji + ' <b>' + persona.name + '</b>에게 첫 메시지를 보내 보세요.<br><small>' + escapeHtml(conf.sub) + '</small></div>';
     }
     return rows.slice(-80).map((row) => {
-      const mine = row.speaker === '예찬쌤';
+      const mine = row.speaker === '쌤작업실';
       const isBridge = /bridge/i.test(row.role || '');
       return '<div class="room-msg' + (mine ? ' mine' : '') + '">' +
-        '<span class="room-msg-who">' + escapeHtml(row.speaker || '예찬쌤') + (isBridge ? ' · 브리지' : '') + '</span>' +
+        '<span class="room-msg-who">' + escapeHtml(row.speaker || '쌤작업실') + (isBridge ? ' · 브리지' : '') + '</span>' +
         '<div class="room-msg-body">' + escapeHtml(row.content || '').replace(/\n/g, '<br>') + '</div>' +
         '<time>' + escapeHtml(shortTime(row.created_at)) + '</time></div>';
     }).join('');
@@ -108,7 +108,7 @@ export function createRoomView(app, floorNum) {
   async function send(text) {
     const content = String(text || '').trim();
     if (!content) return;
-    const res = await sendRoom(conf.key, { speaker: '예찬쌤', role: 'owner', kind: 'message', content }, { token: token() });
+    const res = await sendRoom(conf.key, { speaker: '쌤작업실', role: 'owner', kind: 'message', content }, { token: token() });
     if (!res.ok) { toast(res.error || '보내지 못했어요.', 'error'); return; }
     await load(true);
   }

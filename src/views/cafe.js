@@ -106,7 +106,7 @@ export function createCafeView(app) {
           '<label class="field"><span>원하는 학습지 주제 *</span><input name="topic" maxlength="120" placeholder="예: 받아쓰기 연습, 두 자리 덧셈" required></label>' +
           '<label class="field"><span>설명 (선택)</span><textarea name="detail" rows="3" maxlength="1200" placeholder="원하는 구성·분량·아이 수준을 적어 주세요"></textarea></label>' +
           '<label class="field"><span>받을 연락처 / 이메일 (선택)</span><input name="contact" maxlength="80" placeholder="예: 010-0000-0000 · a@b.com"></label>' +
-          '<p class="cafe-privacy">연락처는 자료 전달에만 쓰고, 이 화면에 공개되지 않아요. 열람은 선생님(예찬쌤)만 합니다.</p>' +
+          '<p class="cafe-privacy">연락처는 자료 전달에만 쓰고, 이 화면에 공개되지 않아요. 열람은 쌤작업실만 합니다.</p>' +
           '<button type="submit" class="btn primary">📚 자료신청 제출하기</button>' +
         '</form>';
     }

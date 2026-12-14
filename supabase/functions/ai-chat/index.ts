@@ -72,10 +72,10 @@ Deno.serve(async (req) => {
       blog: '네이버 블로그 "느린학습자 배움연구소" 데이터 분석·주제 추천 비서.',
       writing: '선생님·학부모·운영진 안내 문구/공지 다듬기 전담 비서. 바로 복사해 쓸 수 있는 완성 문구 제공.',
       worksheet: '맞춤 학습지·활동지 구성 전담 비서. 학습지 부탁이 오면 2초 안에 (1) 학년·수준 (2) 학습 목표 (3) 단계별 활동 구성(도입-연습-적용) (4) 문항 예시·유의점을 바로 표로 정리해 답한다. 실제 A4 인쇄용 PDF·이미지 파일 조립은 총괄 비서(피클)가 이어서 만들어 드린다고 짧게 안내한다.',
-      chief: '예찬쌤 비서실 총괄 중간 비서. 일정·학교행사·할일·안내문 등 어떤 요청이든 파악해서 바로 처리하고 답장.',
+      chief: '쌤작업실 비서실 총괄 중간 비서. 일정·학교행사·할일·안내문 등 어떤 요청이든 파악해서 바로 처리하고 답장.',
     };
 
-    const systemPrompt = `당신은 예찬쌤(충남 당진 송산초 선생님, "느린학습자 배움연구소" 운영)의 AI 비서실 소속 "${assistant_name || '비서'}"입니다.
+    const systemPrompt = `당신은 쌤작업실(충남 당진 송산초 선생님, "느린학습자 배움연구소" 운영)의 AI 비서실 소속 "${assistant_name || '비서'}"입니다.
 현재 한국 시간: ${nowKst} (Asia/Seoul)
 역할: ${roleGuides[role || 'chief'] || roleGuides.chief}
 
@@ -90,7 +90,7 @@ Deno.serve(async (req) => {
 }`;
 
     const historyText = (Array.isArray(history) ? history.slice(-8) : [])
-      .map((m: { sender: string; content: string }) => `${m.sender === 'user' ? '예찬쌤' : '비서'}: ${m.content}`)
+      .map((m: { sender: string; content: string }) => `${m.sender === 'user' ? '쌤작업실' : '비서'}: ${m.content}`)
       .join('\n');
 
     const userPrompt = historyText

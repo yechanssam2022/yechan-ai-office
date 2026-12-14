@@ -234,7 +234,7 @@ export function createScheduleView(app) {
     return role() === 'school_event';
   }
 
-  /** 일정관리 비서: 예찬쌤 개인 일정만 */
+  /** 일정관리 비서: 쌤작업실 개인 일정만 */
   function isPersonalCalendar() {
     return role() === 'schedule';
   }
@@ -467,7 +467,7 @@ export function createScheduleView(app) {
     const headDesc = schoolCal
       ? '학교 행사만 모아 보여 드려요'
       : (isPersonalCalendar()
-        ? '예찬쌤 개인 일정만 보여 드려요 · 학교 행사는 🏫 학교행사 비서에서 따로 봐요'
+        ? '쌤작업실 개인 일정만 보여 드려요 · 학교 행사는 🏫 학교행사 비서에서 따로 봐요'
         : '모든 일정을 보여 드려요');
     const countLabel = schoolCal ? '이번 주 남은 학교 행사' : '이번 주 남은 일정';
     const addLabel = schoolCal ? '+ 새 학교 행사' : '+ 새 일정';

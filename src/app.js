@@ -2,7 +2,7 @@
  * AI 비서실 · 8층 빌딩 메인 앱
  * ------------------------------------------------------------
  *  · 1F 카페 · 8F 스카이라운지(공개) 는 누구나 3D로 구경하고 아바타로 걷습니다.
- *  · 2F~7F 는 3D 구경은 누구나, 업무·일정 데이터는 예찬쌤 로그인 후에만 열립니다.
+ *  · 2F~7F 는 3D 구경은 누구나, 업무·일정 데이터는 쌤작업실 로그인 후에만 열립니다.
  *  · 기존 기능(비서 채팅·업무·일정·블로그·할 일·소장실·급식·푸시)은 그대로입니다.
  */
 import { APP_CONFIG, STATUSES, STATUS_META } from './config.js';
@@ -248,7 +248,7 @@ function ensureOwner() {
 
 function openLoginModal(opts = {}) {
   const modal = openModal({
-    title: '🔐 예찬쌤 로그인',
+    title: '🔐 쌤작업실 로그인',
     subtitle: opts.reason || '2F~7F의 업무·일정·채팅은 대표님만 열람할 수 있어요.',
     content:
       '<div class="security-modal-note">3D 비서실 8개 층은 로그인 없이도 구경할 수 있어요. 다만 개인 일정·할 일·채팅·블로그·자료신청 열람은 로그인 후에만 열립니다.</div>' +
@@ -571,7 +571,10 @@ function openAvatarOnboarding() {
         '<p class="onboard-note">1F 카페와 8F 스카이라운지 자료실은 누구나 구경할 수 있어요. 2F~7F의 업무 자료는 대표님 로그인 후에 열립니다.</p>' +
       '</div>',
     footer: '<button type="button" class="btn ghost" data-skip>그냥 둘러보기</button>' +
-      '<div class="foot-right"><button type="button" class="btn primary" data-enter>AI 비서실 입장하기</button></div>',
+      '<div class="foot-right">' +
+        '<button type="button" class="btn secondary" data-owner-login>🔐 쌤작업실 로그인</button>' +
+        '<button type="button" class="btn primary" data-enter>AI 비서실 입장하기</button>' +
+      '</div>',
   });
   const nameInput = modal.body.querySelector('#onboard-name');
   nameInput.addEventListener('input', () => { draft.name = nameInput.value; });
@@ -589,6 +592,13 @@ function openAvatarOnboarding() {
   };
   rebind();
   modal.footer.querySelector('[data-skip]').addEventListener('click', () => modal.close());
+  const ownerLoginBtn = modal.footer.querySelector('[data-owner-login]');
+  if (ownerLoginBtn) {
+    ownerLoginBtn.addEventListener('click', () => {
+      modal.close();
+      openLoginModal();
+    });
+  }
   modal.footer.querySelector('[data-enter]').addEventListener('click', () => {
     const name = (nameInput.value || '').trim();
     if (!name) { toast('닉네임을 적어 주세요.', 'error'); nameInput.focus(); return; }
@@ -1148,10 +1158,10 @@ function renderSecurityCard() {
     '<div class="security-card">' +
       '<div class="security-icon">🔒</div>' +
       '<h2>' + escapeHtml(f.n + 'F ' + f.name) + ' · 보안 구역</h2>' +
-      '<p class="security-lead">예찬쌤(대표님) 로그인 후 열람 가능</p>' +
+      '<p class="security-lead">쌤작업실 대표님 로그인 후 열람 가능</p>' +
       '<p class="security-desc">이 층의 3D 공간은 자유롭게 둘러볼 수 있어요. 하지만 일정·할 일·채팅·블로그·자료신청 같은 개인 정보는 로그인한 기기에서만 보입니다.</p>' +
       '<div class="security-actions">' +
-        '<button type="button" class="btn primary" data-login>🔐 예찬쌤 로그인</button>' +
+        '<button type="button" class="btn primary" data-login>🔐 쌤작업실 로그인</button>' +
         '<button type="button" class="btn ghost" data-goto="1">☕ 1F 카페</button>' +
         '<button type="button" class="btn ghost" data-goto="8">📚 8F 자료실</button>' +
       '</div>' +

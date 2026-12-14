@@ -2,7 +2,7 @@
  * 👔 소장실 — 새 비서 · 새 업무 추천
  * ------------------------------------------------------------
  *  - 3D 소장실의 소장 캐릭터를 누르거나 상단 "소장" 버튼을 누르면 열립니다.
- *  - 소장이 느린학습자 배움연구소 & 예찬쌤 일상에 맞춰
+ *  - 소장이 느린학습자 배움연구소 & 쌤작업실 일상에 맞춰
  *    · 아직 없는 비서(학습자료 연구 · 가정·행정 · 홍보·콘텐츠)를 원클릭으로 추가
  *    · 지금 바로 맡길 만한 업무를 원클릭으로 "대기" 업무로 등록
  *  - 추천은 화면에서 계산해 보여 주기만 하고, 실제 저장은 버튼을 눌렀을 때만 합니다.
@@ -201,7 +201,7 @@ export async function addDirectorAssistant(app, key) {
     created_at: new Date().toISOString(),
   };
   await app.store.save('assistants', row);
-  toast('달붕이: "' + idea.name + '"을(를) 예찬쌤 소장님 비서실에 들였어요.', 'success', 3800);
+  toast('달붕이: "' + idea.name + '"을(를) 쌤작업실 대표님 비서실에 들였어요.', 'success', 3800);
   if (typeof app.selectAssistant === 'function') app.selectAssistant(row.id);
   return row;
 }
@@ -227,8 +227,8 @@ export async function addDirectorTask(app, index) {
 
 export function openDirectorRecommendations(app) {
   const modal = openModal({
-    title: '👔 소장실 — 예찬쌤 소장님',
-    subtitle: '달붕이가 예찬쌤 소장님께 새 비서·새 업무를 추천드려요.',
+    title: '👔 소장실 — 쌤작업실 대표님',
+    subtitle: '달붕이가 쌤작업실 대표님께 새 비서·새 업무를 추천드려요.',
     wide: true,
     content: '<div id="director-body"></div>',
     footer: '<span class="meta-line">소장님 결재는 버튼 한 번이면 돼요.</span>' +
@@ -249,9 +249,9 @@ export function openDirectorRecommendations(app) {
       '<div class="director-hero">' +
         '<div class="director-hero-mark" aria-hidden="true">👔</div>' +
         '<div class="director-hero-text">' +
-          '<strong>예찬쌤 소장님, 달붕이가 골라 왔어요</strong>' +
+          '<strong>쌤작업실 대표님, 달붕이가 골라 왔어요</strong>' +
           '<p>지금 근무 중인 비서 <b>' + assistants.length + '명</b> · 일하는 중 <b>' + working + '명</b> · 대기 업무 <b>' + pendingCount + '건</b></p>' +
-          '<p class="meta-line">느린학습자 배움연구소와 예찬쌤 일상에 맞춰, 필요한 비서와 이번 주에 바로 맡길 업무를 준비했어요.</p>' +
+          '<p class="meta-line">느린학습자 배움연구소와 쌤작업실 일상에 맞춰, 필요한 비서와 이번 주에 바로 맡길 업무를 준비했어요.</p>' +
         '</div>' +
       '</div>' +
 

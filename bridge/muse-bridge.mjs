@@ -21,7 +21,7 @@ const persona = {
   id: 'muse',
   name: '느림표',
   cli: 'claude', // 기본 CLI 엔진으로 동작하거나 사용자 지정 CLI 연동
-  lens: '인스타·스레드/SNS성장 — @setstudioo 피드·릴스 기획, 3초 훅, 학부모 공감 카피, 소통 전략. 외부 발행은 반드시 대표(예찬쌤) 사전 승인을 거칩니다.',
+  lens: '인스타·스레드/SNS성장 — @setstudioo 피드·릴스 기획, 3초 훅, 학부모 공감 카피, 소통 전략. 외부 발행은 반드시 쌤작업실 대표 사전 승인을 거칩니다.',
 };
 
 loop(rooms, persona);

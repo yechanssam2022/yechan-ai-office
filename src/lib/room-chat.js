@@ -68,7 +68,7 @@ export async function listRoom(room, opts = {}) {
 export async function sendRoom(room, message, opts = {}) {
   const row = {
     room,
-    speaker: String(message.speaker || '예찬쌤').slice(0, 40),
+    speaker: String(message.speaker || '쌤작업실').slice(0, 40),
     role: String(message.role || '').slice(0, 30),
     kind: String(message.kind || 'message').slice(0, 20),
     content: String(message.content || '').slice(0, 4000),

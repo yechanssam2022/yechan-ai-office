@@ -2,7 +2,7 @@
  * 8F 스카이라운지 자료실 — 공개 베스트셀러 서가
  * ------------------------------------------------------------
  *  · 누구나 표지를 눌러 설명을 읽고 자료를 내려받습니다.
- *  · 예찬쌤은 파일·링크와 표지 이미지를 올려 서가를 채웁니다.
+ *  · 쌤작업실은 파일·링크와 표지 이미지를 올려 서가를 채웁니다.
  */
 import { escapeHtml, toast, openModal } from '../lib/ui.js';
 import { listLibraryItems, saveLibraryItem, removeLibraryItem } from '../lib/cafe-data.js';

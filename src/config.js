@@ -13,7 +13,7 @@
  */
 export const APP_CONFIG = {
   officeTitle: '쌤작업실 X 느린학습자 배움연구소',
-  ownerName: '예찬쌤',
+  ownerName: '쌤작업실',
   blogName: '느린학습자 배움연구소',
   blogUrl: 'https://blog.naver.com/yechanssam',
   timezone: 'Asia/Seoul',

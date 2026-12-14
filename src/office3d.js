@@ -74,7 +74,7 @@ export const FLOOR_INFO = {
     public: false, wall: '#efe6d8', slab: '#e0d2bd',
   },
   7: {
-    id: 7, num: '7F', name: '대표실', sub: '쌤작업실 · 예찬쌤',
+    id: 7, num: '7F', name: '대표실', sub: '쌤작업실 · 쌤작업실',
     eyebrow: 'CEO · TEACHER WORKROOM',
     desc: '대표 자리 · 송산초 급식 보드 · 종합 달력/결재 대기 · 소회의실 · 휴게실 · 탕비실',
     public: false, wall: '#efe0cf', slab: '#dfcab1',
@@ -404,7 +404,7 @@ function lockCanvas() {
     ctx.fillText('보안 구역', 256, 196);
     ctx.fillStyle = '#c9d2e0';
     ctx.font = '700 22px ' + FONT;
-    ctx.fillText('예찬쌤 로그인 후 열람', 256, 240);
+    ctx.fillText('쌤작업실 로그인 후 열람', 256, 240);
   }
   return canvas;
 }
@@ -1894,7 +1894,7 @@ export class OfficeScene {
     ctx.pickables.push(mealPick);
 
     const calTex = boardTexture(['오늘 일정 3', '결재 대기 1', '할 일 4', '학교행사 2', '급식 확인', '주간 보고'],
-      { title: '종합 달력 · 결재', sub: '예찬쌤', base: '#fdf4e6' });
+      { title: '종합 달력 · 결재', sub: '쌤작업실', base: '#fdf4e6' });
     const calBoard = wallBoard(calTex, 2.4, 1.45);
     calBoard.position.set(3.0, 1.95, -4.26);
     calBoard.name = 'ceoCalendarBoard';
@@ -1916,7 +1916,7 @@ export class OfficeScene {
     ctx.group.add(board(0.5, 0.03, 0.16, clay('#3b3026'), 0.2, 0.77, -0.98, 0.01));
     this._resident(ctx, {
       x: desk.x, z: desk.z, yaw: desk.yaw, kind: 'bear', color: '#f0d6a8',
-      accessory: 'glasses', name: '예찬쌤', label: '👔 예찬쌤 소장', status: '진행 중',
+      accessory: 'glasses', name: '쌤작업실', label: '👔 쌤작업실 대표', status: '진행 중',
     });
 
     // 책장 + 트로피

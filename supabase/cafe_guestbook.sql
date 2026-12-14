@@ -86,7 +86,7 @@ create index if not exists library_created_idx on public.library_items (created_
 create table if not exists public.room_messages (
   id uuid primary key default gen_random_uuid(),
   room text not null check (room in ('3f', '4f', '5f', '6f', '7f')),
-  speaker text not null default '예찬쌤' check (char_length(speaker) <= 40),
+  speaker text not null default '쌤작업실' check (char_length(speaker) <= 40),
   role text check (char_length(role) <= 30),
   kind text not null default 'message'
     check (kind in ('message', 'question', 'answer', 'adopt', 'assignment', 'worklog')),

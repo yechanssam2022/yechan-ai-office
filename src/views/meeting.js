@@ -147,9 +147,9 @@ export function createMeetingView(app) {
     state.assignments = [];
     state.answers = PERSONAS.map((persona) => ({ persona, text: '', source: 'pending' }));
     render();
-    await sendRoom('6f', { speaker: '예찬쌤', role: 'owner', kind: 'question', content: question, sessionId }, { token: token() });
+    await sendRoom('6f', { speaker: '쌤작업실', role: 'owner', kind: 'question', content: question, sessionId }, { token: token() });
     const answers = await askFour(app, question, {
-      history: (state.rows || []).slice(-4).map((r) => ({ sender: r.speaker === '예찬쌤' ? 'user' : 'assistant', content: r.content })),
+      history: (state.rows || []).slice(-4).map((r) => ({ sender: r.speaker === '쌤작업실' ? 'user' : 'assistant', content: r.content })),
       onAnswer: (answer, index) => {
         state.answers[index] = answer;
         render();
@@ -182,7 +182,7 @@ export function createMeetingView(app) {
     state.assignments = buildAssignments(answer, state.question);
     render();
     await sendRoom('6f', {
-      speaker: '예찬쌤', role: 'owner', kind: 'adopt',
+      speaker: '쌤작업실', role: 'owner', kind: 'adopt',
       content: '대표님 채택 완료 → 6층 합동 회의 시작 · ' + answer.persona.emoji + ' ' + answer.persona.name + ' 안',
       sessionId: state.sessionId,
     }, { token: token() });

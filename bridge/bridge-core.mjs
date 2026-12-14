@@ -3,7 +3,7 @@
  * ------------------------------------------------------------
  *  PC에서 도는 Claude Code / Codex CLI를 Supabase 대화방과 연결합니다.
  *  · 대표님 계정으로 로그인해 room_messages 를 읽고/쓰기 (RLS 통과)
- *  · 예찬쌤 메시지에 아직 답이 없으면 CLI로 답을 만들어 올립니다.
+ *  · 쌤작업실 메시지에 아직 답이 없으면 CLI로 답을 만들어 올립니다.
  *  · 6F 회의실 안건(question)에 답이 없으면 이 브리지가 자기 관점 답변을 올립니다.
  *  · 6F 역할 분담(assignment)은 실행 로그(worklog)로 남깁니다.
  *
@@ -84,7 +84,7 @@ export async function fetchMessages(room, limit = 30) {
 export async function postMessage(room, message) {
   const row = {
     room,
-    speaker: String(message.speaker || '예찬쌤').slice(0, 40),
+    speaker: String(message.speaker || '쌤작업실').slice(0, 40),
     role: String(message.role || '').slice(0, 30),
     kind: String(message.kind || 'message').slice(0, 20),
     content: String(message.content || '').slice(0, 4000),
@@ -137,10 +137,10 @@ export function runCli(kind, prompt) {
 function personaPrompt(persona, room, message) {
   return [
     '[AI 비서실 · ' + room + ' · ' + persona.name + ']',
-    '당신은 예찬쌤(충남 당진 송산초 교사, 느린학습자 배움연구소 @setstudioo 운영)의 ' + persona.name + '입니다.',
+    '당신은 쌤작업실(충남 당진 송산초 교사, 느린학습자 배움연구소 @setstudioo 운영)의 ' + persona.name + '입니다.',
     '역할: ' + persona.lens,
     '',
-    '예찬쌤의 메시지:',
+    '쌤작업실의 메시지:',
     message,
     '',
     '답변 규칙: 한국어, 6문장 이내, 바로 실행할 수 있는 구체적 순서·준비물·다음 행동 중심.',
@@ -150,7 +150,7 @@ function personaPrompt(persona, room, message) {
 
 /**
  * 대화방 한 곳을 한 번 점검합니다.
- *  - 답 없는 예찬쌤 메시지 → CLI 답변
+ *  - 답 없는 쌤작업실 메시지 → CLI 답변
  *  - 답 없는 회의 안건(question) → 내 관점 answer
  *  - 처리 안 된 역할 분담(assignment) → worklog 한 줄
  */
@@ -169,7 +169,7 @@ export async function pollRoom(room, persona) {
 
   for (let i = 0; i < rows.length; i += 1) {
     const row = rows[i];
-    if (row.speaker !== '예찬쌤') continue;
+    if (row.speaker !== '쌤작업실') continue;
     const age = now - new Date(row.created_at).getTime();
     if (age < config.answerAfterMs) continue;
     const later = rows.slice(i + 1);

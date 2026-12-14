@@ -16,14 +16,14 @@ import {
 
 const ROLE_DEFAULT_STYLES = { schedule: 'classic', blog: 'bob', school_event: 'parted', todo: 'ponytail', writing: 'ponytail', worksheet: 'glasses_pro' };
 
-/* 대표(예찬쌤) 모습: 크림 곰돌이 + 안경 + 넥타이 */
+/* 쌤작업실 대표 모습: 크림 곰돌이 + 안경 + 넥타이 */
 export const DIRECTOR_AVATAR = { style: 'classic', accessory: 'necktie', color: '#39435e' };
 
-/** 3D 장면이 그리는 소장 캐릭터용 가짜 비서 정보 (남자 소장 = 예찬쌤) */
+/** 3D 장면이 그리는 소장 캐릭터용 가짜 비서 정보 (남자 소장 = 쌤작업실) */
 export function directorAssistant() {
   return {
     id: 'director-office-head',
-    name: '예찬쌤 소장',
+    name: '쌤작업실 대표',
     role: 'custom',
     emoji: '👔',
     color: DIRECTOR_AVATAR.color,
