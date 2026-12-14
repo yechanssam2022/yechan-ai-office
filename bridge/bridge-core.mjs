@@ -102,35 +102,41 @@ export async function postMessage(room, message) {
   return row;
 }
 
-/** CLI 호출 (Claude Code · Codex) — stdin 파이프로 전달해 Windows 인자 깨짐/줄바꿈 분할 방지 */
+/** CLI 호출 (Claude Code · Codex) — Windows 호환 임시 파일/인자 전달 */
 export function runCli(kind, prompt) {
+  const isWin = process.platform === 'win32';
   const bin = kind === 'codex' ? (env.CODEX_BIN || 'codex') : (env.CLAUDE_BIN || 'claude');
-  const args = kind === 'codex' ? ['exec', '-'] : ['-p', '--output-format', 'text'];
+  // codex CLI는 non-interactive 모드에서 'codex exec [PROMPT]' 형태로 한 개의 인자를 받습니다.
+  // Windows에서는 여러 줄 프롬프트를 1줄로 정돈하거나 큰따옴표로 감싸서 전달해야 인자 분리 에러가 안 납니다.
+  let args;
+  if (kind === 'codex') {
+    const cleanPrompt = String(prompt || '').replace(/[\r\n]+/g, ' ').replace(/"/g, "'").slice(0, 800);
+    args = ['exec', cleanPrompt];
+  } else {
+    const cleanPrompt = String(prompt || '').replace(/[\r\n]+/g, ' ').replace(/"/g, "'").slice(0, 1500);
+    args = ['-p', cleanPrompt, '--output-format', 'text'];
+  }
   if (config.dryRun) {
     return Promise.resolve('[dry-run] ' + prompt.slice(0, 120) + ' …');
   }
   return new Promise((resolve, reject) => {
-    const child = spawn(bin, args, { stdio: ['pipe', 'pipe', 'pipe'], shell: process.platform === 'win32' });
+    const child = spawn(bin, args, { stdio: ['ignore', 'pipe', 'pipe'], shell: isWin });
     let out = '';
     let errOut = '';
     const timer = setTimeout(() => {
       child.kill('SIGKILL');
       reject(new Error(bin + ' 응답이 ' + Math.round(config.cliTimeoutMs / 1000) + '초를 넘어 중단했어요.'));
     }, config.cliTimeoutMs);
-    if (child.stdin) {
-      child.stdin.write(String(prompt || ''), 'utf8');
-      child.stdin.end();
-    }
     child.stdout.on('data', (chunk) => { out += chunk.toString(); });
     child.stderr.on('data', (chunk) => { errOut += chunk.toString(); });
     child.on('error', (err) => {
       clearTimeout(timer);
-      reject(new Error(bin + ' 실행 실패: ' + err.message + '\n이 PC에 ' + bin + ' CLI가 설치되어 있는지 확인해 주세요.'));
+      reject(new Error(bin + ' 실행 실패: ' + err.message));
     });
     child.on('close', (code) => {
       clearTimeout(timer);
       if (code !== 0 && !out.trim()) {
-        reject(new Error(bin + ' 종료 코드 ' + code + '\n' + errOut.slice(0, 400)));
+        reject(new Error(bin + ' 종료 코드 ' + code + '\n' + errOut.slice(0, 300)));
         return;
       }
       resolve(out.trim());
