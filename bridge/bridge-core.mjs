@@ -106,25 +106,28 @@ export async function postMessage(room, message) {
 export function runCli(kind, prompt) {
   const isWin = process.platform === 'win32';
   const bin = kind === 'codex' ? (env.CODEX_BIN || 'codex') : (env.CLAUDE_BIN || 'claude');
-  // Windows cmd(shell: true)에서 >, <, |, &, ^, % 등이 리다이렉션/파이프로 해석되지 않도록 제거
+  // Windows cmd(shell: true)에서 공백 포함 한글 인자가 쪼개지는 문제([DEP0190])를 막기 위해
+  // codex는 `exec --skip-git-repo-check -` 로 고정 인자만 넘기고 실제 프롬프트는 stdin으로 전달합니다.
   const sanitize = (s, max) => String(s || '').replace(/[\r\n]+/g, ' ').replace(/[><|&^%"]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, max);
-  let args;
-  if (kind === 'codex') {
-    args = ['exec', '--skip-git-repo-check', sanitize(prompt, 800)];
-  } else {
-    args = ['-p', sanitize(prompt, 1500), '--output-format', 'text'];
-  }
+  const isCodex = kind === 'codex';
+  const args = isCodex
+    ? ['exec', '--skip-git-repo-check', '-']
+    : ['-p', sanitize(prompt, 1500), '--output-format', 'text'];
   if (config.dryRun) {
     return Promise.resolve('[dry-run] ' + prompt.slice(0, 120) + ' …');
   }
   return new Promise((resolve, reject) => {
-    const child = spawn(bin, args, { stdio: ['ignore', 'pipe', 'pipe'], shell: isWin });
+    const child = spawn(bin, args, { stdio: [isCodex ? 'pipe' : 'ignore', 'pipe', 'pipe'], shell: isWin });
     let out = '';
     let errOut = '';
     const timer = setTimeout(() => {
       child.kill('SIGKILL');
       reject(new Error(bin + ' 응답이 ' + Math.round(config.cliTimeoutMs / 1000) + '초를 넘어 중단했어요.'));
     }, config.cliTimeoutMs);
+    if (isCodex && child.stdin) {
+      child.stdin.write(String(prompt || ''), 'utf8');
+      child.stdin.end();
+    }
     child.stdout.on('data', (chunk) => { out += chunk.toString(); });
     child.stderr.on('data', (chunk) => { errOut += chunk.toString(); });
     child.on('error', (err) => {
