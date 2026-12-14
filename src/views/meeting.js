@@ -1,14 +1,18 @@
 /**
  * 6F 회의실 — 한 번 묻고 네 관점 비교 → 대표 채택 → 역할 분담
+ *               + 💬 4자 단톡방(카카오톡 스타일 통합 채팅창, 기본 탭)
  */
 import { escapeHtml, toast } from '../lib/ui.js';
 import { listRoom, sendRoom } from '../lib/room-chat.js';
 import { PERSONAS, personaOf, askFour, buildAssignments, newSessionId, meetingMinutes } from '../lib/agenda.js';
+import { createMeetingChat, ensureMeetingChatStyle } from './meeting-chat.js';
 
 export function createMeetingView(app) {
+  ensureMeetingChatStyle();
   const el = document.createElement('div');
-  el.className = 'meeting-view';
+  el.className = 'meeting-view mc-mode';
   const state = {
+    tab: 'chat',            // 기본 탭은 💬 4자 단톡방
     question: '',
     sessionId: null,
     status: 'idle',
@@ -20,12 +24,19 @@ export function createMeetingView(app) {
     error: '',
   };
   let timer = null;
+  let chat = null;
 
   function token() { return app.token ? app.token() : ''; }
 
-  function render() {
-    el.innerHTML =
-      '<div class="meeting-hero">' +
+  function tabsHtml() {
+    const tab = (id, label) => '<button type="button" class="meeting-tab' + (state.tab === id ? ' active' : '')
+      + '" data-meeting-tab="' + id + '" role="tab" aria-selected="' + (state.tab === id ? 'true' : 'false') + '">' + label + '</button>';
+    return '<div class="meeting-switch" role="tablist" aria-label="6F 회의실 화면">'
+      + tab('chat', '💬 4자 단톡방') + tab('compare', '🧭 4자 비교') + '</div>';
+  }
+
+  function compareHtml() {
+    return '<div class="meeting-hero">' +
         '<div><span class="cafe-eyebrow">6F · MEETING · FOUR MINDS</span><h2>🧭 4자 비교 &amp; 채택 회의실</h2>' +
         '<p>안건을 한 번 던지면 <b>피클 · 느림표 · 클로드 · 지피티</b>가 각자의 관점으로 답해요. 마음에 드는 안을 채택하면 역할이 나뉘어 실행으로 이어집니다.</p>' +
         '<p class="meeting-time-info">⏰ <b>정기 회의: 매일 07:00</b> (정기 브리핑 07:30) · 언제든 <b>수시 호출</b> 가능</p></div>' +
@@ -39,7 +50,6 @@ export function createMeetingView(app) {
       (state.error ? '<p class="meeting-error">' + escapeHtml(state.error) + '</p>' : '') +
       answersHtml() +
       timelineHtml();
-    bind();
   }
 
   function answersHtml() {
@@ -93,8 +103,54 @@ export function createMeetingView(app) {
     }).join('') + '</div>';
   }
 
-  function bind() {
-    const form = el.querySelector('[data-meeting-form]');
+  /* ── 탭 셸 · 본문 ─────────────────────────────────────────── */
+
+  function renderSwitch() {
+    const active = state.tab;
+    el.classList.toggle('mc-mode', active === 'chat');
+    el.querySelectorAll('[data-meeting-tab]').forEach((btn) => {
+      const on = btn.getAttribute('data-meeting-tab') === active;
+      btn.classList.toggle('active', on);
+      btn.setAttribute('aria-selected', on ? 'true' : 'false');
+    });
+  }
+
+  function renderBody() {
+    const host = el.querySelector('.meeting-tab-host');
+    if (!host) return;
+    if (state.tab === 'chat') {
+      if (!chat) chat = createMeetingChat(app);
+      if (chat.el.parentNode !== host) chat.mount(host);
+      return;
+    }
+    if (chat) { chat.destroy(); chat = null; }
+    host.innerHTML = compareHtml();
+    bind(host);
+  }
+
+  function setTab(tab) {
+    if (state.tab === tab) return;
+    if (chat) { chat.destroy(); chat = null; }
+    state.tab = tab;
+    renderSwitch();
+    renderBody();
+    if (tab === 'compare') load();
+    else if (chat) chat.focusInput();
+  }
+
+  function render() {
+    if (!el.querySelector('.meeting-switch')) {
+      el.innerHTML = tabsHtml() + '<div class="meeting-tab-host"></div>';
+      el.querySelectorAll('[data-meeting-tab]').forEach((btn) => {
+        btn.addEventListener('click', () => setTab(btn.getAttribute('data-meeting-tab')));
+      });
+    }
+    renderSwitch();
+    renderBody();
+  }
+
+  function bind(root) {
+    const form = root.querySelector('[data-meeting-form]');
     if (form) {
       form.addEventListener('submit', (event) => {
         event.preventDefault();
@@ -103,10 +159,10 @@ export function createMeetingView(app) {
         ask(value);
       });
     }
-    el.querySelectorAll('[data-adopt]').forEach((btn) => {
+    root.querySelectorAll('[data-adopt]').forEach((btn) => {
       btn.addEventListener('click', () => adopt(btn.getAttribute('data-adopt')));
     });
-    const minutes = el.querySelector('[data-minutes]');
+    const minutes = root.querySelector('[data-minutes]');
     if (minutes) {
       minutes.addEventListener('click', async () => {
         const text = meetingMinutes(state.question, state.answers, state.adopted, state.assignments);
@@ -124,7 +180,7 @@ export function createMeetingView(app) {
         }
       });
     }
-    const reset = el.querySelector('[data-reset-ask]');
+    const reset = root.querySelector('[data-reset-ask]');
     if (reset) {
       reset.addEventListener('click', () => {
         state.status = 'idle';
@@ -206,7 +262,7 @@ export function createMeetingView(app) {
     const res = await listRoom('6f', { token: token() });
     state.rows = res.rows || [];
     state.loading = false;
-    render();
+    if (state.tab === 'compare') render();
   }
 
   return {
@@ -215,11 +271,26 @@ export function createMeetingView(app) {
       render();
       load();
       timer = setInterval(() => {
+        if (state.tab !== 'compare') return;
         if (document.visibilityState === 'visible') load();
       }, 8000);
     },
-    update() { render(); },
-    destroy() { if (timer) clearInterval(timer); el.remove(); },
-    refresh() { return load(); },
+    update() {
+      if (state.tab === 'chat') {
+        if (chat) chat.refresh(false);
+        return;
+      }
+      render();
+    },
+    destroy() {
+      if (timer) clearInterval(timer);
+      if (chat) chat.destroy();
+      chat = null;
+      el.remove();
+    },
+    refresh() {
+      if (state.tab === 'chat' && chat) return chat.refresh(true);
+      return load();
+    },
   };
 }
