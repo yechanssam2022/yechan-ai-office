@@ -102,29 +102,28 @@ export async function postMessage(room, message) {
   return row;
 }
 
-/** CLI 호출 (Claude Code · Codex) — Windows 호환 임시 파일/인자 전달 */
+/** CLI 호출 (Claude Code · Codex) — stdin 파이프 전달로 Windows 인자 분리 원천 방지 */
 export function runCli(kind, prompt) {
   const isWin = process.platform === 'win32';
   const bin = kind === 'codex' ? (env.CODEX_BIN || 'codex') : (env.CLAUDE_BIN || 'claude');
-  // Windows cmd(shell: true)에서 공백 포함 한글 인자가 쪼개지는 문제([DEP0190])를 막기 위해
-  // codex는 `exec --skip-git-repo-check -` 로 고정 인자만 넘기고 실제 프롬프트는 stdin으로 전달합니다.
-  const sanitize = (s, max) => String(s || '').replace(/[\r\n]+/g, ' ').replace(/[><|&^%"]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, max);
+  // codex와 claude 모두 인자로 긴 문자열을 넘기면 Windows cmd(shell: true)에서 잘리므로,
+  // 인자는 플래그만 넘기고 프롬프트 전체는 stdin으로 안전하게 흘려보냅니다.
   const isCodex = kind === 'codex';
   const args = isCodex
     ? ['exec', '--skip-git-repo-check', '-']
-    : ['-p', sanitize(prompt, 1500), '--output-format', 'text'];
+    : ['-p', '--output-format', 'text'];
   if (config.dryRun) {
     return Promise.resolve('[dry-run] ' + prompt.slice(0, 120) + ' …');
   }
   return new Promise((resolve, reject) => {
-    const child = spawn(bin, args, { stdio: [isCodex ? 'pipe' : 'ignore', 'pipe', 'pipe'], shell: isWin });
+    const child = spawn(bin, args, { stdio: ['pipe', 'pipe', 'pipe'], shell: isWin });
     let out = '';
     let errOut = '';
     const timer = setTimeout(() => {
       child.kill('SIGKILL');
       reject(new Error(bin + ' 응답이 ' + Math.round(config.cliTimeoutMs / 1000) + '초를 넘어 중단했어요.'));
     }, config.cliTimeoutMs);
-    if (isCodex && child.stdin) {
+    if (child.stdin) {
       child.stdin.write(String(prompt || ''), 'utf8');
       child.stdin.end();
     }
