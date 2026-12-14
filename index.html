@@ -63,6 +63,11 @@
             <p class="office-desc" id="floor-desc">따뜻한 우드 카페 · 방명록 · 자료신청방</p>
           </div>
           <div class="office-head-actions">
+            <div class="layout-switch" id="layout-switch" role="group" aria-label="화면 크기 전환">
+              <button type="button" data-layout="office" aria-pressed="false" title="3D 화면 크게">🏢 3D</button>
+              <button type="button" data-layout="split" aria-pressed="true" class="active" title="3D와 채팅 반반">◫ 반반</button>
+              <button type="button" data-layout="chat" aria-pressed="false" title="채팅 화면 크게">💬 채팅</button>
+            </div>
             <button type="button" id="office-expand-btn" class="office-expand-btn" aria-pressed="false" aria-label="3D 화면 크게 보기" title="3D 화면 크게 보기">
               <span class="expand-icon" aria-hidden="true">⤢</span>
               <span class="expand-label">크게</span>
@@ -88,6 +93,7 @@
             <button type="button" data-cafe-emote="☕" title="커피" aria-label="커피">☕</button>
             <button type="button" data-cafe-emote="🔥" title="파이팅" aria-label="파이팅">🔥</button>
           </div>
+          <button id="cafe-emote-toggle" class="cafe-emote-toggle hidden" type="button" aria-label="감정 표현 열기" aria-expanded="false" title="감정 표현">😊</button>
           <div id="sky-time-toggle" class="sky-time-toggle hidden" role="group" aria-label="창밖 시간대 미리보기">
             <button type="button" data-sky-time="auto" title="지금 시각에 맞춤">🕒 자동</button>
             <button type="button" data-sky-time="day" title="낮">🌤 낮</button>

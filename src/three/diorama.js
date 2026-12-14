@@ -416,18 +416,42 @@ export function rugTexture(base = '#e7d3bd', accent = '#d0b393') {
   if (!ctx || !ctx.fillRect) return canvasTexture(canvas);
   ctx.fillStyle = base;
   ctx.fillRect(0, 0, 256, 256);
+  // 직조 결 (대각선 실)
+  ctx.globalAlpha = 0.1;
   ctx.strokeStyle = accent;
-  ctx.lineWidth = 6;
-  roundRect(ctx, 12, 12, 232, 232, 26);
-  ctx.stroke();
-  ctx.globalAlpha = 0.5;
-  ctx.lineWidth = 3;
-  for (let i = 0; i < 6; i += 1) {
+  ctx.lineWidth = 1.4;
+  for (let i = -8; i < 40; i += 1) {
     ctx.beginPath();
-    ctx.arc(128, 128, 20 + i * 16, 0, Math.PI * 2);
+    ctx.moveTo(i * 8, 0);
+    ctx.lineTo(i * 8 + 256, 256);
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.moveTo(i * 8, 256);
+    ctx.lineTo(i * 8 + 256, 0);
     ctx.stroke();
   }
   ctx.globalAlpha = 1;
+  // 테두리 두 줄
+  ctx.strokeStyle = accent;
+  ctx.lineWidth = 9;
+  roundRect(ctx, 10, 10, 236, 236, 16);
+  ctx.stroke();
+  ctx.globalAlpha = 0.55;
+  ctx.lineWidth = 3;
+  roundRect(ctx, 26, 26, 204, 204, 10);
+  ctx.stroke();
+  ctx.globalAlpha = 1;
+  // 모서리 마름모 포인트
+  ctx.fillStyle = accent;
+  [[40, 40], [216, 40], [40, 216], [216, 216]].forEach(([x, y]) => {
+    ctx.beginPath();
+    ctx.moveTo(x, y - 9);
+    ctx.lineTo(x + 9, y);
+    ctx.lineTo(x, y + 9);
+    ctx.lineTo(x - 9, y);
+    ctx.closePath();
+    ctx.fill();
+  });
   return canvasTexture(canvas);
 }
 
@@ -793,6 +817,7 @@ export function contactShadow(w, d, opacity = 1) {
   mesh.rotation.x = -Math.PI / 2;
   mesh.position.y = 0.004;
   mesh.renderOrder = -1;
+  mesh.name = 'contactShadow';
   return mesh;
 }
 
@@ -2061,6 +2086,29 @@ export function makeMascot(conf = {}) {
   bodyGroup.add(footL);
   bodyGroup.add(footR);
 
+  // 앉은 자세(의자 착석) — 무릎을 굽힌 두 다리를 앞으로 내밀고 발은 바닥에
+  let seatedLegs = null;
+  if (conf.pose === 'sit') {
+    seatedLegs = new THREE.Group();
+    seatedLegs.name = 'mascotSeatedLegs';
+    [-1, 1].forEach((side) => {
+      const hip = new THREE.Group();
+      hip.position.set(side * 0.105 * scale, -bodyR * 0.58, 0.06 * scale);
+      const thigh = capsule(0.052 * scale, 0.13 * scale, skinDark, 0, 0, 0.075 * scale);
+      thigh.rotation.x = Math.PI / 2;
+      hip.add(thigh);
+      const shin = capsule(0.045 * scale, 0.2 * scale, skinDark, 0, -0.095 * scale, 0.155 * scale);
+      hip.add(shin);
+      const foot = ball(0.06 * scale, kind === 'duck' ? clay('#f2a54a') : skinDark, 0, -0.245 * scale, 0.18 * scale, 10);
+      foot.scale.set(1, 0.5, 1.35);
+      hip.add(foot);
+      seatedLegs.add(hip);
+    });
+    bodyGroup.add(seatedLegs);
+    footL.visible = false;
+    footR.visible = false;
+  }
+
   if (kind === 'fox') {
     const tail = capsule(0.07 * scale, 0.2 * scale, skin, 0, -0.02 * scale, -bodyR * 0.95);
     tail.rotation.x = 0.9;
@@ -2095,7 +2143,8 @@ export function makeMascot(conf = {}) {
 
   const character = {
     kind, root, bodyGroup, head, eyes, armL, armR, sparkles, zBubble: zZz,
-    footL, footR, name: conf.name || '', color, scale,
+    footL, footR, legs: seatedLegs, pose: conf.pose === 'sit' ? 'sit' : 'stand',
+    name: conf.name || '', color, scale,
     look: null,
   };
   return character;

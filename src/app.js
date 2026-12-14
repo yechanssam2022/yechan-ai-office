@@ -49,6 +49,8 @@ const app = {
   focus: { active: false, until: null, directive: '', mode: 'work' },
   drawerExpanded: false,
   officeExpanded: false,
+  layoutMode: 'split',
+  emoteOpen: false,
   floor: 1,
   cafeTab: 'guestbook',
   avatar: null,
@@ -64,6 +66,7 @@ const AVATAR_KEY = 'yechan-ai-office:cafe-avatar';
 const SKY_STORAGE_KEY = 'yechan-ai-office:sky-time';
 const FLOOR_KEY = 'yechan-ai-office:last-floor';
 const LIVE_KEY = 'yechan-ai-office:live-collapsed';
+const LAYOUT_KEY = 'yechan-ai-office:mobile-layout';
 
 const DEPARTMENTS = [
   { id: 'schedule', label: '📅 일정관리 부서', roles: ['schedule', 'school_event', 'todo'] },
@@ -117,6 +120,7 @@ async function boot() {
   app.avatar = readAvatarPref();
   app.skyTime = readSkyPref();
   app.liveCollapsed = readFlag(LIVE_KEY) || window.innerWidth < 620;
+  app.layoutMode = readValue(LAYOUT_KEY) || 'split';
 
   pickDefaultAssistant();
   applyDeepLink();
@@ -126,6 +130,7 @@ async function boot() {
   renderChrome();
   mountView();
   updateLivePanel();
+  applyLayoutMode(app.layoutMode);
   initOffice();
   if (isOwner()) loadTodayMeal();
   loadPendingRequests();
@@ -175,6 +180,8 @@ function cacheElements() {
   els.joystick = document.getElementById('cafe-joystick');
   els.joystickKnob = document.getElementById('cafe-joystick-knob');
   els.emoteBar = document.getElementById('cafe-emote-bar');
+  els.emoteToggle = document.getElementById('cafe-emote-toggle');
+  els.layoutSwitch = document.getElementById('layout-switch');
   els.skyToggle = document.getElementById('sky-time-toggle');
   els.officeStage = document.getElementById('office-stage');
   els.officeHint = document.getElementById('office-hint');
@@ -208,6 +215,12 @@ function bindChrome() {
   });
   if (els.drawerExpand) els.drawerExpand.addEventListener('click', () => setDrawerExpanded(!app.drawerExpanded));
   if (els.officeExpand) els.officeExpand.addEventListener('click', () => setOfficeExpanded(!app.officeExpanded));
+  if (els.emoteToggle) els.emoteToggle.addEventListener('click', () => setEmoteOpen(!app.emoteOpen));
+  if (els.layoutSwitch) {
+    els.layoutSwitch.querySelectorAll('[data-layout]').forEach((btn) => {
+      btn.addEventListener('click', () => setLayoutMode(btn.getAttribute('data-layout')));
+    });
+  }
   els.assistantSelect.addEventListener('change', () => selectAssistant(els.assistantSelect.value));
   els.statusSelect.addEventListener('change', async () => {
     const assistant = selectedAssistant();
@@ -318,6 +331,10 @@ async function onSignedIn() {
 
 function optionsRefresh() {
   pickDefaultAssistant();
+}
+
+function readValue(key) {
+  try { return localStorage.getItem(key); } catch (err) { return null; }
 }
 
 function readFlag(key) {
@@ -614,7 +631,11 @@ function updateJoystick() {
   if (!els.joystick) return;
   const onCafe = !!app.avatar && (app.floor === 1 || app.floor === 8);
   els.joystick.classList.toggle('hidden', !onCafe);
-  if (els.emoteBar) els.emoteBar.classList.toggle('hidden', !onCafe);
+  if (els.emoteBar) {
+    els.emoteBar.classList.toggle('hidden', !onCafe);
+    if (!onCafe) setEmoteOpen(false);
+  }
+  if (els.emoteToggle) els.emoteToggle.classList.toggle('hidden', !onCafe);
   if (els.skyToggle) {
     els.skyToggle.classList.toggle('hidden', app.floor !== 8);
     updateSkyButtons();
@@ -652,6 +673,7 @@ function bindCafeControls() {
         const emoji = btn.getAttribute('data-cafe-emote') || '👋';
         if (app.office && app.office.emote) app.office.emote(emoji);
         if (emoji === '☕' && app.office && app.office.serveCoffee) app.office.serveCoffee();
+        if (window.innerWidth <= 980) setEmoteOpen(false);
       });
     });
   }
@@ -859,8 +881,54 @@ function bindMovement() {
 
 /* ── 모바일 크게 보기 ──────────────────────────────────────── */
 
+function setEmoteOpen(open) {
+  app.emoteOpen = !!open;
+  if (els.emoteBar) els.emoteBar.classList.toggle('open', app.emoteOpen);
+  if (els.emoteToggle) {
+    els.emoteToggle.setAttribute('aria-expanded', app.emoteOpen ? 'true' : 'false');
+    els.emoteToggle.classList.toggle('active', app.emoteOpen);
+    els.emoteToggle.textContent = app.emoteOpen ? '✕' : '😊';
+    els.emoteToggle.setAttribute('aria-label', app.emoteOpen ? '감정 표현 닫기' : '감정 표현 열기');
+  }
+}
+
+function syncLayoutSwitch(mode) {
+  if (!els.layoutSwitch) return;
+  els.layoutSwitch.querySelectorAll('[data-layout]').forEach((btn) => {
+    const on = btn.getAttribute('data-layout') === mode;
+    btn.classList.toggle('active', on);
+    btn.setAttribute('aria-pressed', on ? 'true' : 'false');
+  });
+}
+
+function setLayoutMode(mode) {
+  const m = ['office', 'split', 'chat'].indexOf(mode) >= 0 ? mode : 'split';
+  app.layoutMode = m;
+  try { localStorage.setItem(LAYOUT_KEY, m); } catch (err) { /* 저장 공간 없음 */ }
+  setOfficeExpanded(m === 'office');
+  setDrawerExpanded(m === 'chat');
+  syncLayoutSwitch(m);
+  if (app.office && typeof app.office.resize === 'function') {
+    requestAnimationFrame(() => app.office.resize());
+  }
+}
+
+function applyLayoutMode(mode) {
+  const m = ['office', 'split', 'chat'].indexOf(mode) >= 0 ? mode : 'split';
+  app.layoutMode = m;
+  if (els.layout) {
+    els.layout.classList.toggle('office-expanded', m === 'office');
+    els.layout.classList.toggle('drawer-expanded', m === 'chat');
+  }
+  app.officeExpanded = m === 'office';
+  app.drawerExpanded = m === 'chat';
+  syncLayoutSwitch(m);
+}
+
 function setDrawerExpanded(expanded) {
   app.drawerExpanded = !!expanded;
+  app.layoutMode = app.drawerExpanded ? 'chat' : (app.officeExpanded ? 'office' : 'split');
+  syncLayoutSwitch(app.layoutMode);
   if (app.drawerExpanded && app.officeExpanded) setOfficeExpanded(false);
   if (els.layout) els.layout.classList.toggle('drawer-expanded', app.drawerExpanded);
   if (!els.drawerExpand) return;
@@ -879,6 +947,8 @@ function setDrawerExpanded(expanded) {
 
 function setOfficeExpanded(expanded) {
   app.officeExpanded = !!expanded;
+  app.layoutMode = app.officeExpanded ? 'office' : (app.drawerExpanded ? 'chat' : 'split');
+  syncLayoutSwitch(app.layoutMode);
   if (app.officeExpanded && app.drawerExpanded) setDrawerExpanded(false);
   if (els.layout) els.layout.classList.toggle('office-expanded', app.officeExpanded);
   if (els.officeExpand) {
