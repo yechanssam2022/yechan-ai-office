@@ -3663,7 +3663,7 @@ function parentText(rep){
   }
   checkPlan.forEach((e,i)=>{
     const nm=pItem(e.item);
-    L.push(`· ${gapPlan.length+i+1}순위로 먼저 확인할 단계는 '${nm}'예요. 아이와 함께 풀어 보며 어디까지 되는지 확인할게요.`);
+    L.push(`· ${gapPlan.length+i+1}순위로 먼저 확인할 단계는 '${nm}'${josa(nm,"이에요","예요")}. 아이와 함께 풀어 보며 어디까지 되는지 확인할게요.`);
   });
   if(!gapPlan.length&&!checkPlan.length) L.push("· 지금까지 잘해 온 흐름을 이어서 다음 단계로 넓혀 갈게요.");
   L.push("· 2~3주 뒤 같은 내용으로 다시 확인해서, 달라진 점을 알려 드릴게요.");
