@@ -3410,22 +3410,124 @@ function levelOneLine(rep){
   if(!rep.done) return "아직 확인된 단계가 없어 수준 판정 전입니다.";
   return rep.level.full;
 }
-function parentLevelSentence(rep){
-  if(!rep.done) return "아직 확인한 단계가 적어서, 다음 진단 때 결과를 정리해 드릴게요.";
-  const L=rep.level;
-  if(L.stableLabel && L.firstGap){
-    return `2022 개정 교육과정 기준으로 ${L.stableLabel} 수준은 안정적으로 되고, '${L.firstGap.name}'부터 조금 도움이 필요해요.`;
+/* ── 학부모 상담용 쉬운 말 도우미 ───────────────────── */
+const PARENT_ITEM_NAME={
+  n1:"1~10 하나씩 세기",
+  n3:"5와 10 모으기·가르기",
+  a2:"10 만들기 (10이 되는 두 수로 더하기)",
+  m3:"더하기를 곱셈으로 바꾸기 (2+2+2+2 → 2×4)",
+  m7:"3×4와 4×3이 같다는 것 알기",
+  d1:"똑같이 나누기 (몇 명에게 나누기·몇 개씩 묶기)",
+  d2:"곱셈구구로 나눗셈 답 찾기 (나머지 없음)",
+  d7:"(두 자리)÷(두 자리) — 어림해서 답 찾기",
+  d9:"여러 계산이 섞인 식의 순서 (괄호 포함)",
+  f1:"공평하게 나누기 (똑같이 나눈 것 알아보기)",
+  f3:"한 조각 분수의 크기 비교 (1/2, 1/3 …)"
+};
+function pItem(it){ return (it&&(PARENT_ITEM_NAME[it.id]||it.name))||""; }
+function pLvl(lv){
+  const s=LVL_LABEL[lv]||"";
+  return s.replace(/^초(\d)\s*(\d)학기$/,"초등 $1학년 $2학기");
+}
+const PARENT_TAG_TXT={
+  "역":"뺄 수 없는 자리에서 작은 수에서 큰 수를 빼며 거꾸로 계산하는 모습",
+  "↑":"받아올림·받아내림으로 생긴 수를 윗자리에 적지 않거나 더하지 않아 한 자리씩 어긋나는 모습",
+  "자":"같은 자리끼리 맞추지 못하고 자리가 한 칸씩 밀리는 모습",
+  "손":"답이 바로 떠오르지 않아 손가락으로 하나씩 세는 모습",
+  "0":"0이 들어간 자리를 빠뜨리거나 0에서 빌려오는 것을 어려워하는 모습",
+  "시":"맞게 풀긴 하지만 답이 떠오르기까지 시간이 오래 걸리는 모습"
+};
+function parentLevelLine(rep){
+  if(!rep.done) return "아직 확인한 단계가 적어서 이번에는 수준을 정리하기 어려워요. 다음 진단 때 다시 정리해 드릴게요.";
+  const L=rep.level||{};
+  const gap=L.firstGap, gapName=gap?pItem(gap):"", gapLv=gap?pLvl(gap.lvl):"";
+  if(L.stableLabel && gap){
+    return `지금 아이의 연산 수준은 ${pLvl(L.stableLv)} 수준에 머물러 있어요. 그다음 단계인 '${gapName}'(${gapLv})부터 혼자 하기 어려워해요.`;
   }
   if(L.stableLabel){
-    return `2022 개정 교육과정 기준으로 ${L.stableLabel} 수준까지 안정적으로 잘하고 있어요.`;
+    return `지금 아이의 연산 수준은 ${pLvl(L.stableLv)}까지 안정적으로 올라와 있어요. 확인한 범위에서는 막힌 곳이 없어요.`;
   }
-  if(L.frontier && L.firstGap){
-    return `2022 개정 교육과정 기준으로 ${LVL_LABEL[L.frontier.lvl]} 과정을 진행 중이에요. '${L.frontier.name}'까지는 혼자 잘하고, '${L.firstGap.name}'부터 조금 도움이 필요해요.`;
+  if(L.frontier && gap){
+    return `지금은 ${pLvl(L.frontier.lvl)} 단계를 하고 있어요. '${pItem(L.frontier)}'까지는 혼자 잘하고, '${gapName}'(${gapLv})부터 도움이 필요해요.`;
+  }
+  if(L.frontier){
+    return `지금은 ${pLvl(L.frontier.lvl)} 단계를 하고 있어요. '${pItem(L.frontier)}'까지는 혼자 잘해요.`;
+  }
+  if(gap){
+    return `아직 기초 단계부터 차근차근 다시 세워야 해요. ${gapLv}의 '${gapName}'에서 먼저 막혀요.`;
   }
   if(L.reached){
-    return `2022 개정 교육과정 기준으로 앞 기초 단계를 다시 다져야 해요. '${L.reached.name}'처럼 위 단계는 혼자 해내는 부분도 있어요.`;
+    return `앞 단계가 조금 비어 있어요. 다만 '${pItem(L.reached)}'(${pLvl(L.reached.lvl)})처럼 위 단계는 혼자 해내는 부분도 있어요.`;
   }
-  return `2022 개정 교육과정 기준으로 기초 단계부터 차근차근 다시 세워야 해요.`;
+  return "기초 단계부터 차근차근 다시 세워 가면 좋아요.";
+}
+function parentGapNote(e){
+  const it=e.item, g=gd(it.id)||{}, tags=e.tags||[], cls=e.cls;
+  const out=[];
+  const sym=firstSents(g.sym,1);
+  if(sym) out.push(sym);
+  if(tags.length) out.push(`자주 보이는 모습은 ${tags.map(t=>PARENT_TAG_TXT[t]).filter(Boolean).join(", ")}이에요.`);
+  else if(cls&&cls.key==="concept") out.push("개념이 아직 흔들려서, 손으로 만지고 그림으로 그려 보며 다시 잡아 주면 좋아요.");
+  else if(cls&&cls.key==="fluency") out.push("원리는 알고 있지만 답이 바로 떠오르지 않아 조금 느려요. 짧게 자주 연습하면 좋아져요.");
+  else if(cls&&cls.key==="support") out.push("교구나 힌트를 주면 해낼 수 있어요. 조금만 더 연습하면 혼자서도 할 수 있어요.");
+  return out.join(" ");
+}
+const PARENT_APPROACH_ITEM={
+  n3:"10칸 판에 바둑돌을 놓고 '10이 되려면 몇 개?'를 말하는 놀이부터 하며, 10의 짝을 익숙하게 할게요.",
+  n5:"10개씩 묶어 세며 100까지 묶음이 바뀌는 것을 직접 확인하게 할게요.",
+  n6:"자릿값 표에 두 수를 나란히 놓고 백의 자리부터 비교하는 연습을 할게요.",
+  n7:"수 막대로 846을 백·십·낱개로 직접 놓아 보고, 800+40+6으로 펼쳐 쓰게 할게요.",
+  n8:"빈 자리에 0을 세우는 연습을 하며, 0이 자리를 지킨다는 것을 짚어 줄게요.",
+  a2:"10칸 판으로 10이 되는 두 수를 찾고, '10 만들기'로 덧셈을 푸는 연습을 할게요.",
+  a6:"10개가 모이면 윗자리로 올라간다는 것을 수 막대로 확인한 뒤, 올린 1을 꼭 적게 할게요.",
+  a7:"모눈 칸 종이에 한 자리씩 맞추어 써 보게 하며, 가로셈과 세로셈을 오가는 연습을 할게요.",
+  s5:"10칸 판과 수 막대로 10을 빌려오는 과정을 직접 해 본 뒤, '어느 수가 더 큰가'를 먼저 말하고 빼게 할게요.",
+  m8:"모눈종이에 칸을 나누어 20×3과 3×3처럼 나누어 곱한 뒤, 세로셈으로 정리하게 할게요.",
+  m9:"모눈종이에 나누어 곱하고, 일의 자리에서 올린 수를 다음 자리에 꼭 적게 할게요."
+};
+function parentApproach(e){
+  const tags=e.tags||[], cls=e.cls, id=e.item&&e.item.id;
+  if(cls&&cls.key==="fluency") return "원리는 이미 알고 있으니, 답이 바로 떠오르도록 하루 3분씩 짧게 자주 연습할게요.";
+  if(tags.includes("역")) return "10칸 판과 수 막대로 10을 빌려와 쪼개는 과정을 직접 해 보게 한 뒤, 그림과 숫자로 이어 갈게요.";
+  if(tags.includes("0")) return "빈 자리를 0으로 채우는 '0 문지기' 놀이로 0의 역할을 짚어 준 뒤 계산으로 이어 갈게요.";
+  if(tags.includes("↑")) return "10개가 모이면 윗자리로, 빌려오면 아래 자리로 내려온다는 것을 수 막대로 확인한 뒤, 올림·내림 표시를 꼭 적게 할게요.";
+  if(tags.includes("자")) return "자리표에 숫자 카드를 한 칸씩 놓으며 같은 자리끼리 맞추는 연습부터 할게요.";
+  if(id&&PARENT_APPROACH_ITEM[id]) return PARENT_APPROACH_ITEM[id];
+  if(cls&&cls.key==="concept") return "그림과 교구로 원리를 한 번 더 짚어 준 뒤, 숫자로 풀어 보는 순서로 차근차근 지도할게요.";
+  if(cls&&cls.key==="support") return "교구와 힌트를 함께 주다가 조금씩 줄여, 아이가 혼자 풀 수 있을 때까지 도와줄게요.";
+  return "그림과 교구로 한 번 더 짚어 준 뒤, 숫자로 스스로 풀어 보게 할게요.";
+}
+const PARENT_HOME_ITEM={
+  n3:"10칸 종이에 바둑돌 7개를 놓고 '10은 3과 7' 말하기 — 빈칸 가리기 놀이 (하루 5분)",
+  n5:"10개씩 봉지·동전을 묶어 세며 '십 몇'으로 말하고 100까지 모으기 (하루 5분)",
+  n6:"0~1000 수직선 종이에 372와 327을 놓고 어느 쪽이 큰지 말하기 (하루 5분)",
+  n7:"사탕·동전 10개 봉지와 10봉지 상자로 846 놓기 — 800+40+6으로 펼쳐 쓰기 (하루 5분)",
+  n8:"빈 방에 '0 문지기' 세우기 — 305·1004를 종이에 쓰며 빠진 자리에 0 넣기 (하루 5분)",
+  s9:"콩 10개 묶음으로 302−147 두 번 바꾸기: 백 1개→십 10개→십 1개→낱개 10개 (하루 5분)",
+  f3:"같은 종이 띠를 2등분·5등분해 겹쳐 보고 0~1 수직선에 1/2·1/5 놓기 (하루 5분)",
+  p5:"0~1 수직선에 1/4·3/4와 0.25·0.75를 같은 자리에 놓기 (하루 5분)",
+  m11:"모눈종이에 24×13 칸을 나누어 색칠하고 나누어 곱한 값을 써 보기 (하루 5분)"
+};
+function parentHomeAct(it, cls){
+  if(cls&&cls.key==="fluency") return "하루 3분, 오늘 배운 문제 카드 10장을 보고 바로 답하기 — 맞히면 바로 칭찬해 주세요 (주 4~5회)";
+  if(PARENT_HOME_ITEM[it.id]) return PARENT_HOME_ITEM[it.id];
+  const ex=(it.ex&&it.ex[0])||pItem(it);
+  const byArea={
+    sense:`식탁에서 숟가락·과일을 10개씩 묶어 세며 '십 몇'으로 말하기 — ${ex} 3문제 (하루 5분)`,
+    add:`10칸 종이에 바둑돌을 놓고 '10이 되려면 몇 개?'를 말하며 ${ex} 풀기 (하루 5분)`,
+    sub:`콩·동전 10개 묶음으로 ${ex}${josa(ex,"을","를")} '10에서 빼기'로 나누어 풀기 (하루 5분)`,
+    mul:`모눈종이에 ${ex}${josa(ex,"을","를")} 십과 낱개로 나누어 색칠하고 계산하기 (하루 5분)`,
+    div:`쿠키·블록을 접시에 똑같이 나누며 ${ex} 말하기 (하루 5분)`,
+    frac:`종이 띠를 똑같이 나누어 조각을 세며 ${ex} 말하기 (하루 5분)`,
+    dec:`1을 10칸 띠로 그려 0.1 조각을 세며 ${ex} 말하기 (하루 5분)`
+  };
+  return byArea[it.areaId]||`${ex}${josa(ex,"을","를")} 그림·실물로 함께 풀고, 아이가 '왜 그렇게 되는지' 말해 보기 (하루 5분)`;
+}
+function parentMaterial(it, g){
+  const book=(g&&g.book)||"";
+  if(book && !/제작 예정/.test(book)) return {type:"워크북", name:`'${book}'`};
+  const kit=it.kit||"구체물(바둑돌·블록)";
+  return {type:/워크북/.test(kit)?"교구·자료":"교구", name:kit};
 }
 function iepText(rep){
   const name=reportName();
@@ -3514,36 +3616,89 @@ function iepText(rep){
 function parentText(rep){
   const name=reportName();
   const L=[];
-  L.push(`${name} 학부모님, 오늘 아이의 연산 진단 결과를 정리해 드려요 :)`);
+  L.push(`${name} 학부모님, 안녕하세요 :)`);
+  L.push("오늘 아이의 수학 연산 진단 결과를 정리해 드려요.");
   L.push("");
-  L.push("[지금 수준]");
-  L.push(parentLevelSentence(rep));
-  L.push("");
-  L.push("[잘하고 있는 점]");
-  const sts=rep.strengths.slice().sort((a,b)=>b.item.seq-a.item.seq).slice(0,3);
-  if(sts.length) sts.forEach(s=>L.push(`· ${s.area.name} — '${s.item.name}'까지 혼자 잘해요`));
-  else L.push("· 아직 확인한 단계가 적어서, 앞으로 결과를 더 채워 드릴게요");
-  L.push("");
-  L.push("[먼저 채워 줄 곳]");
-  const plan=planEntries(rep).filter(e=>e.kind==="gap").slice(0,2);
-  if(plan.length){
-    plan.forEach((e,i)=>{
-      let easy;
-      if(e.cls&&e.cls.key==="fluency") easy="정확하게 하고 있지만 조금 느려요. 짧고 자주 연습하면 빨라져요";
-      else if(e.cls&&e.cls.key==="concept") easy="손으로 만지고 그림으로 그려 보며 개념을 다시 잡아요";
-      else easy="교구와 그림으로 한 번 더 짚어 주면 좋아요";
-      L.push(`${i+1}. ${e.item.name} — ${easy}`);
-      if(e.tags.length) L.push(`   (관찰: ${e.tags.map(t=>TAGS[t].full).join(", ")})`);
+
+  /* 1) 잘하는 점 */
+  L.push("1. 잘하는 점");
+  const solids=rep.areas.map(x=>({x,s:areaSolid(x)})).filter(o=>o.s.item).map(o=>({area:o.x.area,item:o.s.item,run:o.s.run,o:o.x.c.o,total:o.x.total}));
+  const strengths=(solids.length?solids:rep.strengths.slice()).sort((a,b)=>((b.run>=2)?1:0)-((a.run>=2)?1:0)||b.item.seq-a.item.seq);
+  if(rep.c.o) L.push(`· 오늘 확인한 ${rep.done}단계 가운데 ${rep.c.o}단계는 아이가 혼자 해내요.`);
+  if(strengths.length){
+    strengths.slice(0,3).forEach(s=>{
+      const nm=pItem(s.item);
+      if(s.run>=2) L.push(`· ${s.area.name}: '${nm}'까지 처음부터 차례로 이어서 잘해요.`);
+      else L.push(`· ${s.area.name}: '${nm}'${josa(nm,"은","는")} 혼자 잘해요.`);
     });
+  } else if(rep.c.a){
+    L.push(`· 아직 혼자 끝까지 해내는 단계는 적지만, 도움을 주면 해내는 단계가 ${rep.c.a}개 있어요.`);
   } else {
-    L.push("· 확인된 범위에서는 막힌 곳이 없어요. 다음 단계로 넓혀 갈게요.");
+    L.push("· 아직 확인한 단계가 적어서, 다음 진단 때 잘하는 점을 더 채워 정리해 드릴게요.");
   }
   L.push("");
-  L.push("[집에서 5분]");
-  if(plan.length) plan.forEach(e=>L.push(`· ${homeActFor(e.item, e.cls)}`));
-  else if(rep.roadmap[0]) L.push(`· ${homeActFor(rep.roadmap[0].item, null)}`);
+
+  /* 2) 부족한 점 */
+  const gaps=rep.roadmap.filter(e=>e.kind==="gap");
+  const gapEntries=gaps.length?gaps:rep.roots.slice(0,3).map(r=>({kind:"gap",...r}));
+  L.push("2. 부족한 점");
+  L.push(`· ${parentLevelLine(rep)}`);
+  if(gapEntries.length){
+    gapEntries.slice(0,2).forEach(e=>{
+      const note=parentGapNote(e);
+      L.push(`· ${e.item.area.name}의 '${pItem(e.item)}' 단계에서 막혀요${note?`: ${note}`:""}`);
+    });
+  } else if(!/막힌 곳이 없어요/.test(L[L.length-1])){
+    L.push("· 오늘 확인한 범위에서는 막혀 있는 곳이 없어요.");
+  }
   L.push("");
-  L.push("앞으로 2~3주는 위 순서대로 짧고 자주 연습한 뒤 다시 진단해서 결과를 알려 드릴게요.");
+
+  /* 3) 앞으로의 지도 방향 */
+  L.push("3. 앞으로의 지도 방향");
+  const plan=planEntries(rep);
+  const gapPlan=plan.filter(e=>e.kind==="gap").slice(0,3);
+  const checkPlan=plan.filter(e=>e.kind!=="gap").slice(0, Math.max(0,3-gapPlan.length));
+  if(gapPlan.length){
+    gapPlan.forEach((e,i)=>L.push(`· ${i+1}순위 '${pItem(e.item)}': ${parentApproach(e)}`));
+  }
+  checkPlan.forEach((e,i)=>{
+    const nm=pItem(e.item);
+    L.push(`· ${gapPlan.length+i+1}순위로 먼저 확인할 단계는 '${nm}'예요. 아이와 함께 풀어 보며 어디까지 되는지 확인할게요.`);
+  });
+  if(!gapPlan.length&&!checkPlan.length) L.push("· 지금까지 잘해 온 흐름을 이어서 다음 단계로 넓혀 갈게요.");
+  L.push("· 2~3주 뒤 같은 내용으로 다시 확인해서, 달라진 점을 알려 드릴게요.");
+  L.push("");
+
+  /* 4) 가정에서 해 주면 좋을 것들 */
+  L.push("4. 가정에서 해 주면 좋을 것들");
+  const homePlan=gapPlan.length?gapPlan.slice(0,2):checkPlan.slice(0,2);
+  if(homePlan.length){
+    const seenAct=new Set();
+    homePlan.forEach(e=>{
+      const act=parentHomeAct(e.item, e.cls);
+      if(seenAct.has(act)) return; seenAct.add(act);
+      L.push(`· ${act}`);
+    });
+    L.push("· 활동을 할 때는 아이가 '왜 그렇게 되는지' 한 문장으로 설명해 보게 해 주세요.");
+    const seen=new Set();
+    homePlan.forEach(e=>{
+      const g=e.g||gd(e.item.id)||{};
+      const mat=parentMaterial(e.item,g);
+      const key=mat.type+"|"+mat.name;
+      if(seen.has(key)) return; seen.add(key);
+      L.push(`· 집에서 써 보면 좋은 ${mat.type}: ${mat.name}`);
+    });
+  } else if(rep.roadmap[0]){
+    L.push(`· ${parentHomeAct(rep.roadmap[0].item, null)}`);
+  } else if(rep.strengths.length){
+    const top=rep.strengths.slice().sort((a,b)=>b.item.seq-a.item.seq)[0];
+    L.push(`· 가족과 함께 ${top.item.area.name} 놀이 하기 — '${pItem(top.item)}' 문제를 집 안 물건으로 바꾸어 3문제 내고 함께 풀어 보세요 (하루 5분)`);
+    const mat=parentMaterial(top.item, gd(top.item.id)||{});
+    L.push(`· 집에서 써 보면 좋은 ${mat.type}: ${mat.name}`);
+  } else {
+    L.push("· 하루 5분, 집 안의 물건을 세고 나누어 보며 오늘 배운 계산을 이야기해 보세요.");
+  }
+  L.push("");
   L.push("궁금한 점은 언제든 편하게 말씀해 주세요. 감사합니다!");
   return L.join("\n");
 }
@@ -3735,7 +3890,7 @@ function reportHTML(rep){
 
   <section class="sec">
     <div class="sec-h"><span class="sec-i">05</span><h2>🗂 IEP · 학부모 상담 리포트</h2></div>
-    <p class="sec-lede">진단 결과를 바탕으로 현재 수준 판정·강점·핵심 보완점·맞춤 지도 계획(증거기반 방법·연계 워크북·가정 5분 활동)을 정리한 두 가지 글을 만듭니다. 버튼을 누르면 바로 복사됩니다.</p>
+    <p class="sec-lede">IEP·교사용 상세 소견은 연구 근거·참고문헌·오류 태그까지 담고, 학부모 상담용은 전문 용어 없이 ① 잘하는 점 ② 부족한 점 ③ 앞으로의 지도 방향 ④ 가정에서 해 주면 좋을 것들 네 가지로 쉽게 정리합니다. 버튼을 누르면 바로 복사됩니다.</p>
     <div class="actions two">
       <button class="btn btn-primary" type="button" data-action="copy-iep"><span class="ic">⧉</span>IEP · 교사용 상세 소견 복사</button>
       <button class="btn" type="button" data-action="copy-parent"><span class="ic">⧉</span>학부모 상담용(카톡) 복사</button>
