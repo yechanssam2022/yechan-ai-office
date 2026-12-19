@@ -3410,25 +3410,133 @@ function levelOneLine(rep){
   if(!rep.done) return "아직 확인된 단계가 없어 수준 판정 전입니다.";
   return rep.level.full;
 }
-/* ── 학부모 상담용 쉬운 말 도우미 ───────────────────── */
+/* ── 학부모 상담 대본 도우미 ───────────────────────── */
+/*  학부모 상담용 글은 학술·교사 은어 없이, 교사가 그대로 읽거나 간추려 말할 수 있을 만큼
+    상세한 '교사용 학부모 상담 대본'으로 만든다. 1 잘하는 점 → 2 부족한 점 → 3 지도 방향
+    → 4 가정 활동 → 5 예상 질문 Q&A */
 const PARENT_ITEM_NAME={
-  n1:"1~10 하나씩 세기",
-  n3:"5와 10 모으기·가르기",
-  a2:"10 만들기 (10이 되는 두 수로 더하기)",
-  m3:"더하기를 곱셈으로 바꾸기 (2+2+2+2 → 2×4)",
-  m7:"3×4와 4×3이 같다는 것 알기",
-  d1:"똑같이 나누기 (몇 명에게 나누기·몇 개씩 묶기)",
-  d2:"곱셈구구로 나눗셈 답 찾기 (나머지 없음)",
-  d7:"(두 자리)÷(두 자리) — 어림해서 답 찾기",
-  d9:"여러 계산이 섞인 식의 순서 (괄호 포함)",
-  f1:"공평하게 나누기 (똑같이 나눈 것 알아보기)",
-  f3:"한 조각 분수의 크기 비교 (1/2, 1/3 …)"
+  n1:"1~10 하나씩 짝지어 세기", n2:"0~100 수 읽고 쓰기", n3:"5와 10 모으기·가르기 (10의 짝 찾기)",
+  n4:"10~19를 ‘10과 낱개’로 나누어 보기", n5:"100까지 수와 십·일 자리 (10개씩 묶어 세기)",
+  n6:"네 자리 이하 수의 순서와 크기 비교", n7:"세 자리 수의 자릿값 (백·십·일)",
+  n8:"네 자리 수와 자리를 지키는 0", n9:"다섯 자리 이상 큰 수 읽기 (만·억·조)", n10:"다섯 자리 이상 수의 크기 비교",
+  a1:"합이 9 이하인 덧셈", a2:"10 만들기로 더하기 (8+5를 8+2+3으로)", a3:"받아올림 없는 (몇십)+(몇십)",
+  a4:"받아올림 없는 (두 자리)+(한 자리)", a4b:"받아올림 없는 (두 자리)+(두 자리)",
+  a5:"받아올림 있는 (한 자리)+(한 자리) (7+8)", a6:"(두 자리)+(한 자리) 받아올림과 올린 1 적기",
+  a7:"가로셈을 세로셈으로 바르게 옮겨 적기", a8:"(두 자리)+(두 자리) 받아올림 (47+26)",
+  a9:"(두 자리)+(두 자리) 합이 세 자리 (68+75)", a10:"세 자리 덧셈 (478+265)",
+  a11:"세 수의 덧셈과 □가 있는 식", a12:"덧셈·뺄셈이 섞인 계산에서 부호 확인",
+  s1:"합이 9 이하인 뺄셈", s2:"10에서 빼기", s3:"받아내림 없는 (두 자리)-(한 자리)·(두 자리)-(두 자리)",
+  s4:"받아내림 있는 (십몇)-(한 자리) (13-7)", s5:"(두 자리)-(한 자리) 받아내림 (23-8)",
+  s6:"(두 자리)-(두 자리) 받아내림 (52-27)", s7:"세로셈에서 받아내림 표시하고 자리 맞추기",
+  s8:"세 자리 뺄셈 (532-268)", s9:"0이 있는 받아내림 (302-147)", s10:"덧셈·뺄셈의 관계로 □ 구하기",
+  m1:"몇 개씩 묶어 세기", m2:"뛰어세기 (2, 4, 6… / 5, 10, 15…)", m3:"같은 수 더하기를 곱셈으로 바꾸기 (2+2+2+2 → 2×4)",
+  m4:"곱셈구구 2·5단", m5:"곱셈구구 3·4단", m6:"곱셈구구 6~9단과 0·1의 곱",
+  m7:"3×4와 4×3이 같다는 것 알기 (곱셈의 교환법칙)", m8:"(두 자리)×(한 자리) 올림 없음 (23×3)",
+  m9:"(두 자리)×(한 자리) 올림 있음 (27×3)", m10:"(세 자리)×(한 자리) (213×4)",
+  m11:"(두 자리)×(두 자리) (24×13)", m12:"(세 자리)×(두 자리) (324×36)",
+  d1:"똑같이 나누기 (몇 명에게 나누기·몇 개씩 묶기)", d2:"곱셈구구로 나눗셈 답 찾기 (나머지 없음)",
+  d3:"(두 자리)÷(한 자리) — 내림 없음 (63÷3)", d4:"(두 자리)÷(한 자리) — 십의 자리에서 내림 (47÷3)",
+  d5:"나머지 있는 나눗셈과 검산", d6:"(세 자리)÷(한 자리) — 몫에 0이 들어갈 때 (618÷3)",
+  d7:"(두 자리)÷(두 자리) — 어림해서 몫 찾기 (78÷26)", d8:"(세 자리)÷(두 자리) (352÷16)",
+  d9:"자연수 혼합 계산 순서 (괄호 포함)",
+  f1:"공평하게 나누기 (똑같이 나눈 것 알아보기)", f2:"전체와 부분 (분모·분자 읽고 쓰기)",
+  f3:"한 조각 분수의 크기 비교 (1/2, 1/5)", f4:"진분수·가분수·대분수 구별하고 바꾸기",
+  f5:"분모가 같은 진분수 덧셈·뺄셈", f6:"분모가 같은 대분수 덧셈·뺄셈 (받아올림·받아내림)",
+  f7:"약분과 통분", f8:"분모가 다른 분수 덧셈·뺄셈", f9:"분수의 곱셈", f10:"분수의 나눗셈",
+  p1:"소수 한 자리 수 (0.1 = 1/10)", p2:"소수 두·세 자리 수의 자릿값과 크기 비교",
+  p3:"자릿수가 같은 소수 덧셈·뺄셈", p4:"자릿수가 다른 소수 덧셈·뺄셈 (소수점 맞추기)",
+  p5:"분수와 소수 바꾸기·크기 비교", p6:"(소수)×(자연수)", p7:"(소수)×(소수)",
+  p8:"(소수)÷(자연수)", p9:"(소수)÷(소수) — 소수점 이동"
 };
-function pItem(it){ return (it&&(PARENT_ITEM_NAME[it.id]||it.name))||""; }
-function pLvl(lv){
-  const s=LVL_LABEL[lv]||"";
-  return s.replace(/^초(\d)\s*(\d)학기$/,"초등 $1학년 $2학기");
-}
+/* 이 힘이 받쳐 주는 다음 공부(밑바탕) — 아이가 가진 힘을 '앞으로의 발판'으로 풀어 준다 */
+const P_FOUND={
+  n1:"수를 정확하게 셀 수 있는 것은 수 읽기·크기 비교·10의 짝·덧셈까지 모든 수학의 출발점이에요.",
+  n2:"수를 바르게 읽고 쓸 수 있어야 자릿값과 세로셈 같은 다음 공부를 숫자로 받아들일 수 있어요.",
+  n3:"10의 짝이 몸에 붙어 있으면 받아올림·받아내림을 할 때마다 손가락으로 세지 않고 바로 답을 떠올릴 수 있어요. 두 자리 덧셈·뺄셈의 든든한 밑바탕이에요.",
+  n4:"십 몇을 '10과 낱개'로 나누어 볼 수 있으면 앞으로 배우는 받아내림(13-7)에서 '10을 빌려온다'는 말이 저절로 이해돼요.",
+  n5:"10개씩 묶어 세는 감각이 있으면 두 자리 수의 '십의 자리끼리' 계산과 세 자리 수 자릿값이 의미 있게 이어져요.",
+  n6:"높은 자리부터 크기를 비교할 수 있으면 나중에 소수와 분수의 크기 비교(2.5와 2.05)도 헷갈리지 않아요.",
+  n7:"세 자리 수의 자릿값이 서면 세 자리 덧셈·뺄셈에서 올림·내림을 어느 자리에 쓰는지 보이기 시작해요.",
+  n8:"0이 '빈 자리를 지키는 표시'라는 것을 알면 302-147처럼 0이 들어간 세 자리 뺄셈에서 멈추지 않아요.",
+  n9:"큰 수를 네 자리씩 끊어 읽을 수 있으면 인구·거리처럼 큰 수가 나오는 자료를 어림해서 읽을 수 있어요.",
+  n10:"큰 수의 크기를 가늠할 수 있으면 답이 얼마쯤 될지 어림해 보는 힘의 바탕이 생겨요.",
+  a1:"작은 수의 덧셈이 바로 떠오르면 '10 만들기'를 배울 때 매번 세지 않고 한 걸음 더 나아갈 수 있어요.",
+  a2:"10을 만들어 더하는 방법은 받아올림을 이해하는 핵심 열쇠예요. 왜 1을 윗자리로 올리는지도 이 힘에서 나와요.",
+  a3:"몇십끼리 더할 수 있으면 두 자리 수 덧셈의 십의 자리 계산이 든든해져요.",
+  a4:"한 자리 수를 일의 자리에만 더하는 것이 서야 두 자리 덧셈의 자리를 헷갈리지 않아요.",
+  a4b:"같은 자리끼리 더하는 것이 서야 받아올림이 있는 두 자리 덧셈에서 '어느 자리에 1을 쓰는지'가 분명해져요.",
+  a5:"한 자리 받아올림에서 '넘친 1은 곧 10'이라는 것을 알면 두 자리·세 자리 받아올림이 절차 암기가 아니라 이해가 돼요.",
+  a6:"올린 1을 적어 두는 습관이 있으면 두 자리·세 자리 덧셈에서 답이 10씩 작아지는 실수를 막을 수 있어요.",
+  a7:"자리를 맞추어 세로셈으로 옮겨 적는 것은 세 자리 덧셈·뺄셈, 곱셈 세로셈까지 이어지는 기본기예요.",
+  a8:"일의 자리에서 넘친 10을 십의 자리로 올릴 수 있으면 두 자리 덧셈 전체가 풀려요.",
+  a9:"십의 자리에서 넘친 10이 백의 자리가 된다는 것을 알면 세 자리 덧셈과 세 자리 뺄셈까지 길이 열려요.",
+  a10:"세 자리 덧셈에서 올림을 이어 처리할 수 있으면 세 자리 뺄셈과 4~5학년 큰 수의 계산까지 이어져요.",
+  a11:"세 수를 더할 때 10이 되는 짝부터 묶는 지혜와 □를 구하는 힘은 나중에 식을 세우고 푸는 문장제의 밑바탕이에요.",
+  a12:"부호를 확인하는 습관이 있으면 '계산은 되는데 자꾸 틀리는' 실수를 줄이고 중학년 혼합 계산으로 이어져요.",
+  s1:"작은 수의 뺄셈이 바로 떠오르면 '10에서 빼기'와 받아내림으로 쉽게 넘어갈 수 있어요.",
+  s2:"10에서 빼는 것이 10의 짝을 찾는 일과 같다는 것을 알면 받아내림에서 '10을 빌려와 빼기'가 쉬워져요.",
+  s3:"큰 수에서 작은 수를 자리끼리 빼는 것이 서야 받아내림에서 방향이 흔들리지 않아요.",
+  s4:"십 몇에서 빼는 법(10에서 먼저 빼고 남은 것 더하기)을 알면 두 자리 받아내림(23-8)이 한 걸음 쉬워져요.",
+  s5:"십 하나가 낱개 10개가 된다는 것을 알면 두 자리·세 자리 뺄셈의 받아내림이 외운 절차가 아니라 이해가 돼요.",
+  s6:"십을 빌려준 만큼 그 자리가 하나 줄어든다는 것을 기억하면 두 자리·세 자리 뺄셈에서 답이 10씩 커지는 실수를 막아요.",
+  s7:"빌린 표시를 적는 습관은 계산할 것이 많아질 때(세 자리 뺄셈) 실수를 확 줄여 주는 안전장치예요.",
+  s8:"세 자리 뺄셈에서 빌림을 이어 처리할 수 있으면 0이 있는 받아내림(302-147)과 소수 뺄셈까지 이어져요.",
+  s9:"0이 있는 받아내림을 해낼 수 있으면 세 자리 뺄셈의 마지막 고비를 넘고 소수 뺄셈의 0 처리도 두렵지 않아요.",
+  s10:"□를 구할 때 더할지 뺄지 스스로 판단할 수 있으면 문장제에서 식을 세우는 힘이 생겨요.",
+  m1:"몇 개씩 묶어 세는 경험은 곱셈이 '외운 식'이 아니라 '빠르게 세는 방법'이라는 것을 알게 해 줘요.",
+  m2:"뛰어세기를 자유롭게 할 수 있으면 구구단을 순서로만 외우지 않고 어느 수에서든 답을 찾을 수 있어요.",
+  m3:"같은 수를 여러 번 더한 것이 곱셈이라는 연결이 있으면 문장제에서 곱셈식으로 바꾸는 힘이 생겨요.",
+  m4:"2·5단이 자동이 되면 다른 단을 외울 때도 '2×8은 16이니 3×8은 24'처럼 이어서 계산할 수 있어요.",
+  m5:"3·4단이 익숙하면 나머지 6~9단도 '3·4단에 몇 번 더하기'로 쉽게 외울 수 있어요.",
+  m6:"6~9단이 바로 떠오르면 두 자리 곱셈과 나눗셈에서 시간에 쫓기지 않고 계산의 원리에 집중할 수 있어요.",
+  m7:"3×4와 4×3이 같다는 것을 알면 외울 구구단이 절반으로 줄고 문장제에서 식을 고르기도 쉬워져요.",
+  m8:"수를 십과 낱개로 나누어 곱해 보면 두 자리 곱셈의 세로셈이 왜 두 줄인지 저절로 이해돼요.",
+  m9:"곱셈의 올림을 처리할 수 있으면 두 자리×두 자리, 세 자리 곱셈의 절차가 흔들리지 않아요.",
+  m10:"세 자리×한 자리를 해낼 수 있으면 두 자리×두 자리 곱셈의 각 줄도 자신 있게 계산할 수 있어요.",
+  m11:"(두 자리)×(두 자리)를 해내면 곱셈 단원의 큰 고비를 넘고 분수의 곱셈·소수의 곱셈도 같은 원리로 풀려요.",
+  m12:"(세 자리)×(두 자리)까지 이어지면 곱셈의 모든 절차를 익혀 4학년 이후 곱셈 단원이 편해져요.",
+  d1:"나누는 두 가지 상황(똑같이 몇 개씩 / 몇 묶음)을 구별할 수 있으면 나눗셈 문장제에서 식과 단위를 바르게 세울 수 있어요.",
+  d2:"곱셈을 거꾸로 이용해 나눗셈 답을 찾을 수 있으면 나눗셈을 외우지 않아도 되고 몫을 어림하는 힘이 생겨요.",
+  d3:"십의 자리부터 나누고 몫을 자리에 맞게 쓰는 것을 알면 내림이 있는 나눗셈과 세 자리 나눗셈이 쉬워져요.",
+  d4:"남은 십 하나를 낱개 10개로 바꾸어 이어 나누는 것을 알면 두 자리·세 자리 나눗셈의 내림이 두렵지 않아요.",
+  d5:"나머지는 나누는 수보다 작아야 한다는 것과 검산을 알면 답이 맞는지 스스로 확인할 수 있어요.",
+  d6:"몫의 중간에 0이 들어가는 것을 빠뜨리지 않으면 세 자리 나눗셈과 소수 나눗셈의 0 처리가 무너지지 않아요.",
+  d7:"몫을 먼저 어림해 보면 (두 자리)÷(두 자리)와 세 자리÷두 자리에서 시간을 아끼고 답을 찾을 수 있어요.",
+  d8:"세 자리÷두 자리까지 해낼 수 있으면 초등 나눗셈의 마지막 고비를 넘고 중학년 나눗셈이 편해져요.",
+  d9:"여러 계산이 섞인 식의 순서를 알면 중학년 이후의 식 계산과 문장제에서 답이 어긋나지 않아요.",
+  f1:"똑같이 나누는 것이 분수의 출발점이에요. 이 감각이 있어야 분수의 크기 비교와 덧셈이 이해돼요.",
+  f2:"분모와 분자가 각각 무엇을 뜻하는지 알면 분수 계산 전체가 말이 통하게 돼요.",
+  f3:"한 조각의 크기를 비교할 수 있으면 '분모가 크면 더 작다'는 감각이 생겨 분수 비교와 어림이 쉬워져요.",
+  f4:"가분수와 대분수를 자유롭게 바꿀 수 있으면 대분수 계산과 분수 곱셈의 약분이 쉬워져요.",
+  f5:"분모는 조각의 크기라서 그대로 둔다는 것을 알면 통분과 분모가 다른 덧셈이 규칙 암기가 아니라 이해가 돼요.",
+  f6:"대분수 받아내림에서 자연수 1을 분수로 바꾸는 것은 자연수 받아내림과 같은 원리라 나중에 분수 뺄셈이 쉬워져요.",
+  f7:"약분과 통분을 할 수 있으면 분모가 다른 분수의 덧셈·곱셈·나눗셈의 마지막 정리가 술술 풀려요.",
+  f8:"분모가 다른 분수를 더할 수 있으면 분수 덧셈·뺄셈 단원의 핵심을 넘어 5학년 분수 계산이 편해져요.",
+  f9:"분수끼리 곱하는 것을 알면 넓이·비율 같은 5·6학년 분수 활용과 분수 나눗셈이 열려요.",
+  f10:"분수 나눗셈은 곱셈·약분이 모두 서야 풀리는 단원이라 여기까지 오면 초등 분수의 마무리가 돼요.",
+  p1:"0.1이 1/10이라는 뜻을 알면 소수가 '점 찍힌 숫자'가 아니라 분수와 같은 크기로 보여 4학년 소수 계산이 쉬워져요.",
+  p2:"소수점 아래 자리의 크기를 알면 소수 크기 비교와 소수 덧셈·곱셈에서 자리를 헷갈리지 않아요.",
+  p3:"자릿수가 같은 소수는 자연수처럼 계산하고 소수점을 내린다는 것을 알면 소수 계산의 첫걸음이 떼져요.",
+  p4:"소수점을 기준으로 자리를 맞추는 것이 서야 소수 덧셈·뺄셈과 소수 곱셈의 자릿수 처리가 정확해져요.",
+  p5:"분수와 소수를 서로 바꿀 수 있으면 5·6학년의 분수·소수 비교와 계산에서 막히지 않아요.",
+  p6:"(소수)×(자연수)를 해낼 수 있으면 소수점을 옮기는 원리가 보여 (소수)×(소수)도 쉽게 풀려요.",
+  p7:"(소수)×(소수)까지 해낼 수 있으면 5학년 소수 곱셈을 마무리하고 소수 나눗셈으로 넘어갈 수 있어요.",
+  p8:"몫의 소수점을 올려 찍는 것을 알면 소수÷자연수와 소수÷소수의 소수점 이동이 이해돼요.",
+  p9:"소수÷소수에서 소수점을 두 수에 똑같이 옮기는 원리를 알면 초등 소수 계산이 마무리돼요."
+};
+const P_AREA_FOUND={
+  sense:"수 감각은 모든 계산의 바닥이라, 지금 쌓인 힘이 있으면 뒤의 덧셈·뺄셈·곱셈이 '외운 절차'가 아니라 이해로 이어져요.",
+  add:"덧셈의 바닥이 있으면 받아올림이 있는 두 자리·세 자리 덧셈과 곱셈, 뺄셈의 검산까지 이어집니다.",
+  sub:"뺄셈의 바닥이 있으면 받아내림이 있는 두 자리·세 자리 뺄셈, 나눗셈과 □ 구하기가 쉬워져요.",
+  mul:"곱셈의 바닥이 있으면 두 자리·세 자리 곱셈, 나눗셈의 몫 찾기, 분수·소수의 곱셈까지 같은 원리로 이어져요.",
+  div:"나눗셈의 바닥이 있으면 나머지가 있는 나눗셈, 분수·소수, 문장제에서 식 세우기가 쉬워져요.",
+  frac:"분수의 바닥이 있으면 약분·통분과 분수 사칙연산, 5~6학년 분수 활용이 이어져요.",
+  dec:"소수의 바탕이 있으면 소수 사칙연산, 분수와 소수의 비교, 중학 유리수 계산으로 이어져요."
+};
+const PARENT_TAG_FULL={
+  "역":"거꾸로 빼기(역)", "↑":"올린 수·빌린 수를 빠뜨림(↑)", "자":"자릿수 밀림(자)",
+  "손":"손가락으로 세기(손)", "0":"0 처리 오류(0)", "시":"답이 떠오르는 시간이 오래 걸림(시)"
+};
 const PARENT_TAG_TXT={
   "역":"뺄 수 없는 자리에서 작은 수에서 큰 수를 빼며 거꾸로 계산하는 모습",
   "↑":"받아올림·받아내림으로 생긴 수를 윗자리에 적지 않거나 더하지 않아 한 자리씩 어긋나는 모습",
@@ -3437,6 +3545,80 @@ const PARENT_TAG_TXT={
   "0":"0이 들어간 자리를 빠뜨리거나 0에서 빌려오는 것을 어려워하는 모습",
   "시":"맞게 풀긴 하지만 답이 떠오르기까지 시간이 오래 걸리는 모습"
 };
+const PARENT_TAG_EX={
+  "역":"예를 들어 52-7에서 7-2=5라고 거꾸로 빼서 55로 답하는 식이에요.",
+  "↑":"예를 들어 48+7에서 8+7=15를 해 놓고 올린 1을 십의 자리에 더하지 않아 45로 답하는 식이에요.",
+  "자":"예를 들어 24×13에서 둘째 줄을 한 칸 왼쪽에서 시작하지 않아 372로 답하거나, 8+61의 8을 십의 자리에 적는 식이에요.",
+  "손":"예를 들어 3+4를 손가락을 하나씩 접어 세어 답하고, 답이 맞아도 다시 세어 확인하는 모습이에요.",
+  "0":"예를 들어 302-147에서 십의 자리 0에서 빌려오지 못해 멈추거나, ‘삼백오’를 35로 쓰는 식이에요.",
+  "시":"예를 들어 7×8이나 13-7의 답이 떠오르기까지 몇 초가 걸려, 여러 자리 문제나 문장제로 가면 시간 안에 마치지 못하는 모습이에요."
+};
+const PARENT_TAG_WHY={
+  "역":"십 하나가 낱개 10개가 된다는 것(받아내림)이 아직 몸에 붙지 않아, 뺄 수 없는 자리에서 작은 수에서 큰 수를 빼는 거예요.",
+  "↑":"10개가 모이면 윗자리로 이사한다는 10묶음 감각이 약해, 올린 1의 의미가 보이지 않는 거예요.",
+  "자":"같은 자리끼리 계산한다는 것이 몸에 붙지 않아, 자리를 맞추지 못하는 거예요.",
+  "손":"원리는 어느 정도 알지만 답이 바로 떠오르지 않아 매번 손으로 세는 거예요. 개념이 아니라 ‘빠르게 떠올리기’를 연습하면 좋아져요.",
+  "0":"0이 ‘없음’이 아니라 ‘빈 자리를 지키는 표시’라는 것을 아직 구별하지 못해서예요.",
+  "시":"원리는 알고 있지만 답이 떠오르는 속도가 느려, 여러 계산이 겹치면 머리가 복잡해지는 거예요."
+};
+const P_REPLACEMENTS=[
+  [/CRA-I로\s*구체물\+그림\+숫자를 함께 보여 주다가 그림, 숫자 순으로 점진적으로 제거합니다\.?/g,"처음에는 교구·그림·숫자를 함께 보여 주고, 익숙해지면 그림·숫자로, 마지막에는 숫자만으로 풀게 합니다."],
+  [/\s*\(10을 한 묶음으로 보는 단위화\)/g,""], [/\s*\(등분제\)/g,"(똑같이 몇 개씩 나누는 것)"], [/\s*\(포함제\)/g,"(몇 묶음인지 세는 것)"],
+  [/증거기반\s*/g,""], [/CRA-I|CRA/g,""], [/단위화/g,"10묶음 감각"], [/유창성/g,"빠른 떠올리기"],
+  [/무작위\s*질문에서 인출이 되지/g,"순서를 섞은 질문에서 답이 떠오르지"], [/인출이 느리면/g,"답이 떠오르는 속도가 느리면"], [/인출이 되지/g,"답이 떠오르지"], [/인출 연습/g,"바로 떠올리는 연습"], [/인출 카드/g,"바로 답 카드"], [/인출하고/g,"떠올리고"], [/인출/g,"떠올리기"],
+  [/스캐폴딩/g,"힌트"], [/전략적\s*세기\(큰 수에서 이어 세기\)/g,"큰 수에서 이어 세기"], [/전략적\s*세기/g,"이어 세기"], [/작업\s*기억/g,"머릿속 기억"],
+  [/오개념/g,"잘못된 생각"], [/느린학습자에게\s*특히\s*/g,"특히 "], [/느린학습자/g,"아이"],
+  [/단위분수/g,"한 조각 분수"], [/텐프레임\s*10칸/g,"10칸 판"], [/텐프레임/g,"10칸 판"], [/수모형\(또는 9칸 사탕 아파트\)으로/g,"수 막대 교구나 9칸 사탕 아파트로"], [/수모형으로/g,"수 막대 교구로"], [/구체물/g,"손으로 만지는 교구"],
+  [/등분할\s*판별/g,"똑같이 나눈 것인지 알아보기"], [/등분할/g,"똑같이 나누기"], [/등분제/g,"똑같이 몇 개씩 나누기"], [/포함제/g,"몇 묶음인지 세기"],
+  [/부분곱/g,"나누어 곱한 값"], [/넓이\s*모델/g,"직사각형 칸으로 나누어 곱하기"], [/수모형/g,"수 막대 교구"],
+  [/역수/g,"뒤집은 분수"], [/동분모/g,"분모가 같은"], [/이분모/g,"분모가 다른"], [/무작위\s*질문/g,"순서를 섞은 질문"], [/무작위로/g,"아무 숫자나"]
+];
+function pClean(s){
+  let t=String(s||"");
+  t=t.replace(/\s*\([^()]*?(?:[A-Za-z]{3,}|19\d\d|20\d\d)[^()]*?\)/g,"");
+  P_REPLACEMENTS.forEach(([re,to])=>{ t=t.replace(re,to); });
+  t=t.replace(/\s{2,}/g," ").replace(/\s+([.,])/g,"$1").trim();
+  return t;
+}
+function pKit(s){
+  return String(s||"").replace(/수모형/g,"수 막대 교구").replace(/구체물/g,"손으로 만지는 교구");
+}
+function pItem(it){
+  if(!it) return "";
+  if(PARENT_ITEM_NAME[it.id]) return PARENT_ITEM_NAME[it.id];
+  return pClean(it.name||it.label||it.title||"");
+}
+function pLvl(lv){
+  const s=LVL_LABEL[lv]||"";
+  return s.replace(/^초(\d)\s*(\d)학기$/,"초등 $1학년 $2학기");
+}
+function pEx(it,n){
+  const a=(it&&it.ex)||[];
+  return a.slice(0,n||2).map(x=>`「${x}」`).join(", ");
+}
+function pBookName(book){
+  const b=String(book||"");
+  if(!b||/제작 예정/.test(b)) return "";
+  const i=b.indexOf(" · ");
+  if(i<0) return `『${b}』`;
+  const nm=b.slice(0,i), rest=b.slice(i+3);
+  return `『${nm}』 ${rest.replace(/([^\s])\(/g,"$1 (")}`;
+}
+function pMaterialLine(e){
+  const g=(e&&e.g)||gd(e.item.id)||{}, it=e.item, book=g.book||"";
+  const kit=pKit((it.kit||"").trim());
+  if(book && !/제작 예정/.test(book)) return pBookName(book)+(kit?` / 교구: ${kit}`:"");
+  return kit?`${kit} (이 단계에 딱 맞는 전용 워크북은 준비 중이에요)`:`교구 중심`;
+}
+function pDuration(e){
+  const li=LVLS.indexOf(e.item.lvl);
+  if(e.cls&&e.cls.key==="fluency") return "2~3주";
+  return li>=6?"3~4주":"2~3주";
+}
+function pStepLabels(cls){
+  if(cls&&cls.key==="fluency") return ["왜 그런지 확인하기","바로 떠올려 보기","하루 3분씩 반복하기"];
+  return ["손으로 만지고 눈으로 확인하기","그림·칸으로 정리하기","숫자·식으로 빠르게 풀기"];
+}
 function parentLevelLine(rep){
   if(!rep.done) return "아직 확인한 단계가 적어서 이번에는 수준을 정리하기 어려워요. 다음 진단 때 다시 정리해 드릴게요.";
   const L=rep.level||{};
@@ -3461,41 +3643,38 @@ function parentLevelLine(rep){
   }
   return "기초 단계부터 차근차근 다시 세워 가면 좋아요.";
 }
-function parentGapNote(e){
-  const it=e.item, g=gd(it.id)||{}, tags=e.tags||[], cls=e.cls;
-  const out=[];
-  const sym=firstSents(g.sym,1);
-  if(sym) out.push(sym);
-  if(tags.length) out.push(`자주 보이는 모습은 ${tags.map(t=>PARENT_TAG_TXT[t]).filter(Boolean).join(", ")}이에요.`);
-  else if(cls&&cls.key==="concept") out.push("개념이 아직 흔들려서, 손으로 만지고 그림으로 그려 보며 다시 잡아 주면 좋아요.");
-  else if(cls&&cls.key==="fluency") out.push("원리는 알고 있지만 답이 바로 떠오르지 않아 조금 느려요. 짧게 자주 연습하면 좋아져요.");
-  else if(cls&&cls.key==="support") out.push("교구나 힌트를 주면 해낼 수 있어요. 조금만 더 연습하면 혼자서도 할 수 있어요.");
-  return out.join(" ");
+function pWeakAnc(id){
+  const out=new Set(), q=[];
+  (BY_ID[id]&&BY_ID[id].pre||[]).forEach(p=>{ if(["a","x"].includes(data.checks[p]||"")) q.push(p); });
+  while(q.length){ const x=q.pop(); if(out.has(x)) continue; out.add(x); (BY_ID[x]&&BY_ID[x].pre||[]).forEach(p=>{ if(["a","x"].includes(data.checks[p]||"")&&!out.has(p)) q.push(p); }); }
+  return out;
 }
-const PARENT_APPROACH_ITEM={
-  n3:"10칸 판에 바둑돌을 놓고 '10이 되려면 몇 개?'를 말하는 놀이부터 하며, 10의 짝을 익숙하게 할게요.",
-  n5:"10개씩 묶어 세며 100까지 묶음이 바뀌는 것을 직접 확인하게 할게요.",
-  n6:"자릿값 표에 두 수를 나란히 놓고 백의 자리부터 비교하는 연습을 할게요.",
-  n7:"수 막대로 846을 백·십·낱개로 직접 놓아 보고, 800+40+6으로 펼쳐 쓰게 할게요.",
-  n8:"빈 자리에 0을 세우는 연습을 하며, 0이 자리를 지킨다는 것을 짚어 줄게요.",
-  a2:"10칸 판으로 10이 되는 두 수를 찾고, '10 만들기'로 덧셈을 푸는 연습을 할게요.",
-  a6:"10개가 모이면 윗자리로 올라간다는 것을 수 막대로 확인한 뒤, 올린 1을 꼭 적게 할게요.",
-  a7:"모눈 칸 종이에 한 자리씩 맞추어 써 보게 하며, 가로셈과 세로셈을 오가는 연습을 할게요.",
-  s5:"10칸 판과 수 막대로 10을 빌려오는 과정을 직접 해 본 뒤, '어느 수가 더 큰가'를 먼저 말하고 빼게 할게요.",
-  m8:"모눈종이에 칸을 나누어 20×3과 3×3처럼 나누어 곱한 뒤, 세로셈으로 정리하게 할게요.",
-  m9:"모눈종이에 나누어 곱하고, 일의 자리에서 올린 수를 다음 자리에 꼭 적게 할게요."
-};
-function parentApproach(e){
-  const tags=e.tags||[], cls=e.cls, id=e.item&&e.item.id;
-  if(cls&&cls.key==="fluency") return "원리는 이미 알고 있으니, 답이 바로 떠오르도록 하루 3분씩 짧게 자주 연습할게요.";
-  if(tags.includes("역")) return "10칸 판과 수 막대로 10을 빌려와 쪼개는 과정을 직접 해 보게 한 뒤, 그림과 숫자로 이어 갈게요.";
-  if(tags.includes("0")) return "빈 자리를 0으로 채우는 '0 문지기' 놀이로 0의 역할을 짚어 준 뒤 계산으로 이어 갈게요.";
-  if(tags.includes("↑")) return "10개가 모이면 윗자리로, 빌려오면 아래 자리로 내려온다는 것을 수 막대로 확인한 뒤, 올림·내림 표시를 꼭 적게 할게요.";
-  if(tags.includes("자")) return "자리표에 숫자 카드를 한 칸씩 놓으며 같은 자리끼리 맞추는 연습부터 할게요.";
-  if(id&&PARENT_APPROACH_ITEM[id]) return PARENT_APPROACH_ITEM[id];
-  if(cls&&cls.key==="concept") return "그림과 교구로 원리를 한 번 더 짚어 준 뒤, 숫자로 풀어 보는 순서로 차근차근 지도할게요.";
-  if(cls&&cls.key==="support") return "교구와 힌트를 함께 주다가 조금씩 줄여, 아이가 혼자 풀 수 있을 때까지 도와줄게요.";
-  return "그림과 교구로 한 번 더 짚어 준 뒤, 숫자로 스스로 풀어 보게 할게요.";
+function pRootsFor(rep,e){
+  const id=e.item.id, anc=pWeakAnc(id);
+  const isRoot=r=>r.item.id===id || anc.has(r.item.id);
+  return (rep.roots||[]).filter(isRoot).sort((a,b)=> (a.item.id===id?1:0)-(b.item.id===id?1:0) || b.item.seq-a.item.seq);
+}
+function pRippleList(e,limit){
+  const out=[], seen=new Set([e.item.id]);
+  rippleEntries(e).forEach(x=>{
+    if(!x.id || seen.has(x.id)) return; seen.add(x.id);
+    const it=BY_ID[x.id];
+    const nm=it?pItem(it):pClean(x.name||"");
+    const ex=it&&it.ex&&it.ex[0]&&!/[0-9]/.test(nm)?` 예: ${it.ex[0]}`:"";
+    out.push(`'${nm}'${ex}`);
+  });
+  return out.slice(0,limit||6);
+}
+function pSumLine(rep,gapPlan){
+  const lv=rep.level||{};
+  if(!rep.done) return "";
+  if(gapPlan.length){
+    const e=gapPlan[0], nm=pItem(e.item);
+    const base=lv.stableLabel?`${pLvl(lv.stableLv)}까지는 혼자 잘하고,`:(lv.frontier?`'${pItem(lv.frontier)}'까지는 혼자 잘하고,`:"");
+    return `${base?base+" ":""}'${nm}'부터 막혀요. 이 단계부터 ${pDuration(e)} 잡으면 뒤에 막힌 단계들이 함께 풀립니다.`;
+  }
+  if(lv.stableLabel) return `${pLvl(lv.stableLv)}까지 안정적이에요. 확인한 범위에서는 막힌 곳이 없습니다.`;
+  return "확인한 범위에서는 막힌 곳이 없습니다.";
 }
 const PARENT_HOME_ITEM={
   n3:"10칸 종이에 바둑돌 7개를 놓고 '10은 3과 7' 말하기 — 빈칸 가리기 놀이 (하루 5분)",
@@ -3506,7 +3685,27 @@ const PARENT_HOME_ITEM={
   s9:"콩 10개 묶음으로 302−147 두 번 바꾸기: 백 1개→십 10개→십 1개→낱개 10개 (하루 5분)",
   f3:"같은 종이 띠를 2등분·5등분해 겹쳐 보고 0~1 수직선에 1/2·1/5 놓기 (하루 5분)",
   p5:"0~1 수직선에 1/4·3/4와 0.25·0.75를 같은 자리에 놓기 (하루 5분)",
-  m11:"모눈종이에 24×13 칸을 나누어 색칠하고 나누어 곱한 값을 써 보기 (하루 5분)"
+  m11:"모눈종이에 24×13 칸을 나누어 색칠하고 나누어 곱한 값을 써 보기 (하루 5분)",
+  n4:"10개 묶음 막대와 낱개로 13을 만들었다가 10과 3으로 갈라 보기 (하루 5분)",
+  a2:"10칸 종이에 8개를 놓고 5를 ‘2개 먼저, 3개 나중’으로 채우며 ‘8+2=10, 10+3=13’ 말하기 (하루 5분)",
+  a5:"10칸 종이 두 장에 7+8을 놓아 보며 ‘10칸이 차면 새 묶음 1개’라고 말하기 (하루 5분)",
+  a6:"10칸 종이로 48+7을 놓아 보고 세로셈에 올린 1을 꼭 적어 보기 (하루 5분)",
+  a8:"모눈종이 세로셈으로 47+26을 풀며 일의 자리에서 올린 1을 십의 자리에 더하기 (하루 5분)",
+  s4:"10칸 종이로 13-7을 ‘10에서 7을 먼저 빼고, 남은 3과 3을 모으기’로 풀기 (하루 5분)",
+  s6:"모눈 세로셈으로 52-27을 풀며 십의 자리 5를 4로 줄여 적기 (하루 5분)",
+  d4:"콩 10개 묶음으로 47÷3을 ‘4÷3=1, 남은 1은 10개로’ 이어 나누기 (하루 5분)",
+  d6:"618÷3을 세로셈으로 풀며 몫의 빈 자리에 0 쓰기 (하루 5분)",
+  m1:"과자·블록을 2개씩·5개씩 묶어 ‘몇 개씩 몇 묶음 = 몇 개’ 말하기 (하루 5분)",
+  m2:"계단·박수 치며 2씩·5씩 뛰어 세고, 중간 숫자부터 시작해 보기 (하루 5분)",
+  m3:"같은 수를 여러 번 더한 것을 곱셈식으로 바꾸어 말하기 — 3+3+3+3=3×4 (하루 5분)",
+  m4:"구구단 카드로 2단·5단을 섞어 ‘7×2는?’ 바로 답하기 — 맞히면 바로 칭찬 (하루 5분)",
+  m5:"3단·4단 카드를 2단·5단과 섞어 바로 답하기 (하루 5분)",
+  m6:"6~9단 카드 10장을 보고 바로 답하기 — 0×□, 1×□도 섞기 (하루 5분)",
+  m8:"모눈종이에 23×3을 20×3과 3×3으로 나누어 색칠하고 더하기 (하루 5분)",
+  m9:"모눈종이에 27×3을 나누어 곱하고, 일의 자리에서 올린 수를 십의 자리에 적기 (하루 5분)",
+  f8:"종이 띠를 2등분·3등분해 1/2과 1/3을 겹쳐 보고, 6등분으로 바꾸어 더하기 (하루 5분)",
+  p2:"1을 100칸 종이로 그려 0.05와 0.5를 색칠해 크기 비교하기 (하루 5분)",
+  p4:"모눈 세로셈으로 2.5+1.34를 소수점 줄을 맞추어 계산하기 (하루 5분)"
 };
 function parentHomeAct(it, cls){
   if(cls&&cls.key==="fluency") return "하루 3분, 오늘 배운 문제 카드 10장을 보고 바로 답하기 — 맞히면 바로 칭찬해 주세요 (주 4~5회)";
@@ -3525,9 +3724,139 @@ function parentHomeAct(it, cls){
 }
 function parentMaterial(it, g){
   const book=(g&&g.book)||"";
-  if(book && !/제작 예정/.test(book)) return {type:"워크북", name:`'${book}'`};
-  const kit=it.kit||"구체물(바둑돌·블록)";
+  if(book && !/제작 예정/.test(book)) return {type:"워크북", name:pBookName(book)};
+  const kit=pKit(it.kit||"손으로 만지는 교구(바둑돌·블록)");
   return {type:/워크북/.test(kit)?"교구·자료":"교구", name:kit};
+}
+function pParentCaution(tags, cls){
+  const t=tags||[], extra=[];
+  if(t.includes("손")||t.includes("시")||(cls&&cls.key==="fluency")) extra.push("시간을 재거나 '빨리'라고 재촉하지 말고, 맞히면 바로 칭찬해 주세요. 하루 3분, 짧게 자주 하는 것이 가장 좋아요.");
+  if(t.includes("역")) extra.push("'작은 수에서 큰 수는 뺄 수 없다'고 다그치기보다, 10개를 빌려와 낱개 10개로 바꾸는 장면을 함께 보여 주세요.");
+  if(t.includes("0")) extra.push("0을 '없는 수'가 아니라 '빈 자리를 지키는 표시'라고 놀이처럼 말해 주세요. 예: 빈 방에는 0 문지기가 서요.");
+  if(t.includes("↑")) extra.push("올린 1은 꼭 적게 해 주세요. '10이 되면 윗자리로 이사 간다'고 말로 함께 외쳐 주세요.");
+  if(t.includes("자")) extra.push("모눈종이에 한 자리씩 칸을 맞추어 쓰게 해 주세요. 틀려도 자리만 바르면 '자리는 맞았어'라고 짚어 주세요.");
+  return "답을 재촉하지 말고, 아이가 '왜 그렇게 되는지' 한 문장으로 설명하게 해 주세요. 틀리면 바로 답을 말해 주기보다 '어떻게 생각했어?'라고 먼저 물어봐 주세요."+(extra.length?" "+extra.join(" "):"");
+}
+function parentGapBlock(e, idx, rep){
+  const it=e.item, g=gd(it.id)||{}, tags=e.tags||[], st=e.state||data.checks[it.id]||"";
+  const out=[], nm=pItem(it);
+  out.push(`◆ 막힌 곳 ${idx} — '${nm}' (${pLvl(it.lvl)} · ${it.area.name} 영역)`);
+  const stTxt=st==="x"?"혼자서는 아직 어려운 단계(×)예요. 혼자 두면 손을 대지 못하거나 틀려요.":"도움을 주면 해낼 수 있는 단계(△)예요. 교구나 힌트가 있으면 따라오지만 혼자 두면 멈칫해요.";
+  out.push(`· 지금 상태: ${stTxt}${tags.length?` / 관찰된 오류: ${tags.map(t=>PARENT_TAG_FULL[t]).join(", ")}`:""}`);
+  out.push("· 종이 위에서 실제로 이렇게 풀어요:");
+  const sym=pClean(g.sym||"");
+  if(sym) out.push(`   ${sym}`);
+  tags.forEach(t=>{
+    out.push(`   · ${PARENT_TAG_TXT[t]} — ${PARENT_TAG_EX[t]}`);
+    out.push(`     → 왜 이렇게 되나면, ${PARENT_TAG_WHY[t]}`);
+  });
+  const prac=(g.prac||it.ex||[]).slice(0,4);
+  if(prac.length) out.push(`   · 진단에서 풀어 본 문제: ${prac.map(x=>`「${x}」`).join(", ")}`);
+  out.push("");
+  out.push("· 선행에서 놓친 뿌리 원인:");
+  const rts=pRootsFor(rep,e), selfRoot=rts.some(r=>r.item.id===it.id), others=rts.filter(r=>r.item.id!==it.id);
+  if(others.length){
+    others.slice(0,2).forEach(r=>{
+      const rg=gd(r.item.id)||{};
+      out.push(`   · '${pItem(r.item)}'(${pLvl(r.item.lvl)}) — ${pClean(rg.cause||"")}`);
+      out.push(`     지금은 '${nm}'${josa(nm,"이","가")} 막힌 것처럼 보이지만, 실제로는 이 앞 단계의 감각이 비어서 생기는 모습이에요. ${P_FOUND[r.item.id]?P_FOUND[r.item.id]:""}`);
+    });
+    if(selfRoot) out.push(`   · 그리고 '${nm}' 단계 자체도 아이에게는 처음 멈추는 곳이에요.`);
+  } else if(selfRoot){
+    out.push(`   · 이 단계 자체가 뿌리예요. 바로 앞 단계들은 해내고 있는데, 여기서 처음 멈춰요.`);
+    if(g.cause) out.push(`     ${pClean(g.cause)}`);
+  } else {
+    out.push(`   · ${pClean(g.cause||"")}`);
+  }
+  const preItems=(it.pre||[]).map(id=>BY_ID[id]).filter(Boolean);
+  if(preItems.length) out.push(`   · 이 단계를 받쳐 주는 앞 단계: ${preItems.map(p=>`'${pItem(p)}'`).join(", ")}`);
+  out.push("");
+  out.push("· 그대로 두면 생기는 어려움 (지금 잡아야 하는 이유):");
+  if(g.eff) out.push(`   ${pClean(g.eff)}`);
+  const rip=pRippleList(e,6);
+  if(rip.length) out.push(`   → 이 단계를 잡으면 함께 풀리는 다음 단계: ${rip.join(", ")}`);
+  else out.push("   → 이 단계가 막힌 가지의 끝이라, 앞의 징검다리 단계를 잡으면 함께 풀려요.");
+  out.push("");
+  return out;
+}
+const P_ASK={
+  n3:"7+□=10에서 10이 되려면 몇이 더 필요한지, 10칸 판을 같이 그려 볼까?",
+  n4:"13을 10과 낱개로 나누면 10이랑 몇일까?",
+  n5:"34는 십이 몇 개, 낱개가 몇 개일까?",
+  n7:"846을 백·십·낱개로 나누면 어떻게 될까?",
+  n8:"‘삼백오’를 숫자로 쓰면 빈 자리에 누가 서야 할까?",
+  a2:"8+5에서 8이 10이 되려면 2가 필요한데, 5를 2와 3으로 나누면 어떨까?",
+  a6:"8+7이 15니까, 올린 10은 어느 자리로 이사 갈까?",
+  a7:"8+61을 세로로 쓰면 8은 일의 자리일까, 십의 자리일까?",
+  s2:"10에서 6을 빼면 몇이 남을까? 6의 짝은 누구일까?",
+  s4:"13을 10과 3으로 나누고, 10에서 7을 먼저 빼면 몇이 남을까?",
+  s5:"23에서 8을 빼려는데 3에서 8은 못 빼지? 10을 하나 빌려와서 13-8로 해 볼까?",
+  s6:"52에서 27을 빼는데, 십을 하나 빌려주면 5는 몇이 될까?",
+  s9:"302에서 147을 빼는데 십의 자리가 0이야. 누구에게서 빌려와야 할까?",
+  m4:"7×2는 7이 두 번이니까 7+7, 얼마일까?",
+  m6:"7×8을 모르면 7×5 따로, 7×3 따로 해서 더해 볼까?",
+  m8:"23×3에서 20×3과 3×3으로 나누면 각각 얼마일까?",
+  m11:"24×13에서 24×10은 얼마이고, 24×3은 얼마일까?",
+  s5:"23에서 8을 빼려는데 3에서 8은 못 빼지? 10을 하나 빌려와서 13-8로 해 볼까?"
+};
+function parentQA(rep, gapPlan, checkPlan){
+  const out=[], L=rep.level||{}, top=gapPlan[0]||null;
+  const topNm=top?pItem(top.item):"";
+  const tc=rep.tagCounts||{}, topTag=TAG_KEYS.filter(t=>tc[t]).sort((a,b)=>tc[b]-tc[a])[0]||null;
+  const rt=top?pRootsFor(rep,top).filter(r=>r.item.id!==top.item.id)[0]:null;
+  const mat=top?parentMaterial(top.item, top.g||gd(top.item.id)||{}):null;
+  const matTxt=mat?(mat.type==="워크북"?mat.name:mat.name):"";
+
+  /* Q1 진도 */
+  if(top && (L.stableLabel||L.firstGap||L.frontier)){
+    const stable=L.stableLabel?`지금 아이의 연산 힘은 ${pLvl(L.stableLv)}까지 안정적으로 와 있어요.`:`지금 아이는 ${L.frontier?`'${pItem(L.frontier)}'까지는 혼자 해내고`:`앞 단계가 비어 있어`} ${pLvl((L.frontier||L.firstGap).lvl)} 단계를 하는 중이에요.`;
+    out.push({q:"지금 학년 진도 따라가도 되나요?",
+      a:`${stable} 그래서 학교 수업은 그대로 따라가도 괜찮아요. 다만 '${topNm}'${josa(topNm,"은","는")} ${pLvl(top.item.lvl)} 과정에서 꼭 필요한 힘이라, 이 부분이 비어 있으면 그 단원에서 다시 막히게 돼요. 그래서 새 내용을 더 밀어 넣기보다, 주 2~3회 10~15분씩 '${topNm}'부터 채워 주시는 걸 권해요. 여기가 채워지면 지금 학년 진도도 오히려 수월해져요.`});
+  } else {
+    out.push({q:"지금 학년 진도 따라가도 되나요?",
+      a:"네, 지금 확인한 범위에서는 막힌 곳이 없어 진도를 따라가도 좋아요. 다음 학년 단계로 조금씩 넓혀 주세요."});
+  }
+
+  /* Q2 — 이 아이에게 맞는 질문 하나 (오류 태그가 있으면 그 태그 질문, 없으면 문제집 양) */
+  if(topTag==="손"){
+    out.push({q:"아직 손가락으로 세는데, 억지로 못 하게 해야 하나요?",
+      a:"억지로 막지 않으셔도 돼요. 손가락으로 정확히 세는 것은 아이가 뜻을 알고 있다는 좋은 신호예요. 목표는 ‘하나씩 세기’에서 ‘알고 있는 짝을 바로 떠올리기’로 옮기는 거예요. 매일 3분, 10이 되는 짝처럼 짧은 카드부터 시작해 바로 답하면 칭찬해 주세요. 정확도가 90%쯤 익은 뒤에 자연스럽게 속도가 붙어요."});
+  } else if(topTag==="시"){
+    out.push({q:"문제 푸는 게 너무 느린데 괜찮을까요?",
+      a:"지금은 시간보다 정확하게 생각하는 힘이 먼저예요. 답은 맞는데 떠오르는 시간이 오래 걸리는 상태라, 많이 푸는 것보다 하루 3분씩 짧게 자주가 좋아요. 쉬운 카드 10장을 준비해 바로 답하게 하고, 맞히면 바로 칭찬해 주세요. 시간을 재며 재촉하면 오히려 머리가 굳어요. 정확도가 올라온 뒤에 조금씩 시간을 재 보면 됩니다."});
+  } else if(topTag==="역"){
+    out.push({q:"뺄셈에서 큰 수에서 작은 수를 자꾸 빼요. 어떻게 하죠?",
+      a:"아이가 규칙을 몰라서라기보다, ‘십 하나가 낱개 10개가 된다’는 장면을 아직 눈으로 못 본 거예요. 23-8이면 20과 3으로 나누고, 20에서 하나를 빌려와 10으로 바꾸면 13-8이 되는 것을 동전이나 콩 10개 묶음으로 함께 보여 주세요. ‘3에서 8은 못 빼니 10을 빌려오자’라고 말로 같이 해 보면 훨씬 쉬워져요."});
+  } else if(topTag==="0"){
+    out.push({q:"0이 들어가면 자꾸 틀려요. 0은 어떻게 가르쳐야 하나요?",
+      a:"0은 ‘없는 수’가 아니라 ‘빈 자리를 지키는 표시’예요. 사탕 10개를 봉지에 넣어 ‘십 봉지’로 만들고, 비어 있는 자리에는 ‘0 문지기’가 선다고 놀이처럼 말해 주세요. 302-147은 백 하나를 십 10개로, 다시 십 하나를 낱개 10개로 바꾸는 두 단계를 함께 그려 보면 훨씬 쉬워져요. ‘삼백오’를 일부러 말하고 305로 고쳐 보는 것도 좋아요."});
+  } else if(topTag==="↑"){
+    out.push({q:"받아올림을 자꾸 잊어요. 어떻게 해야 할까요?",
+      a:"올린 1을 머릿속으로만 두지 말고 꼭 적게 해 주세요. 48+7이면 8+7=15에서 10개가 새 묶음 하나가 되어 십의 자리로 이사 간다고, 10칸 판에 동그라미를 채워 보며 확인해 주세요. 세로셈에서는 올린 1을 작게 쓰는 자리를 정해 주고, 십의 자리를 계산할 때 그 1을 먼저 더하게 하세요."});
+  } else if(topTag==="자"){
+    out.push({q:"자리를 자꾸 못 맞춰요. 어떻게 하죠?",
+      a:"모눈종이에 한 자리씩 칸을 맞추어 쓰게 해 주세요. 가로셈을 세로셈으로 옮길 때 일의 자리·십의 자리 칸을 손가락으로 짚어 확인하는 습관이 좋아요. 한 자리 수는 꼭 일의 자리 칸에 맞추어야 한다고 함께 말해 주세요."});
+  } else {
+    const conceptN=rep.clsCounts?rep.clsCounts.concept:0;
+    const fluencyN=rep.clsCounts?rep.clsCounts.fluency:0;
+    if(conceptN>0 && top){
+      out.push({q:"구구단·연산 문제집을 많이 풀리면 늘지 않나요?",
+        a:`양보다 ‘어떻게 푸는지’가 먼저예요. 지금 아이는 계산을 몰라서라기보다 ${rt?`'${pItem(rt.item)}'에 필요한 앞 단계의 감각이 비어서`:`'${topNm}'에 필요한 앞 단계의 감각이 비어서`} 막히는 상태예요. 같은 문제를 많이 풀어도 원리가 비어 있으면 틀린 방식이 굳어요. 지금은 ${matTxt?`${matTxt} 한 파트를`: "교구와 짧은 워크북 한 파트를"} 손으로 교구를 움직이며 ‘왜 그렇게 되는지’ 말로 설명하게 하는 쪽이 훨씬 빨라요. 양은 하루 5~10분, 대신 매일 조금씩이에요.`});
+    } else if(fluencyN>0){
+      out.push({q:"구구단·연산 문제집을 많이 풀리면 늘지 않나요?",
+        a:"원리는 어느 정도 알고 있어서 많이 푸는 것보다 짧게 자주가 효과적이에요. 하루 3분씩 카드 10장을 보고 바로 답하게 해 주세요. 맞히면 즉시 칭찬하고, 틀린 카드는 정답을 함께 말한 뒤 내일 한 번 더 보여 주세요. 정확도가 90%쯤 올라오면 그때 문제 수를 조금 늘려도 좋아요."});
+    } else {
+      out.push({q:"구구단·연산 문제집을 많이 풀리면 늘지 않나요?",
+        a:"많이 푸는 것도 도움이 되지만, 지금 아이는 풀 수 있는 문제를 확인하며 자신감을 쌓는 게 먼저예요. 하루 5~10분, 아이가 거의 다 맞히는 쉬운 문제부터 시작해 맞힌 문제를 칭찬해 주시고, 틀린 문제는 왜 틀렸는지 한 문장으로 말하게 해 주세요."});
+    }
+  }
+
+  /* Q3 틀릴 때 */
+  const tagPhrase={"↑":"8+7이 15니까, 올린 10은 어느 자리로 이사 갈까?","역":"23에서 8을 빼려는데 3에서 8은 못 빼지? 10을 하나 빌려와서 13-8로 해 볼까?","0":"이 자리가 비어 있네? 비어 있는 자리에는 누가 서야 할까?","자":"일의 자리끼리, 십의 자리끼리 짝을 지어 볼까?","손":"손가락 말고, 10이 되는 짝을 먼저 떠올려 볼까?","시":"답은 맞았어! 어떤 방법으로 풀었는지 말해 줄래?"};
+  const phrase=((top&&P_ASK[top.item.id])||tagPhrase[topTag]||"이 문제는 어느 자리부터 차근차근 풀면 될까?");
+  out.push({q:"집에서 아이가 틀렸을 때 어떻게 말해 주면 좋을까요?",
+    a:`바로 답을 알려 주지 마시고, “어떻게 생각했는지 나한테 설명해 줄래?”라고 먼저 물어봐 주세요.${top?` 지금 1순위인 '${topNm}'에서 틀렸을 때는 “${phrase}”처럼 아이가 스스로 빠진 곳을 찾게 도와주세요.`:""} 맞게 생각한 부분은 “여기까지는 맞았어”라고 꼭 짚어 주시고, “또 틀렸네” 대신 “한 걸음만 같이 볼까?”라고 말해 주시면 아이가 훨씬 덜 위축돼요.`});
+  return out.slice(0,3);
 }
 function iepText(rep){
   const name=reportName();
@@ -3616,89 +3945,209 @@ function iepText(rep){
 function parentText(rep){
   const name=reportName();
   const L=[];
-  L.push(`${name} 학부모님, 안녕하세요 :)`);
-  L.push("오늘 아이의 수학 연산 진단 결과를 정리해 드려요.");
-  L.push("");
-
-  /* 1) 잘하는 점 */
-  L.push("1. 잘하는 점");
-  const solids=rep.areas.map(x=>({x,s:areaSolid(x)})).filter(o=>o.s.item).map(o=>({area:o.x.area,item:o.s.item,run:o.s.run,o:o.x.c.o,total:o.x.total}));
-  const strengths=(solids.length?solids:rep.strengths.slice()).sort((a,b)=>((b.run>=2)?1:0)-((a.run>=2)?1:0)||b.item.seq-a.item.seq);
-  if(rep.c.o) L.push(`· 오늘 확인한 ${rep.done}단계 가운데 ${rep.c.o}단계는 아이가 혼자 해내요.`);
-  if(strengths.length){
-    strengths.slice(0,3).forEach(s=>{
-      const nm=pItem(s.item);
-      if(s.run>=2) L.push(`· ${s.area.name}: '${nm}'까지 처음부터 차례로 이어서 잘해요.`);
-      else L.push(`· ${s.area.name}: '${nm}'${josa(nm,"은","는")} 혼자 잘해요.`);
-    });
-  } else if(rep.c.a){
-    L.push(`· 아직 혼자 끝까지 해내는 단계는 적지만, 도움을 주면 해내는 단계가 ${rep.c.a}개 있어요.`);
-  } else {
-    L.push("· 아직 확인한 단계가 적어서, 다음 진단 때 잘하는 점을 더 채워 정리해 드릴게요.");
-  }
-  L.push("");
-
-  /* 2) 부족한 점 */
-  const gaps=rep.roadmap.filter(e=>e.kind==="gap");
-  const gapEntries=gaps.length?gaps:rep.roots.slice(0,3).map(r=>({kind:"gap",...r}));
-  L.push("2. 부족한 점");
-  L.push(`· ${parentLevelLine(rep)}`);
-  if(gapEntries.length){
-    gapEntries.slice(0,2).forEach(e=>{
-      const note=parentGapNote(e);
-      L.push(`· ${e.item.area.name}의 '${pItem(e.item)}' 단계에서 막혀요${note?`: ${note}`:""}`);
-    });
-  } else if(!/막힌 곳이 없어요/.test(L[L.length-1])){
-    L.push("· 오늘 확인한 범위에서는 막혀 있는 곳이 없어요.");
-  }
-  L.push("");
-
-  /* 3) 앞으로의 지도 방향 */
-  L.push("3. 앞으로의 지도 방향");
+  const Lv=rep.level||{};
   const plan=planEntries(rep);
-  const gapPlan=plan.filter(e=>e.kind==="gap").slice(0,3);
-  const checkPlan=plan.filter(e=>e.kind!=="gap").slice(0, Math.max(0,3-gapPlan.length));
-  if(gapPlan.length){
-    gapPlan.forEach((e,i)=>L.push(`· ${i+1}순위 '${pItem(e.item)}': ${parentApproach(e)}`));
+  const gapPlan=plan.filter(e=>e.kind==="gap");
+  const checkPlan=plan.filter(e=>e.kind!=="gap");
+  if(!rep.done){
+    L.push(`${name} 학부모님, 안녕하세요 :)`);
+    L.push("오늘 확인한 단계가 아직 적어서 상담 자료를 만들기 어려워요. 진단 체크를 마친 뒤 다시 정리해 드릴게요.");
+    return L.join("\n");
   }
-  checkPlan.forEach((e,i)=>{
-    const nm=pItem(e.item);
-    L.push(`· ${gapPlan.length+i+1}순위로 먼저 확인할 단계는 '${nm}'${josa(nm,"이에요","예요")}. 아이와 함께 풀어 보며 어디까지 되는지 확인할게요.`);
-  });
-  if(!gapPlan.length&&!checkPlan.length) L.push("· 지금까지 잘해 온 흐름을 이어서 다음 단계로 넓혀 갈게요.");
-  L.push("· 2~3주 뒤 같은 내용으로 다시 확인해서, 달라진 점을 알려 드릴게요.");
+
+  /* 첫머리 */
+  L.push(`${name} 학부모님, 안녕하세요 :)`);
+  L.push("오늘 아이의 수학 연산 진단 결과를 바탕으로, 상담 때 말씀드릴 내용을 자세히 정리해 드려요.");
+  L.push("아이가 지금 어디까지 잘하고 있는지, 어디서 왜 막히는지, 앞으로 어떤 순서와 방법으로 도와드릴지, 그리고 집에서 함께해 주시면 좋을 것부터 예상 질문 답변까지 차례로 담았습니다.");
+  L.push("상담 때는 이 순서대로 말씀하시고, 시간이 짧으면 ‘◆ 한눈에 보기’와 각 항목의 첫 줄만 말씀하셔도 됩니다.");
   L.push("");
 
-  /* 4) 가정에서 해 주면 좋을 것들 */
-  L.push("4. 가정에서 해 주면 좋을 것들");
-  const homePlan=gapPlan.length?gapPlan.slice(0,2):checkPlan.slice(0,2);
+  /* 한눈에 보기 */
+  L.push("◆ 한눈에 보기 (상담 첫머리에 이렇게 시작하세요)");
+  L.push(`· ${parentLevelLine(rep)}`);
+  if(gapPlan.length){
+    const e0=gapPlan[0];
+    L.push(`· 1순위 지도: '${pItem(e0.item)}' (${pLvl(e0.item.lvl)}) — 예상 ${pDuration(e0)}, ${e0.state==="x"?"아직 어려운":"도움을 주면 해내는"} 단계`);
+    if(gapPlan[1]) L.push(`· 2순위 지도: '${pItem(gapPlan[1].item)}' (${pLvl(gapPlan[1].item.lvl)}) — 예상 ${pDuration(gapPlan[1])}`);
+    if(gapPlan[2]) L.push(`· 3순위 지도: '${pItem(gapPlan[2].item)}' (${pLvl(gapPlan[2].item.lvl)}) — 예상 ${pDuration(gapPlan[2])}`);
+  }
+  L.push(`· 오늘 확인: 전체 ${TOTAL}단계 중 ${rep.done}단계 — 혼자 해냄(○) ${rep.c.o} · 도움을 주면 해냄(△) ${rep.c.a} · 아직 어려움(×) ${rep.c.x}`);
+  L.push(`· 한 줄 정리: “${pSumLine(rep,gapPlan)}”`);
+  L.push("");
+
+  /* ── 1. 잘하는 점 ── */
+  L.push("1. 잘하는 점 — 아이가 가진 힘과 밑바탕");
+  L.push("");
+  L.push("  여기서 ○는 선생님이 힌트를 주지 않아도 스스로 맞힌 것, △는 교구나 힌트를 주면 해낸 것, ×는 아직 혼자서는 어려운 것이에요.");
+  L.push("");
+  if(rep.c.o) L.push(`  오늘 확인한 ${rep.done}단계 가운데 ${rep.c.o}단계는 아이가 혼자 해내요.${rep.c.a?` 도움을 주면 해내는 단계가 ${rep.c.a}단계, 아직 어려워하는 단계가 ${rep.c.x}단계예요.`:""}`);
+  else L.push(`  오늘 확인한 ${rep.done}단계 가운데 아직 혼자 해내는 단계는 없어요.${rep.c.a?` 도움을 주면 해내는 단계가 ${rep.c.a}단계, 아직 어려워하는 단계가 ${rep.c.x}단계예요.`:""}`);
+  L.push("");
+  const strengthAreas=rep.areas.filter(x=>x.c.o>0);
+  if(strengthAreas.length){
+    strengthAreas.forEach(x=>{
+      const solid=areaSolid(x);
+      const oItems=x.area.items.filter(it=>data.checks[it.id]==="o");
+      const topO=[...oItems].sort((a,b)=>LVLS.indexOf(b.lvl)-LVLS.indexOf(a.lvl)||b.seq-a.seq)[0];
+      const aItems=x.area.items.filter(it=>data.checks[it.id]==="a");
+      const fg=x.firstGap;
+      L.push(`○ ${x.area.name} 영역 — 확인한 ${x.c.o+x.c.a+x.c.x}단계 가운데 ${x.c.o}단계를 혼자 해내요.`);
+      if(solid.item){
+        L.push(solid.run>=2
+          ? `   · 어디까지: '${pItem(solid.item)}'까지 처음부터 ${solid.run}단계를 끊김 없이 혼자 해내요.`
+          : `   · 어디까지: '${pItem(solid.item)}' 단계를 혼자 해내요.`);
+      } else {
+        L.push(`   · 어디까지: 앞 단계에 아직 빈 곳이 있지만, '${pItem(topO)}'${josa(pItem(topO),"은","는")} 혼자 해내요.`);
+      }
+      if(oItems.length>1) L.push(`   · 혼자 해낸 단계: ${oItems.slice(0,5).map(i=>`'${pItem(i)}'`).join(", ")}${oItems.length>5?` 외 ${oItems.length-5}단계`:""}`);
+      if(solid.item && oItems.length>solid.run) L.push("     (중간에 끊긴 곳이 있어 위에서부터 줄줄이 이어지지는 않지만, 그 위 단계에서도 혼자 해낸 곳이 있어요. 바닥부터 다시 이어 주면 그 위 단계가 훨씬 쉬워집니다.)");
+      const gt=pClean((gd(topO.id)||{}).g||"");
+      if(gt) L.push(`   · 구체적으로 할 수 있는 것: ${gt}${pEx(topO,2)?` 예: ${pEx(topO,2)}`:""}`);
+      const found=[];
+      if(P_FOUND[topO.id]) found.push(P_FOUND[topO.id]);
+      if(solid.item && solid.item.id!==topO.id && P_FOUND[solid.item.id]) found.push(P_FOUND[solid.item.id]);
+      if(P_AREA_FOUND[x.area.id]) found.push(P_AREA_FOUND[x.area.id]);
+      if(found.length) L.push(`   · 밑바탕(앞으로 이어지는 공부): ${found.join(" ")}`);
+      if(aItems.length) L.push(`   · 도움을 주면 해내는 단계: ${aItems.slice(0,4).map(i=>`'${pItem(i)}'`).join(", ")}${aItems.length>4?` 외 ${aItems.length-4}단계`:""}`);
+      if(fg){
+        const fst=data.checks[fg.id];
+        L.push(`   · 한 걸음 더: 바로 다음 단계인 '${pItem(fg)}'${josa(pItem(fg),"은","는")} ${fst==="a"?"도움을 주면 해낼 수 있는 단계(△)예요":"아직 혼자서는 어려운 단계(×)예요"}. 위에 쌓은 힘이 받쳐 주고 있으니, 이 한 단계만 더하면 이 영역이 위로 이어집니다.`);
+      } else if(x.c.u){
+        L.push(`   · 이 영역은 아직 ${x.c.u}단계를 확인하지 않았어요. 다음 진단 때 이어서 확인해요.`);
+      } else {
+        L.push("   · 이 영역은 확인한 모든 단계를 혼자 해내요. 다음 학년 단계로 넓혀 볼 수 있어요.");
+      }
+      L.push("");
+    });
+  } else {
+    L.push("  아직 혼자 해내는 단계는 확인되지 않았어요. 그래도 도움을 주면 해내는 단계가 씨앗처럼 남아 있어요.");
+    L.push("");
+  }
+  const zeroO=rep.areas.filter(x=>x.c.o===0 && (x.c.a+x.c.x)>0);
+  if(zeroO.length){
+    const anyA=zeroO.some(x=>x.c.a>0);
+    L.push(`○ 아직 혼자라고 하기엔 이른 영역: ${zeroO.map(x=>{
+      const first=x.area.items.find(i=>data.checks[i.id]==="a"||data.checks[i.id]==="x");
+      return `${x.area.name}('${pItem(first)}' 등 ${x.c.a+x.c.x}단계 확인)`;
+    }).join(", ")} — ${anyA?"지금은 도움을 주면 따라오는 단계가 있어요. 손을 잡아 주면 금방 혼자 하는 단계로 자랍니다.":"아직은 어려워하는 단계예요. 기초부터 차근차근 채워 가면 됩니다."}`);
+    L.push("");
+  }
+  if(rep.c.a){
+    const aNames=gapPlan.filter(e=>e.state==="a").slice(0,3).map(e=>`'${pItem(e.item)}'`).join(", ");
+    L.push(`○ 아이가 가진 씨앗: 도움을 주면 해낼 수 있는 단계(△)가 ${rep.c.a}단계 있어요.${aNames?` ${aNames} 같은 단계는 손을 조금만 잡아 주면 혼자 하는 단계로 넘어갈 수 있어요.`:""} 아직 못하는 것이 아니라 아직 다듬어지지 않은 것이에요.`);
+    L.push("");
+  }
+
+  /* ── 2. 부족한 점 ── */
+  L.push("2. 부족한 점 — 지금 수준, 실제 모습, 원인과 앞으로 생길 어려움");
+  L.push("");
+  L.push("① 현재 수준 판정");
+  L.push(`   · ${parentLevelLine(rep)}`);
+  if(Lv.stableLabel && Lv.firstGap){
+    L.push(`   · 다시 말해 ${pLvl(Lv.stableLv)}까지의 힘은 바닥이 고르게 쌓여 있고, 다음 단계인 '${pItem(Lv.firstGap)}'(${pLvl(Lv.firstGap.lvl)})에서 처음으로 벽을 만나요.`);
+  } else if(!Lv.stableLabel && Lv.frontier && Lv.firstGap){
+    L.push(`   · 다시 말해 ${pLvl(Lv.frontier.lvl)} 단계의 '${pItem(Lv.frontier)}'까지는 혼자 해내고, 그다음 '${pItem(Lv.firstGap)}'(${pLvl(Lv.firstGap.lvl)})부터 도움이 필요해요.`);
+  } else if(Lv.stableLabel){
+    L.push(`   · 지금 확인한 범위에서는 ${pLvl(Lv.stableLv)}까지 막힌 곳이 없어요.`);
+  }
+  if(rep.c.u) L.push(`   · 아직 확인하지 않은 단계가 ${rep.c.u}단계 있어요. 그 부분은 다음 진단에서 채워 더 정확하게 알려 드릴게요.`);
+  L.push("");
+  if(gapPlan.length){
+    gapPlan.slice(0,3).forEach((e,i)=>{ parentGapBlock(e,i+1,rep).forEach(s=>L.push(s)); });
+    if(rep.roots.length>3) L.push(`◆ 그 밖에 ${rep.roots.slice(3).map(r=>`'${pItem(r.item)}'`).join(", ")}도 막혀 있어요. 위 1~3순위를 잡은 뒤 다시 보면 대부분 함께 풀립니다.`);
+  } else {
+    L.push("◆ 오늘 확인한 범위에서는 막힌 곳이 없어요. 다만 아직 확인하지 않은 단계는 다음 진단에서 이어서 확인해요.");
+  }
+  L.push("");
+
+  /* ── 3. 앞으로의 지도 방향 ── */
+  L.push("3. 앞으로의 지도 방향 — 순서, 3단계 방법, 통과 기준, 기간");
+  L.push("");
+  if(gapPlan.length) L.push("   아이가 막힌 곳을 앞뒤 순서대로 정리했어요. 1순위부터 2~3주씩 잡고, 아래 ‘통과 기준’을 넘기면 다음 순위로 넘어갑니다. 한 번에 10~15분, 주 2~3회면 충분해요.");
+  else L.push("   확인된 범위에서는 다시 다질 단계가 없어요. 다음 학년 단계로 넓히거나, 먼저 확인할 단계를 확인해 주세요.");
+  L.push("");
+  gapPlan.slice(0,3).forEach(e=>{
+    const it=e.item, g=e.g||gd(it.id)||{}, cls=e.cls, labels=pStepLabels(cls);
+    L.push(`◆ ${e.rank}순위 · '${pItem(it)}' (${pLvl(it.lvl)} · ${it.area.name} 영역)`);
+    L.push(`   · 지금 상태: ${e.state==="x"?"아직 어려운 단계(×)":"도움을 주면 해내는 단계(△)"}${e.tags&&e.tags.length?` / 관찰된 오류: ${e.tags.map(t=>PARENT_TAG_FULL[t]).join(", ")}`:""}`);
+    L.push(`   · 이번 목표: ${pClean(g.g||it.tip)}`);
+    L.push(`   · 예상 기간: ${pDuration(e)} (주 2~3회, 한 번에 10~15분)`);
+    L.push("   · 3단계 지도 흐름:");
+    L.push(`      ① ${labels[0]} — ${pClean(g.hand||"")}`);
+    L.push(`      ② ${labels[1]} — ${pClean(g.draw||"")}`);
+    L.push(`      ③ ${labels[2]} — ${pClean(g.num||"")}`);
+    L.push(`   · 통과 기준(이만큼 하면 다음으로): ${pClean(g.pass||"")}`);
+    const prac=(g.prac||it.ex||[]).slice(0,4);
+    if(prac.length) L.push(`   · 연습 문제 예: ${prac.join(" / ")}`);
+    L.push(`   · 교실 교구·워크북: ${pMaterialLine(e)}`);
+    const rip=pRippleList(e,5);
+    if(rip.length) L.push(`   · 이 단계를 잡으면 함께 풀리는 단계: ${rip.join(", ")}`);
+    L.push("");
+  });
+  checkPlan.forEach(e=>{
+    const it=e.item, g=e.g||gd(it.id)||{};
+    L.push(`◆ ${e.rank}순위 · 먼저 확인할 단계: '${pItem(it)}' (${pLvl(it.lvl)} · ${it.area.name} 영역)`);
+    L.push(`   · 지금은 지도보다 ‘어디까지 되는지’ 확인이 먼저인 단계예요. 함께 풀어 보며 ○△×를 정하면 다음 처방이 바뀝니다.`);
+    L.push(`   · 확인 질문: ${pClean(it.q)}`);
+    if(g.hand) L.push(`   · 확인 방법: ${pClean(g.hand)} (한 번에 5분)`);
+    L.push("");
+  });
+  if(!gapPlan.length && !checkPlan.length){
+    L.push("· 지금까지 잘해 온 흐름을 이어서 다음 단계로 넓혀 갈게요.");
+    L.push("");
+  }
+  L.push("   · 2~3주 뒤 같은 내용으로 다시 확인해서, 달라진 점을 알려 드릴게요.");
+  L.push("");
+
+  /* ── 4. 가정에서 해 주면 좋을 것들 ── */
+  L.push("4. 가정에서 해 주면 좋을 것들 — 무엇을, 어떻게, 왜, 주의할 점");
+  L.push("");
+  L.push("   집에서는 하루 5분이면 충분해요. 아래 활동은 학교에서 배우는 내용과 같은 순서라서, 집에서 같은 말로 이야기해 주시면 효과가 커집니다.");
+  L.push("");
+  const homePlan=(gapPlan.length?gapPlan:checkPlan).slice(0,2);
   if(homePlan.length){
-    const seenAct=new Set();
-    homePlan.forEach(e=>{
-      const act=parentHomeAct(e.item, e.cls);
-      if(seenAct.has(act)) return; seenAct.add(act);
-      L.push(`· ${act}`);
+    homePlan.forEach((e,i)=>{
+      const it=e.item, g=e.g||gd(it.id)||{}, cls=e.cls, tags=e.tags||[];
+      const what=parentHomeAct(it,cls);
+      const how=(cls&&cls.key==="fluency")
+        ? "① 오늘 배운 유형의 문제 카드 10장을 준비해요. ② 아이가 보고 3초 안에 답하게 해요. ③ 맞히면 바로 칭찬하고, 틀린 카드는 정답을 함께 말한 뒤 내일 한 번 더 보여 주세요."
+        : pClean(g.hand||it.tip||"");
+      const why=P_FOUND[it.id]||P_AREA_FOUND[it.areaId]||"";
+      const mat=parentMaterial(it,g);
+      L.push(`□ 활동 ${i+1} — '${pItem(it)}' 돕기`);
+      L.push(`   · 무엇을: ${what}`);
+      L.push(`   · 어떻게: ${how}`);
+      if(why) L.push(`   · 왜 도움이 되나요: ${why}`);
+      L.push(`   · 주의할 점: ${pParentCaution(tags,cls)}`);
+      L.push(`   · 추천 워크북·교구: ${mat.type} ${mat.name}`);
+      L.push("");
     });
-    L.push("· 활동을 할 때는 아이가 '왜 그렇게 되는지' 한 문장으로 설명해 보게 해 주세요.");
-    const seen=new Set();
-    homePlan.forEach(e=>{
-      const g=e.g||gd(e.item.id)||{};
-      const mat=parentMaterial(e.item,g);
-      const key=mat.type+"|"+mat.name;
-      if(seen.has(key)) return; seen.add(key);
-      L.push(`· 집에서 써 보면 좋은 ${mat.type}: ${mat.name}`);
-    });
-  } else if(rep.roadmap[0]){
-    L.push(`· ${parentHomeAct(rep.roadmap[0].item, null)}`);
   } else if(rep.strengths.length){
     const top=rep.strengths.slice().sort((a,b)=>b.item.seq-a.item.seq)[0];
-    L.push(`· 가족과 함께 ${top.item.area.name} 놀이 하기 — '${pItem(top.item)}' 문제를 집 안 물건으로 바꾸어 3문제 내고 함께 풀어 보세요 (하루 5분)`);
+    L.push(`□ 활동 — '${pItem(top.item)}' 힘 키우기`);
+    L.push(`   · 무엇을: 가족과 함께 ${top.area.name} 놀이 하기 — 집 안 물건으로 바꾸어 3문제 내고 함께 풀어 보세요 (하루 5분)`);
+    L.push(`   · 어떻게: 아이가 문제를 내고 부모님이 푸는 역할을 번갈아 해 보세요.`);
+    L.push(`   · 왜 도움이 되나요: ${P_FOUND[top.item.id]||P_AREA_FOUND[top.area.id]||""}`);
+    L.push(`   · 주의할 점: ${pParentCaution([],null)}`);
     const mat=parentMaterial(top.item, gd(top.item.id)||{});
-    L.push(`· 집에서 써 보면 좋은 ${mat.type}: ${mat.name}`);
+    L.push(`   · 추천 워크북·교구: ${mat.type} ${mat.name}`);
+    L.push("");
   } else {
-    L.push("· 하루 5분, 집 안의 물건을 세고 나누어 보며 오늘 배운 계산을 이야기해 보세요.");
+    L.push("□ 활동 — 하루 5분, 집 안의 물건을 세고 나누어 보며 오늘 배운 계산을 이야기해 보세요.");
+    L.push(`   · 주의할 점: ${pParentCaution([],null)}`);
+    L.push("");
   }
+  L.push("   가정 활동은 아이가 지루해하기 전에 멈추는 것이 가장 좋아요. 하루 5분, 주 4~5회면 충분합니다.");
   L.push("");
+
+  /* ── 5. 예상 질문 Q&A ── */
+  L.push("5. 상담 시 학부모님이 자주 묻는 질문 바로 답하기");
+  L.push("");
+  parentQA(rep,gapPlan,checkPlan).forEach((x,i)=>{
+    L.push(`Q${i+1}. ${x.q}`);
+    L.push(`   답: ${x.a}`);
+    L.push("");
+  });
   L.push("궁금한 점은 언제든 편하게 말씀해 주세요. 감사합니다!");
   return L.join("\n");
 }
@@ -3890,10 +4339,10 @@ function reportHTML(rep){
 
   <section class="sec">
     <div class="sec-h"><span class="sec-i">05</span><h2>🗂 IEP · 학부모 상담 리포트</h2></div>
-    <p class="sec-lede">IEP·교사용 상세 소견은 연구 근거·참고문헌·오류 태그까지 담고, 학부모 상담용은 전문 용어 없이 ① 잘하는 점 ② 부족한 점 ③ 앞으로의 지도 방향 ④ 가정에서 해 주면 좋을 것들 네 가지로 쉽게 정리합니다. 버튼을 누르면 바로 복사됩니다.</p>
+    <p class="sec-lede">IEP·교사용 상세 소견은 연구 근거·참고문헌·오류 태그까지 담고, 학부모 상담 대본은 전문 용어 없이 ① 잘하는 점(강점과 밑바탕) ② 부족한 점(현재 수준·실제 풀이 모습·뿌리 원인·이어지는 어려움) ③ 앞으로의 지도 방향(3단계·통과 기준·기간) ④ 가정 활동(무엇을·어떻게·왜·주의할 점) ⑤ 학부모 예상 질문 Q&A까지 상세하게 정리합니다. 버튼을 누르면 바로 복사됩니다.</p>
     <div class="actions two">
       <button class="btn btn-primary" type="button" data-action="copy-iep"><span class="ic">⧉</span>IEP · 교사용 상세 소견 복사</button>
-      <button class="btn" type="button" data-action="copy-parent"><span class="ic">⧉</span>학부모 상담용(카톡) 복사</button>
+      <button class="btn" type="button" data-action="copy-parent"><span class="ic">⧉</span>학부모 상담 대본(상세) 복사</button>
     </div>
     <p class="fine" style="margin-top:8px">복사한 글은 아래 미리보기 상자에서도 확인·수정할 수 있습니다.</p>
   </section>
@@ -4032,6 +4481,7 @@ function copyTextBox(text, key, label, okMsg){
   box.style.display="block";
   const ta=$("#copyTa-"+key);
   ta.value=text;
+  try{ ta.style.height=Math.max(240,Math.min(640,28+text.split("\n").length*18))+"px"; }catch(e){}
   ta.focus();
   ta.select();
   let ok=false;
@@ -4053,7 +4503,7 @@ function copyIEP(){
 function copyParent(){
   const rep=compute();
   if(!currentId || rep.done===0){ toast("먼저 진단 체크를 해 주세요"); return; }
-  copyTextBox(parentText(rep), "parent", "학부모 상담용 (카톡·문자)", "학부모 상담용 글을 복사했어요! 아래에서 확인하세요");
+  copyTextBox(parentText(rep), "parent", "학부모 상담 대본 (교사용 상세 브리핑)", "학부모 상담 대본을 복사했어요! 아래에서 확인하세요");
 }
 
 /* ── 인쇄 ─────────────────────────────────────────── */
