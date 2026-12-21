@@ -813,20 +813,22 @@ code{font-family:var(--mono);font-variant-numeric:tabular-nums}
 .book .wb-link{display:inline-flex;align-items:center;gap:3px;margin-left:6px;padding:1px 7px 2px;border-radius:999px;border:1px solid var(--line-2);background:var(--paper-2);color:var(--ink);font-size:10.5px;font-weight:700;text-decoration:none;white-space:nowrap;vertical-align:1px}
 .book .wb-link:hover{border-color:var(--ink);background:var(--card)}
 .item-book{margin:6px 0 0 28px;font-size:11.5px;line-height:1.5;color:var(--muted)}
-.item-book a{color:var(--ink-2);font-weight:700;text-decoration:underline;text-underline-offset:2px}
+.item-book b{color:var(--ink-2);font-weight:700}
+.item-book a{color:var(--ink-2);font-weight:700;text-decoration:underline;text-underline-offset:2px;white-space:nowrap}
 .item-book a:hover{color:var(--ink)}
 .wbshelf{margin:8px 0 2px;padding:10px 12px 11px;border:1px solid var(--line);border-radius:12px;background:var(--card);box-shadow:var(--shadow)}
-.wbs-h{display:flex;flex-wrap:wrap;align-items:baseline;gap:3px 8px;font-size:12px;color:var(--ink-2)}
+.wbs-h{display:flex;flex-wrap:wrap;align-items:center;gap:3px 8px;font-size:12px;color:var(--ink-2)}
 .wbs-h b{color:var(--ink);font-weight:700}
 .wbs-k{font-family:var(--mono);font-size:10px;letter-spacing:.06em;color:var(--muted)}
-.wbs-sub{margin-left:auto;font-size:10.5px;color:var(--muted)}
+.wbs-cta{margin-left:auto;display:inline-flex;align-items:center;gap:3px;padding:5px 11px 6px;border-radius:999px;background:var(--navy);color:var(--navy-ink);font-size:11.5px;font-weight:700;line-height:1.3;text-decoration:none;white-space:nowrap}
+.wbs-cta:hover{filter:brightness(1.12)}
 .wbs-list{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
-.wb-chip{display:inline-flex;align-items:center;gap:5px;padding:5px 9px;border-radius:9px;border:1px solid var(--line-2);background:var(--paper-2);font-size:11.5px;font-weight:700;line-height:1.35;color:var(--ink);text-decoration:none}
+.wb-chip{display:inline-flex;align-items:center;gap:5px;padding:5px 9px;border-radius:9px;border:1px solid var(--line-2);background:var(--paper-2);font-size:11.5px;font-weight:700;line-height:1.35;color:var(--ink);cursor:default}
 .wb-chip small{font-family:var(--mono);font-weight:400;font-size:9.5px;color:var(--muted)}
-.wb-chip:hover{border-color:var(--ink);background:var(--card)}
 .wb-chip.diag{border-style:dashed}
+.wbs-note{margin-top:7px;font-size:10.5px;line-height:1.5;color:var(--muted)}
 .tl-note a,.fine a{color:var(--ink-2);font-weight:700;text-decoration:underline;text-underline-offset:2px}
-@media (prefers-color-scheme:dark){.wb-chip:hover,.book .wb-link:hover{border-color:var(--ink-2)}}
+@media (prefers-color-scheme:dark){.book .wb-link:hover{border-color:var(--ink-2)}}
 .rx-q{font-size:12.5px;line-height:1.65;color:var(--ink-2);margin-top:8px}
 .rx-q .qk{display:block;font-size:10px;font-weight:700;color:var(--muted);letter-spacing:.02em;margin-bottom:2px}
 .rx-note{margin-top:9px;font-size:11.5px;line-height:1.6;color:var(--muted);padding:8px 10px;border-radius:9px;background:var(--paper-2)}
@@ -1072,7 +1074,7 @@ code{font-family:var(--mono);font-variant-numeric:tabular-nums}
         <span><span class="tchip">손</span>손가락 의존</span>
         <span><span class="tchip">0</span>0 처리 오류</span>
         <span><span class="tchip">시</span>오래 걸림</span>
-        <span class="tl-note">각 단계 카드의 ‘테스트지 #N~#M’은 <a href="https://drive.google.com/drive/folders/1xTKNKkypjDzAFaSjK-47HS2OG3x0qdmm?usp=sharing" target="_blank" rel="noopener">연산 진단 테스트지(70단계·210문항)</a>의 문항 번호입니다.</span>
+        <span class="tl-note">각 단계 카드의 ‘테스트지 #N~#M’은 <a href="https://setstudioo.vercel.app/#resources" target="_blank" rel="noopener">쌤작업실 자료공유방의 연산 진단 테스트지(70단계·210문항)</a>의 문항 번호입니다.</span>
       </div>
       <div class="wbshelf" id="wbShelf" aria-label="연계 워크북 자료실"></div>
       <div class="area-nav" id="areaNav"></div>
@@ -1090,7 +1092,7 @@ code{font-family:var(--mono);font-variant-numeric:tabular-nums}
 
   <footer style="margin-top:24px">
     <p class="fine">2022 개정 교육과정 초등 수학 ‘수와 연산’ 성취기준([2수01-01]~[6수01-15])을 교실 진단용으로 세분화한 자체 체크리스트입니다. 학년 표기는 참고용이며, 아이가 실제로 도달한 단계로 판단하세요.</p>
-    <p class="fine" style="margin-top:5px">📚 연계 워크북 7종과 <a href="https://drive.google.com/drive/folders/1xTKNKkypjDzAFaSjK-47HS2OG3x0qdmm?usp=sharing" target="_blank" rel="noopener">2022 연산 진단 체크리스트 &amp; 테스트지</a>는 쌤작업실 자료공유(구글 드라이브)에서 내려받을 수 있습니다.</p>
+    <p class="fine" style="margin-top:5px">📚 연계 워크북 7종과 2022 연산 진단 체크리스트 &amp; 테스트지는 쌤작업실 홈페이지 <a href="https://setstudioo.vercel.app/#resources" target="_blank" rel="noopener">자료공유방</a>에서 내려받을 수 있습니다.</p>
   </footer>
 </div>
 
@@ -2484,17 +2486,19 @@ function testBadgeHTML(id){
   return `<span class="tag testbadge" title="연산 진단 테스트지 70단계 · ${esc(testTitle(id))}">테스트지 ${testRange(id)}</span>`;
 }
 
-/* ── 연계 워크북 · 진단 자료 (쌤작업실 자료공유 → 구글 드라이브) ─────────
-   downloads/homepage-build/index.html 의 RESOURCES 항목과 id·제목·링크 1:1 일치 */
+/* ── 연계 워크북 · 진단 자료 (쌤작업실 홈페이지 자료공유방 #resources) ─────────
+   downloads/homepage-build/index.html 의 RESOURCES 항목과 id·제목·쪽수 1:1 일치.
+   개별 파일 직링크는 두지 않고 모든 받기 링크는 홈페이지 자료공유방으로 연결한다. */
+const RESOURCES_URL="https://setstudioo.vercel.app/#resources";
 const WORKBOOKS={
-  "tenframe-master-400":{title:"텐프레임 수 표상 마스터 400", pages:50, href:"https://drive.google.com/file/d/1qukaxfY5yyf0LZ825FD5IrAnPllbWkmT/view?usp=drive_link"},
-  "candy-apartment":{title:"9칸 사탕 아파트 (자릿값)", pages:38, href:"https://drive.google.com/file/d/1in2Et8cbxlznyD2uWSG0BHcFRrinvCKC/view?usp=drive_link"},
-  "mixed-ops-30":{title:"두 자리 수 혼합 연산 30일", pages:35, href:"https://drive.google.com/file/d/1iwyG-ugpWT6LfD-VbpAZcPydJLMKXYtn/view?usp=drive_link"},
-  "word-problem-30":{title:"사칙연산 문장제 30일", pages:35, href:"https://drive.google.com/file/d/1lZhoxG_dTHYD7pEWoRMoQ4XSh2wDxbEw/view?usp=drive_link"},
-  "gugudan-master":{title:"묶어세기·구구단 마스터", pages:83, href:"https://drive.google.com/file/d/1vTdEmf4g72UGLMzpxYT75rscn1fr9tpc/view?usp=drive_link"},
-  "multiplication-30day":{title:"곱셈 30Day 마스터", pages:66, href:"https://drive.google.com/file/d/1yXaMfI0uvqWPGwDJ6JNL9efI9a_YiOC8/view?usp=drive_link"},
-  "fraction-master-396":{title:"그림 분수 마스터 396", pages:89, href:"https://drive.google.com/file/d/11gZu9Mwx73hP-0EGyaOOXYFbJrKEqrWs/view?usp=drive_link"},
-  "math-diagnostic-2022":{title:"2022 연산 진단 체크리스트 & 테스트지", pages:32, note:"진단 도구", href:"https://drive.google.com/drive/folders/1xTKNKkypjDzAFaSjK-47HS2OG3x0qdmm?usp=sharing"}
+  "tenframe-master-400":{title:"텐프레임 수 표상 마스터 400", pages:50},
+  "candy-apartment":{title:"9칸 사탕 아파트 (자릿값)", pages:38},
+  "mixed-ops-30":{title:"두 자리 수 혼합 연산 30일", pages:35},
+  "word-problem-30":{title:"사칙연산 문장제 30일", pages:35},
+  "gugudan-master":{title:"묶어세기·구구단 마스터", pages:83},
+  "multiplication-30day":{title:"곱셈 30Day 마스터", pages:66},
+  "fraction-master-396":{title:"그림 분수 마스터 396", pages:89},
+  "math-diagnostic-2022":{title:"2022 연산 진단 체크리스트 & 테스트지", pages:32, note:"진단 도구"}
 };
 const WORKBOOK_ORDER=["tenframe-master-400","candy-apartment","mixed-ops-30","word-problem-30","gugudan-master","multiplication-30day","fraction-master-396","math-diagnostic-2022"];
 /* 단계 → 연계 워크북 키 (BOOK_MAP에 실제 워크북이 연결된 단계만) */
@@ -2513,23 +2517,23 @@ const BOOK_KEY_MAP={
 function wbOf(id){ const k=BOOK_KEY_MAP[id]; return k&&WORKBOOKS[k]?WORKBOOKS[k]:null; }
 function wbLinkHTML(id,label){
   const w=wbOf(id); if(!w) return "";
-  return ` <a class="wb-link" href="${esc(w.href)}" target="_blank" rel="noopener" title="${esc(w.title)} — 구글 드라이브에서 열기">${esc(label||"학습지 받기")} ↗</a>`;
+  return ` <a class="wb-link" href="${RESOURCES_URL}" target="_blank" rel="noopener" title="${esc(w.title)} — 쌤작업실 자료공유방에서 받기">${esc(label||"자료공유방에서 받기")} ↗</a>`;
 }
-function wbUrlNote(id){ const w=wbOf(id); return w?` (학습지: ${w.href})`: ""; }
+function wbUrlNote(id){ const w=wbOf(id); return w?` (쌤작업실 자료공유방: ${RESOURCES_URL})`: ""; }
 function wbItemLineHTML(id){
   const w=wbOf(id); if(!w) return "";
   const g=gd(id)||{}, b=String(g.book||""), i=b.indexOf(" · ");
   const part=i>=0?b.slice(i+3):"";
-  return `<div class="item-book">📚 연계 학습지 · <a href="${esc(w.href)}" target="_blank" rel="noopener" title="${esc(w.title)} — 구글 드라이브에서 열기">${esc(w.title)} ↗</a>${part?` <span>${esc(part)}</span>`:""}</div>`;
+  return `<div class="item-book">📚 연계 학습지 · <b>${esc(w.title)}</b>${part?` <span>${esc(part)}</span>`:""} <a href="${RESOURCES_URL}" target="_blank" rel="noopener" title="${esc(w.title)} — 쌤작업실 자료공유방에서 받기">자료공유방에서 받기 ↗</a></div>`;
 }
 function renderWorkbookShelf(){
   const el=$("#wbShelf"); if(!el) return;
   const chips=WORKBOOK_ORDER.map(k=>{
     const w=WORKBOOKS[k]; if(!w) return "";
     const tag=w.note||(w.pages?`${w.pages}쪽`: "");
-    return `<a class="wb-chip${k==="math-diagnostic-2022"?" diag":""}" href="${esc(w.href)}" target="_blank" rel="noopener" data-wb="${k}" title="${esc(w.title)} — 구글 드라이브에서 열기">${esc(w.title)}${tag?` <small>${esc(tag)}</small>`: ""}</a>`;
+    return `<span class="wb-chip${k==="math-diagnostic-2022"?" diag":""}" data-wb="${k}" title="${esc(w.title)} — 쌤작업실 자료공유방에서 받기">${esc(w.title)}${tag?` <small>${esc(tag)}</small>`: ""}</span>`;
   }).join("");
-  el.innerHTML=`<div class="wbs-h"><span class="wbs-k">연계 워크북</span><b>이 진단 노트의 73단계에 맞는 학습지 ${WORKBOOK_ORDER.length}종</b><span class="wbs-sub">쌤작업실 자료공유 · 구글 드라이브로 열려요</span></div><div class="wbs-list">${chips}</div>`;
+  el.innerHTML=`<div class="wbs-h"><span class="wbs-k">연계 워크북</span><b>이 진단 노트의 73단계에 맞는 학습지 ${WORKBOOK_ORDER.length}종</b><a class="wbs-cta" href="${RESOURCES_URL}" target="_blank" rel="noopener" title="쌤작업실 홈페이지 자료공유방에서 학습지 내려받기">쌤작업실 자료공유방에서 받기 ↗</a></div><div class="wbs-list">${chips}</div><div class="wbs-note">아래 학습지 이름을 확인한 뒤 자료공유방에서 찾아 내려받으세요.</div>`;
 }
 
 /* ── 연계 워크북 최신 상태 ─────────────────────────────────── */
