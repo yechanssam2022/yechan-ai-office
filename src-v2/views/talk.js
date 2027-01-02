@@ -5,6 +5,9 @@
  */
 import { escapeHtml, icon, hmLabel, chatTime, fullDateFromIso, kstKey, initialOf } from '../ui.js';
 
+const AVATAR_PICKLE = './assets-v2/avatar-pickle.png';
+const AVATAR_WRITE = './assets-v2/avatar-write.png';
+
 export function talkRooms(state) {
   const assistants = state.assistants || [];
   const byRole = (role) => assistants.find((a) => a.role === role) || null;
@@ -13,13 +16,13 @@ export function talkRooms(state) {
   const worksheet = byRole('worksheet');
   return [
     {
-      key: 'chief', kind: 'assistant', role: 'chief', title: '총괄 (피클)', sub: '총괄 중간 비서 · 피클',
-      assistant: chief, color: '#2F8E69', bg: '#DCF2E4', icon: 'spark',
-      placeholder: '총괄 (피클)에게 하고 싶은 말을 적어 주세요',
+      key: 'chief', kind: 'assistant', role: 'chief', title: '피클 · 총괄', sub: '총괄 중간 비서 · 피클',
+      assistant: chief, color: '#7A4F14', bg: '#F7E3B9', icon: 'spark', img: AVATAR_PICKLE,
+      placeholder: '피클 · 총괄에게 하고 싶은 말을 적어 주세요',
     },
     {
       key: 'writing', kind: 'assistant', role: 'writing', title: '글정리', sub: '글 다듬기 · 안내문',
-      assistant: writing, color: '#7357CC', bg: '#E7DFFB', icon: 'pen',
+      assistant: writing, color: '#6E5A3A', bg: '#F3EADB', icon: 'pen', img: AVATAR_WRITE,
       placeholder: '글정리에게 다듬을 문구를 적어 주세요',
     },
     {
@@ -36,7 +39,7 @@ export function talkRooms(state) {
 }
 
 const SPEAKER_COLORS = {
-  '피클': { color: '#2F8E69', bg: '#DCF2E4' },
+  '피클': { color: '#7A4F14', bg: '#F7E3B9', img: AVATAR_PICKLE },
   '느림표': { color: '#B07A16', bg: '#FFF1CC' },
   '클로드': { color: '#7357CC', bg: '#E7DFFB' },
   '지피티': { color: '#2A818C', bg: '#DFF3F4' },
@@ -47,6 +50,21 @@ function speakerStyle(name) {
   const found = Object.keys(SPEAKER_COLORS).find((k) => clean.indexOf(k) >= 0);
   if (found) return SPEAKER_COLORS[found];
   return { color: '#7A6E5C', bg: '#F1EADF' };
+}
+
+/** 방 아바타 — 총괄=갈색 포메, 글정리=크림 포메(이미지), 나머지=아이콘 */
+function roomAvatarHtml(room, big) {
+  const cls = 'r-avatar' + (big ? ' big' : '') + (room.img ? ' img' : '');
+  if (room.img) {
+    return '<span class="' + cls + '"><img src="' + room.img + '" alt="' + escapeHtml(room.title) + '"></span>';
+  }
+  return '<span class="' + cls + '" style="background:' + room.bg + ';color:' + room.color + '">' + icon(room.icon) + '</span>';
+}
+
+/** 상대(비서) 메시지 아바타 */
+function msgAvatarHtml(room) {
+  if (room.img) return '<span class="m-avatar img"><img src="' + room.img + '" alt=""></span>';
+  return '<span class="m-avatar" style="background:' + room.bg + ';color:' + room.color + '">' + icon(room.icon) + '</span>';
 }
 
 function formatContent(content) {
@@ -82,8 +100,10 @@ export function messagesHtml(state, room) {
       } else {
         const st = speakerStyle(m.speaker);
         const name = String(m.speaker || '비서').replace(/^@/, '');
-        html += '<div class="msg-row theirs">' +
-          '<span class="m-avatar" style="background:' + st.bg + ';color:' + st.color + '">' + escapeHtml(initialOf(name)) + '</span>' +
+        const av = st.img
+          ? '<span class="m-avatar has-img"><img src="' + st.img + '" alt="' + escapeHtml(name) + '"></span>'
+          : '<span class="m-avatar" style="background:' + st.bg + ';color:' + st.color + '">' + escapeHtml(initialOf(name)) + '</span>';
+        html += '<div class="msg-row theirs">' + av +
           '<div class="m-col"><span class="m-name">' + escapeHtml(name) + '</span>' +
           '<div class="m-bubble">' + formatContent(m.content) + '</div>' +
           '<span class="m-time">' + escapeHtml(hmLabel(m.created_at)) + '</span></div></div>';
@@ -97,7 +117,7 @@ export function messagesHtml(state, room) {
         '<span class="m-time">' + escapeHtml(hmLabel(m.created_at)) + '</span></div></div>';
     } else {
       html += '<div class="msg-row theirs">' +
-        '<span class="m-avatar" style="background:' + room.bg + ';color:' + room.color + '">' + icon(room.icon) + '</span>' +
+        msgAvatarHtml(room) +
         '<div class="m-col"><span class="m-name">' + escapeHtml(room.title) + '</span>' +
         '<div class="m-bubble">' + formatContent(m.content) + '</div>' +
         '<span class="m-time">' + escapeHtml(hmLabel(m.created_at)) + '</span></div></div>';
@@ -105,7 +125,7 @@ export function messagesHtml(state, room) {
   });
   if (state.talk.aiPending === room.key) {
     html += '<div class="msg-row theirs is-typing">' +
-      '<span class="m-avatar" style="background:' + room.bg + ';color:' + room.color + '">' + icon(room.icon) + '</span>' +
+      msgAvatarHtml(room) +
       '<div class="m-col"><div class="m-bubble typing"><i></i><i></i><i></i><span>답장을 준비하고 있어요… (최대 1분 정도 걸릴 수 있어요)</span></div></div></div>';
   }
   return html;
@@ -141,7 +161,7 @@ function chatPanelHtml(state, room) {
 
   return '<header class="chat-head">' +
       '<button type="button" class="chat-back" data-action="close-room" aria-label="방 목록으로">' + icon('chev-left') + '</button>' +
-      '<span class="r-avatar big" style="background:' + room.bg + ';color:' + room.color + '">' + icon(room.icon) + '</span>' +
+      roomAvatarHtml(room, true) +
       '<div class="chat-meta"><b>' + escapeHtml(room.title) + '</b><span>' + escapeHtml(room.sub) + '</span></div>' +
       '<button type="button" class="chat-refresh" data-action="reload-room" aria-label="이 대화 새로고침" title="새로고침">' + icon('refresh') + '</button>' +
     '</header>' +
@@ -170,7 +190,7 @@ export function renderTalk(state) {
       previewTime = chatTime(preview.created_at);
     }
     return '<li><button type="button" class="room-item' + (room.key === activeKey ? ' is-active' : '') + '" data-action="open-room" data-room="' + room.key + '">' +
-      '<span class="r-avatar" style="background:' + room.bg + ';color:' + room.color + '">' + icon(room.icon) + '</span>' +
+      roomAvatarHtml(room, false) +
       '<span class="r-body">' +
         '<span class="r-top"><b>' + escapeHtml(room.title) + '</b><i>' + escapeHtml(previewTime) + '</i></span>' +
         '<span class="r-sub">' + escapeHtml(previewText) + '</span>' +

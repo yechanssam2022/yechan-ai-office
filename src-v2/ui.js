@@ -177,6 +177,13 @@ export function hmLabel(input) {
   return p ? pad2(p.hh) + ':' + pad2(p.mm) : '';
 }
 
+/** PC 상단 시계: '2027.01.02 (토) 23:20' */
+export function clockLabel(now = new Date()) {
+  const p = kstParts(now);
+  if (!p) return '';
+  return p.y + '.' + pad2(p.m) + '.' + pad2(p.d) + ' (' + WD_KO[p.wd] + ') ' + pad2(p.hh) + ':' + pad2(p.mm);
+}
+
 /** 상단 헤더용: '2027년 1월 2일 토요일' */
 export function headerDate(now = new Date()) {
   const p = kstParts(now);

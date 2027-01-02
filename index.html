@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>쌤작업실 AI 비서실</title>
   <meta name="description" content="쌤작업실 AI 비서실 — 오늘의 할 일, 일정, 콘텐츠 숫자, 비서 대화를 한곳에서.">
-  <meta name="theme-color" content="#FBF8F2">
+  <meta name="theme-color" content="#F7F3EC">
   <meta name="color-scheme" content="light">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="mobile-web-app-capable" content="yes">
@@ -16,24 +16,27 @@
   <link rel="apple-touch-icon" href="./icons/apple-touch-icon.png">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700;800;900&display=swap">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;600;700;800;900&display=swap">
   <link rel="stylesheet" href="./src-v2/styles.css">
 </head>
 <body>
 
-<!-- SVG icon sprite (깨지는 이모지 대신 인라인 아이콘) -->
+<!-- SVG icon sprite -->
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
-  <symbol id="i-home" viewBox="0 0 24 24"><path d="M3.8 10.8 12 4l8.2 6.8V19a1.6 1.6 0 0 1-1.6 1.6h-4.2v-6.2H9.6v6.2H5.4A1.6 1.6 0 0 1 3.8 19z"/></symbol>
-  <symbol id="i-todo" viewBox="0 0 24 24"><rect x="4.6" y="4.8" width="14.8" height="16.2" rx="3.4"/><path d="M9 4.8V3.8h6v1"/><path d="m8.6 12.4 2.3 2.3 4.6-4.8"/></symbol>
-  <symbol id="i-chart" viewBox="0 0 24 24"><path d="M5.4 20v-7"/><path d="M12 20V4.6"/><path d="M18.6 20V9.8"/><path d="M3.2 20h17.6"/></symbol>
-  <symbol id="i-chat" viewBox="0 0 24 24"><path d="M20 11.8a7.8 7.8 0 0 1-11.3 7L4 20l1.4-4.6A7.8 7.8 0 1 1 20 11.8z"/><path d="M8.6 11.8h.01"/><path d="M12 11.8h.01"/><path d="M15.4 11.8h.01"/></symbol>
+  <symbol id="i-home" viewBox="0 0 24 24"><path d="M3.5 10.8 12 3.8l8.5 7"/><path d="M5.6 9.6V20h12.8V9.6"/><path d="M9.8 20v-5.4h4.4V20"/></symbol>
+  <symbol id="i-todo" viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="4"/><path d="m8.2 11.6 2.4 2.4 5.2-5.4"/><path d="M8.2 16.6h7.6"/></symbol>
+  <symbol id="i-chart" viewBox="0 0 24 24"><path d="M5.5 20V10.5"/><path d="M12 20V4.5"/><path d="M18.5 20v-6.6"/></symbol>
+  <symbol id="i-chat" viewBox="0 0 24 24"><path d="M20 11.8a7.6 7.6 0 0 1-7.6 7.6H7.4L4 21.6v-3.5a7.6 7.6 0 0 1 8.4-11.9A7.6 7.6 0 0 1 20 11.8Z"/><path d="M8.6 11.8h.01"/><path d="M12 11.8h.01"/><path d="M15.4 11.8h.01"/></symbol>
   <symbol id="i-cal" viewBox="0 0 24 24"><rect x="3.6" y="5.2" width="16.8" height="15.2" rx="3.4"/><path d="M3.6 10.2h16.8"/><path d="M8.2 3.2v4"/><path d="M15.8 3.2v4"/></symbol>
-  <symbol id="i-link" viewBox="0 0 24 24"><path d="M10.2 13.8a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1.5 1.5"/><path d="M13.8 10.2a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1.5-1.5"/></symbol>
-  <symbol id="i-arrow" viewBox="0 0 24 24"><path d="M4.6 12h14.6"/><path d="m13.4 6.2 5.8 5.8-5.8 5.8"/></symbol>
-  <symbol id="i-spark" viewBox="0 0 24 24"><path d="M12 2.8c.7 4.9 2.5 6.7 7.4 7.4-4.9.7-6.7 2.5-7.4 7.4-.7-4.9-2.5-6.7-7.4-7.4 4.9-.7 6.7-2.5 7.4-7.4z"/></symbol>
+  <symbol id="i-link" viewBox="0 0 24 24"><path d="M10 14a4.6 4.6 0 0 0 6.5 0l2.6-2.6a4.6 4.6 0 0 0-6.5-6.5L11.4 6"/><path d="M14 10a4.6 4.6 0 0 0-6.5 0l-2.6 2.6a4.6 4.6 0 0 0 6.5 6.5l1.2-1.2"/></symbol>
+  <symbol id="i-arrow" viewBox="0 0 24 24"><path d="M5 12h13"/><path d="m13 6.5 5.5 5.5L13 17.5"/></symbol>
+  <symbol id="i-spark" viewBox="0 0 24 24"><path d="M12 3.6 14 9.6l6 2-6 2-2 6-2-6-6-2 6-2 2-6Z"/></symbol>
   <symbol id="i-close" viewBox="0 0 24 24"><path d="m6.4 6.4 11.2 11.2"/><path d="M17.6 6.4 6.4 17.6"/></symbol>
   <symbol id="i-check" viewBox="0 0 24 24"><path d="m5 12.6 4.4 4.4L19 7.4"/></symbol>
-  <symbol id="i-note" viewBox="0 0 24 24"><path d="M6 3.6h8.4L18.6 7.8V20.4H6z"/><path d="M14.4 3.6v4.4h4.2"/><path d="M9 12.2h6.4"/><path d="M9 15.8h4.6"/></symbol>
+  <symbol id="i-shield" viewBox="0 0 24 24"><path d="M12 3.5 19 6v5.4c0 4.3-2.9 7.4-7 9.1-4.1-1.7-7-4.8-7-9.1V6l7-2.5Z"/><path d="m9 12 2.1 2.1L15.2 10"/></symbol>
+  <symbol id="i-inbox" viewBox="0 0 24 24"><path d="M4 13.5 6.2 5h11.6L20 13.5"/><path d="M4 13.5V19h16v-5.5"/><path d="M4 13.5h4.4l1.3 2.2h4.6l1.3-2.2H20"/></symbol>
+  <symbol id="i-sliders" viewBox="0 0 24 24"><path d="M4 7.2h8.6"/><path d="M17.4 7.2H20"/><path d="M4 16.8h2.6"/><path d="M11.4 16.8H20"/><circle cx="15" cy="7.2" r="2.3"/><circle cx="9" cy="16.8" r="2.3"/></symbol>
+  <symbol id="i-note" viewBox="0 0 24 24"><path d="M5 5.5h14v13H5z"/><path d="M8 9.5h8M8 13h8M8 16.2h5"/></symbol>
   <symbol id="i-heart" viewBox="0 0 24 24"><path d="M12 20.2s-7.4-4.4-7.4-9.6A4.2 4.2 0 0 1 12 8.2a4.2 4.2 0 0 1 7.4 2.4c0 5.2-7.4 9.6-7.4 9.6z"/></symbol>
   <symbol id="i-list" viewBox="0 0 24 24"><path d="M8.4 7h11"/><path d="M8.4 12h11"/><path d="M8.4 17h11"/><path d="M4.6 7h.01"/><path d="M4.6 12h.01"/><path d="M4.6 17h.01"/></symbol>
   <symbol id="i-database" viewBox="0 0 24 24"><ellipse cx="12" cy="5.8" rx="7" ry="2.8"/><path d="M5 5.8v6.2c0 1.5 3.1 2.8 7 2.8s7-1.3 7-2.8V5.8"/><path d="M5 12v6.2c0 1.5 3.1 2.8 7 2.8s7-1.3 7-2.8V12"/></symbol>
@@ -46,14 +49,14 @@
   <symbol id="i-lock" viewBox="0 0 24 24"><rect x="5.2" y="10.6" width="13.6" height="9.6" rx="2.6"/><path d="M8.2 10.6V8a3.8 3.8 0 0 1 7.6 0v2.6"/></symbol>
   <symbol id="i-send" viewBox="0 0 24 24"><path d="M20.4 3.6 3.6 10.4l6.2 2.4 2.4 6.2z"/><path d="m9.8 12.8 10.6-9.2"/></symbol>
   <symbol id="i-pen" viewBox="0 0 24 24"><path d="M4.4 19.6 5.6 15 15.4 5.2a2.2 2.2 0 0 1 3.1 0l.3.3a2.2 2.2 0 0 1 0 3.1L9 18.4z"/><path d="m13.8 6.8 3.4 3.4"/></symbol>
-  <symbol id="i-doc" viewBox="0 0 24 24"><path d="M6.4 3.6h7.2l4 4v12.8H6.4z"/><path d="M13.6 3.6V7.6h4"/><path d="M9.2 12h5.6"/><path d="M9.2 15.4h5.6"/><path d="M9.2 18.4h3.4"/></symbol>
+  <symbol id="i-doc" viewBox="0 0 24 24"><path d="M6 4.5h9l4 4v11H6z"/><path d="M15 4.5v4h4"/><path d="M9 12.5h7M9 16h5"/></symbol>
   <symbol id="i-users" viewBox="0 0 24 24"><circle cx="9" cy="8.6" r="3.2"/><path d="M3.4 19.4c.5-3 2.8-4.8 5.6-4.8s5.1 1.8 5.6 4.8"/><circle cx="16.6" cy="9.4" r="2.5"/><path d="M15.8 14.9c2.3-.2 4.2 1.2 4.8 3.9"/></symbol>
   <symbol id="i-bell" viewBox="0 0 24 24"><path d="M6.4 16.8V11a5.6 5.6 0 0 1 11.2 0v5.8l1.6 1.8H4.8z"/><path d="M10 20.2a2.2 2.2 0 0 0 4 0"/></symbol>
   <symbol id="i-logout" viewBox="0 0 24 24"><path d="M10 4.4H5.6v15.2H10"/><path d="M14.6 8.2 18.8 12l-4.2 3.8"/><path d="M9.4 12h9"/></symbol>
 </svg>
 
 <div id="boot-splash" class="boot-splash" aria-live="polite">
-  <img src="./assets-v2/logo-pome.png" alt="" width="56" height="56">
+  <img src="./assets-v2/pome-face.png" alt="" width="56" height="56">
   <b>쌤작업실</b>
   <span>불러오는 중…</span>
 </div>
@@ -62,46 +65,59 @@
 
 <div class="app" id="app" hidden>
 
-  <!-- ===== Sidebar (PC) ===== -->
+  <!-- ===== Sidebar (PC · 다크 차콜) ===== -->
   <aside class="side">
     <div class="brand">
-      <img class="logo" src="./assets-v2/logo-pome.png" alt="" width="40" height="40">
-      <div class="brand-t"><b>쌤작업실</b><span>AI 비서실 · v2</span></div>
+      <div class="logo"><img src="./assets-v2/pome-face.png" alt="쌤작업실 포메" width="40" height="40"></div>
+      <div class="bt"><b>쌤작업실</b><span>AI OFFICE</span></div>
     </div>
 
-    <div class="nav-label">메뉴</div>
+    <div class="sdiv"></div>
+    <div class="slabel">메뉴</div>
     <nav class="nav" aria-label="주요 메뉴">
-      <button type="button" class="nav-item active" data-tab="home"><svg class="ic" aria-hidden="true"><use href="#i-home"/></svg>홈<i class="nav-dot"></i></button>
-      <button type="button" class="nav-item" data-tab="tasks"><svg class="ic" aria-hidden="true"><use href="#i-todo"/></svg>할 일 · 일정</button>
-      <button type="button" class="nav-item" data-tab="stats"><svg class="ic" aria-hidden="true"><use href="#i-chart"/></svg>콘텐츠 · 숫자</button>
-      <button type="button" class="nav-item" data-tab="talk"><svg class="ic" aria-hidden="true"><use href="#i-chat"/></svg>비서실 톡</button>
+      <button type="button" class="nav-item active" data-tab="home"><svg class="ic" aria-hidden="true"><use href="#i-home"/></svg><span>홈 · 대표실</span></button>
+      <button type="button" class="nav-item" data-tab="tasks"><svg class="ic" aria-hidden="true"><use href="#i-todo"/></svg><span>할 일 · 일정</span><em class="cnt" id="nav-task-cnt">0</em></button>
+      <button type="button" class="nav-item" data-tab="stats"><svg class="ic" aria-hidden="true"><use href="#i-chart"/></svg><span>콘텐츠 · 숫자</span></button>
+      <button type="button" class="nav-item" data-tab="talk"><svg class="ic" aria-hidden="true"><use href="#i-chat"/></svg><span>비서실 톡</span><em class="new" id="nav-talk-dot"></em></button>
     </nav>
 
-    <div class="side-spacer"></div>
-
-    <div class="side-note"><i></i>느린학습자 배움연구소</div>
-
-    <button type="button" class="sync" id="sync-card" data-action="open-diory" aria-label="교무수첩 읽기 연동 설정"></button>
+    <div class="sbottom">
+      <button type="button" class="sync" id="sync-card" data-action="open-diory" aria-label="교무수첩 읽기 연동 설정"></button>
+      <nav class="nav small" aria-label="빠른 메뉴">
+        <button type="button" class="nav-item" data-action="open-open-tasks"><svg class="ic" aria-hidden="true"><use href="#i-inbox"/></svg><span>미완료</span><em class="cnt" id="side-open-cnt">0건</em></button>
+        <button type="button" class="nav-item" data-action="open-push"><svg class="ic" aria-hidden="true"><use href="#i-sliders"/></svg><span>설정</span></button>
+      </nav>
+      <div class="sfoot">느린학습자 배움연구소</div>
+    </div>
   </aside>
 
   <!-- ===== Main ===== -->
   <main class="main">
 
-    <!-- mobile brand bar -->
+    <!-- mobile header -->
     <header class="brandbar">
-      <div class="bb-l"><img class="logo" src="./assets-v2/logo-pome.png" alt="" width="32" height="32"><b>쌤작업실</b></div>
+      <div class="bb-l">
+        <div class="logo"><img src="./assets-v2/pome-face.png" alt="쌤작업실" width="32" height="32"></div>
+        <div class="bb-t"><b>쌤작업실</b><small>AI OFFICE</small></div>
+      </div>
       <div class="bb-r-group">
-        <div class="bb-r"><i></i><span id="bb-date"></span></div>
-        <button type="button" class="bb-btn" data-action="open-push" aria-label="알림 설정" title="알림 설정"><svg class="ic" aria-hidden="true"><use href="#i-bell"/></svg></button>
-        <button type="button" class="bb-btn" data-action="logout" aria-label="로그아웃" title="로그아웃"><svg class="ic" aria-hidden="true"><use href="#i-logout"/></svg></button>
+        <span class="mlive"><i></i>실시간</span>
+        <button type="button" class="mgear" data-action="open-push" aria-label="알림 설정" title="알림 설정"><svg class="ic" aria-hidden="true"><use href="#i-bell"/></svg></button>
+        <button type="button" class="mgear" data-action="logout" aria-label="로그아웃" title="로그아웃"><svg class="ic" aria-hidden="true"><use href="#i-logout"/></svg></button>
       </div>
     </header>
 
     <!-- desktop top bar -->
     <div class="topbar">
-      <div class="tb-l"><svg class="ic" aria-hidden="true"><use id="tb-icon-use" href="#i-home"/></svg><b id="tb-title">홈</b><i></i></div>
-      <div class="tb-r-group">
-        <div class="tb-r" id="topbar-date"></div>
+      <div class="tl">
+        <span class="pd" id="tb-title">대표실 · 비서실</span>
+        <button type="button" class="goldbadge" id="tb-pending" data-action="go-tab" data-tab="stats" hidden></button>
+      </div>
+      <div class="tr">
+        <span class="live"><i></i>실시간</span>
+        <span class="vsep"></span>
+        <span class="clock" id="tb-clock"></span>
+        <span class="vsep"></span>
         <button type="button" class="tb-btn" data-action="open-push" aria-label="알림 설정" title="알림 설정"><svg class="ic" aria-hidden="true"><use href="#i-bell"/></svg></button>
         <button type="button" class="tb-btn" data-action="logout" aria-label="로그아웃" title="로그아웃"><svg class="ic" aria-hidden="true"><use href="#i-logout"/></svg></button>
       </div>
@@ -110,12 +126,13 @@
     <div id="view" class="view page-view"></div>
   </main>
 
-  <!-- ===== Mobile tab bar ===== -->
+  <!-- ===== Mobile tab bar (가운데 갈색 포메 = 대표실) ===== -->
   <nav class="tabbar" aria-label="하단 메뉴">
     <button type="button" class="tab active" data-tab="home"><span class="tic"><svg class="ic" aria-hidden="true"><use href="#i-home"/></svg></span>홈</button>
-    <button type="button" class="tab" data-tab="tasks"><span class="tic"><svg class="ic" aria-hidden="true"><use href="#i-todo"/></svg></span>할 일·일정</button>
-    <button type="button" class="tab" data-tab="stats"><span class="tic"><svg class="ic" aria-hidden="true"><use href="#i-chart"/></svg></span>콘텐츠·숫자</button>
-    <button type="button" class="tab" data-tab="talk"><span class="tic"><svg class="ic" aria-hidden="true"><use href="#i-chat"/></svg></span>비서실 톡</button>
+    <button type="button" class="tab" data-tab="tasks"><span class="tic"><svg class="ic" aria-hidden="true"><use href="#i-todo"/></svg></span>할 일</button>
+    <button type="button" class="tab c" data-tab="home" aria-label="대표실"><span class="cbtn"><img src="./assets-v2/pome-face.png" alt=""></span><span>대표실</span></button>
+    <button type="button" class="tab" data-tab="stats"><span class="tic"><svg class="ic" aria-hidden="true"><use href="#i-chart"/></svg></span>콘텐츠</button>
+    <button type="button" class="tab" data-tab="talk"><span class="tic"><svg class="ic" aria-hidden="true"><use href="#i-chat"/></svg></span>톡</button>
   </nav>
 
 </div>

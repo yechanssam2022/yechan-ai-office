@@ -2,9 +2,9 @@
  * - 네트워크 우선(새 배포 즉시 반영) + 오프라인 실패 시 캐시 fallback
  * - 웹 푸시 수신/표시 (기존 비서실 푸시 구독과 같은 형식 유지)
  * - 캐시 버전을 올리면 예전 v1.7.x 캐시는 activate 에서 삭제됩니다.
- * - ai-office-v2.1.0: 교무수첩 읽기 전용 연동 키(무만료) + 일정·할 일 병합 표시
+ * - ai-office-v2.5.0: 갈색 총괄 v2.5 디자인(차콜 사이드바·웜 크림·골드) — 대표실/아바타·4탭 리스킨
  */
-const VERSION = 'ai-office-v2.1.0';
+const VERSION = 'ai-office-v2.5.0';
 const CORE_CACHE = VERSION + '-core';
 const RUNTIME_CACHE = VERSION + '-runtime';
 
@@ -13,11 +13,10 @@ const CORE_ASSETS = [
   './index.html',
   './manifest.webmanifest',
   './assets-v2/logo-pome.png',
-  './assets-v2/room.png',
-  './assets-v2/sticker-cal.png',
-  './assets-v2/sticker-content.png',
-  './assets-v2/sticker-talk.png',
-  './assets-v2/sticker-todo.png',
+  './assets-v2/pome-face.png',
+  './assets-v2/exec-room.png',
+  './assets-v2/avatar-pickle.png',
+  './assets-v2/avatar-write.png',
   './src-v2/styles.css',
   './src-v2/config.js',
   './src-v2/ui.js',

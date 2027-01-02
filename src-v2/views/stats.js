@@ -3,6 +3,7 @@
  */
 import { APP_CONFIG } from '../config.js';
 import { escapeHtml, icon, countLabel, mdLabel, hmLabel, dueInfo, todayKeyKST } from '../ui.js';
+import { blogQueueItems } from './home.js';
 
 function niceMax(value) {
   const v = Math.max(100, Number(value) || 0);
@@ -29,7 +30,7 @@ export function chartSvg(rows) {
   let grid = '';
   [0, 0.5, 1].forEach((ratio) => {
     const y = padT + plotH - ratio * plotH;
-    grid += '<line x1="' + padL + '" y1="' + y.toFixed(1) + '" x2="' + (W - padR) + '" y2="' + y.toFixed(1) + '" stroke="#EDE4D4" stroke-width="1"' + (ratio === 0 ? '' : ' stroke-dasharray="3 4"') + '/>';
+    grid += '<line x1="' + padL + '" y1="' + y.toFixed(1) + '" x2="' + (W - padR) + '" y2="' + y.toFixed(1) + '" stroke="#EFE6D7" stroke-width="1"' + (ratio === 0 ? '' : ' stroke-dasharray="3 4"') + '/>';
     grid += '<text x="' + (padL - 6) + '" y="' + (y + 3).toFixed(1) + '" text-anchor="end" class="ch-axis">' + countLabel(Math.round(max * ratio)) + '</text>';
   });
 
@@ -41,7 +42,7 @@ export function chartSvg(rows) {
     const h = Math.max(2, padT + plotH - y);
     const last = i === data.length - 1;
     bars += '<g><title>' + escapeHtml(d.date) + ' · 조회 ' + countLabel(d.v) + '</title>' +
-      '<rect x="' + (cx - barW / 2).toFixed(1) + '" y="' + y.toFixed(1) + '" width="' + barW.toFixed(1) + '" height="' + h.toFixed(1) + '" rx="' + Math.min(7, barW / 2).toFixed(1) + '" fill="' + (last ? '#9278DD' : '#CBBDF2') + '"/>' +
+      '<rect x="' + (cx - barW / 2).toFixed(1) + '" y="' + y.toFixed(1) + '" width="' + barW.toFixed(1) + '" height="' + h.toFixed(1) + '" rx="' + Math.min(7, barW / 2).toFixed(1) + '" fill="' + (last ? '#D9A54A' : '#F0D9A8') + '"/>' +
       (last ? '<text x="' + cx.toFixed(1) + '" y="' + (y - 6).toFixed(1) + '" text-anchor="middle" class="ch-val">' + countLabel(d.v) + '</text>' : '') +
       '</g>';
     labels += '<text x="' + cx.toFixed(1) + '" y="' + (H - 10) + '" text-anchor="middle" class="ch-axis">' + escapeHtml(d.label) + '</text>';
@@ -52,21 +53,7 @@ export function chartSvg(rows) {
 }
 
 function queueItems(state) {
-  const out = [];
-  (state.tasks || []).forEach((t) => {
-    if (!/\[블로그\]/.test(t.title || '')) return;
-    if (t.status === '완료') return;
-    const data = t.result_data && typeof t.result_data === 'object' ? t.result_data : {};
-    out.push({
-      title: String(t.title).replace(/^\[블로그\]\s*/, ''),
-      status: t.status || '대기',
-      due: typeof data.due_date === 'string' ? data.due_date : '',
-      board: typeof data.board === 'string' ? data.board : '',
-      dueAt: typeof data.due_date === 'string' ? data.due_date : '9999-99-99',
-    });
-  });
-  out.sort((a, b) => a.dueAt.localeCompare(b.dueAt));
-  return out.slice(0, 4);
+  return blogQueueItems(state).slice(0, 4);
 }
 
 function statusClass(status) {

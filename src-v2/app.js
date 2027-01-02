@@ -7,18 +7,18 @@ import { APP_CONFIG } from './config.js';
 import * as api from './supabase.js';
 import {
   escapeHtml, icon, toast, openModal, confirmDialog, uuid,
-  todayKeyKST, headerDate, shortDate, hmLabel, mdLabel,
+  todayKeyKST, headerDate, shortDate, hmLabel, mdLabel, clockLabel,
 } from './ui.js';
-import { renderHome, todoAssistant } from './views/home.js';
+import { renderHome, todoAssistant, openTodoCount, pendingQueueCount } from './views/home.js';
 import { renderTasks } from './views/tasks.js';
 import { renderStats } from './views/stats.js';
 import { renderTalk, talkRooms, messagesHtml } from './views/talk.js';
 
 const TABS = {
-  home: { label: '홈', icon: 'home' },
-  tasks: { label: '할 일 · 일정', icon: 'todo' },
-  stats: { label: '콘텐츠 · 숫자', icon: 'chart' },
-  talk: { label: '비서실 톡', icon: 'chat' },
+  home: { label: '홈 · 대표실', head: '대표실 · 비서실', icon: 'home' },
+  tasks: { label: '할 일 · 일정', head: '할 일 · 일정', icon: 'todo' },
+  stats: { label: '콘텐츠 · 숫자', head: '콘텐츠 · 숫자', icon: 'chart' },
+  talk: { label: '비서실 톡', head: '비서실 톡', icon: 'chat' },
 };
 
 const DIARY_LS_KEY = 'office-v2:diary-link';
@@ -198,6 +198,7 @@ async function enterApp(session) {
 async function onEntered() {
   loadStats();
   restoreDiaryLink();
+  loadTalkPreviews();
   if (state.tab === 'talk') onTalkOpened(state.talk.activeRoom);
 }
 
@@ -582,6 +583,7 @@ function previewText(content) {
 
 async function loadTalkPreviews(opts = {}) {
   const rooms = talkRooms(state);
+  const before = JSON.stringify(state.talk.previews);
   await Promise.all(rooms.map(async (room) => {
     try {
       if (room.kind === 'group') {
@@ -598,12 +600,14 @@ async function loadTalkPreviews(opts = {}) {
     } catch (_) { /* 미리보기는 실패해도 화면은 유지 */ }
   }));
   state.talk.previewsLoaded = true;
-  if (state.tab === 'talk') renderSoon();
+  const changed = before !== JSON.stringify(state.talk.previews);
+  if (state.tab === 'talk' && changed) renderSoon();
+  else if (state.tab === 'home' && changed) renderSoon();
 }
 
 async function onTalkOpened(roomKey) {
   if (!state.talk.previewsLoaded) loadTalkPreviews();
-  const isDesktop = window.matchMedia('(min-width: 1000px)').matches;
+  const isDesktop = window.matchMedia('(min-width: 900px)').matches;
   let key = roomKey || state.talk.activeRoom;
   if (!key && isDesktop) key = 'chief';
   if (key) await openRoom(key);
@@ -1090,21 +1094,49 @@ function updateChrome() {
   const bbDate = document.getElementById('bb-date');
   if (bbDate) bbDate.textContent = shortDate();
   const tbTitle = document.getElementById('tb-title');
-  if (tbTitle) tbTitle.textContent = meta.label;
-  const tbIcon = document.getElementById('tb-icon-use');
-  if (tbIcon) tbIcon.setAttribute('href', '#i-' + meta.icon);
+  if (tbTitle) tbTitle.textContent = meta.head || meta.label;
+  const tbClock = document.getElementById('tb-clock');
+  if (tbClock) tbClock.textContent = clockLabel();
   document.querySelectorAll('.nav-item[data-tab]').forEach((el) => el.classList.toggle('active', el.getAttribute('data-tab') === state.tab));
   document.querySelectorAll('.tab[data-tab]').forEach((el) => el.classList.toggle('active', el.getAttribute('data-tab') === state.tab));
 
+  const signedIn = Boolean(state.session);
+  const openCount = signedIn && state.tasks ? openTodoCount(state) : 0;
+  const pending = signedIn && state.tasks ? pendingQueueCount(state) : 0;
+  const navCnt = document.getElementById('nav-task-cnt');
+  if (navCnt) { navCnt.textContent = String(openCount); navCnt.hidden = !openCount; }
+  const sideOpen = document.getElementById('side-open-cnt');
+  if (sideOpen) sideOpen.textContent = openCount + '건';
+  const badge = document.getElementById('tb-pending');
+  if (badge) {
+    badge.hidden = !pending;
+    badge.innerHTML = icon('shield') + '확인 대기 ' + pending + '건';
+    badge.setAttribute('aria-label', '확인 대기 ' + pending + '건 — 콘텐츠 · 숫자로 이동');
+  }
+  const talkDot = document.getElementById('nav-talk-dot');
+  if (talkDot) talkDot.hidden = state.tab === 'talk';
+
   const sync = document.getElementById('sync-card');
   if (sync) {
-    const st = state.diary.status;
-    const label = st === 'connected' ? '내 계정만 연동 ON' : st === 'checking' ? '연결 확인 중…' : st === 'error' ? '확인 필요 · 설정' : '연동 전 · 설정';
+    const d = state.diary;
+    const st = d.status;
+    let chip = '';
+    let desc = '일정 · 할 일 읽기 전용';
+    if (st === 'connected') {
+      chip = '<span class="ok"><i></i>연결됨</span>';
+      desc = '일정 ' + (d.events || []).length + ' · 할 일 ' + (d.todos || []).length + ' 읽기 전용';
+    } else if (st === 'checking') {
+      chip = '<span class="wait"><i></i>확인 중</span>';
+    } else if (st === 'error') {
+      chip = '<span class="bad"><i></i>확인 필요</span>';
+      desc = '눌러서 연동 다시 설정';
+    } else {
+      chip = '<span class="off"><i></i>연동 전</span>';
+    }
     sync.classList.toggle('is-on', st === 'connected');
-    sync.innerHTML = '<div class="sync-ic">' + icon('link') + '</div>' +
-      '<div class="sync-t"><b>교무수첩 연동</b><span>' + escapeHtml(label) + '</span></div>' +
-      '<div class="toggle"><i></i></div>';
-    sync.setAttribute('aria-label', '교무수첩 읽기 연동 설정 — ' + label);
+    sync.innerHTML = '<div class="st"><span class="sic">' + icon('link') + '</span><b>교무수첩 연동</b>' + chip + '</div>' +
+      '<p>' + escapeHtml(desc) + '</p>';
+    sync.setAttribute('aria-label', '교무수첩 읽기 연동 설정 — ' + desc);
   }
   document.title = state.tab === 'home' ? '쌤작업실 AI 비서실' : meta.label + ' · 쌤작업실 AI 비서실';
 }
@@ -1140,7 +1172,7 @@ function startTimers() {
   }, 5000));
   timers.push(setInterval(() => {
     if (!state.session || document.hidden) return;
-    if (state.tab === 'talk') loadTalkPreviews({ silent: true });
+    if (state.tab === 'talk' || state.tab === 'home') loadTalkPreviews({ silent: true });
   }, 15000));
   timers.push(setInterval(() => { updateChrome(); }, 60000));
   /* 교무수첩 읽기 연동 — 5분마다 조용히 다시 읽어 최신 일정·할 일을 유지 */
@@ -1228,6 +1260,10 @@ function handleClick(event) {
       if (day) { state.cal.selected = day; render(); }
       break;
     }
+    case 'open-open-tasks':
+      state.filters.tasks = '미완료';
+      switchTab('tasks');
+      break;
     case 'open-diory':
       event.stopPropagation();
       openDiaryModal();
