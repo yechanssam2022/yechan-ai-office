@@ -3,7 +3,7 @@
  */
 import { escapeHtml, icon, todayKeyKST, dueInfo, mdLabel, weekdayKo } from '../ui.js';
 import { mergedEvents, eventsOnDay, upcomingEvents, dayMarkers } from '../events.js';
-import { todoTasks, taskDueDate, isTaskDone, sortOpenTasks } from './home.js';
+import { allTodoItems, diaryTodos, taskDueDate, isTaskDone, sortOpenTasks } from './home.js';
 
 const FILTERS = ['전체', '미완료', '오늘', '지남', '완료'];
 
@@ -20,18 +20,25 @@ function filterTest(key, task, todayKey) {
 function pad2(n) { return String(n).padStart(2, '0'); }
 
 function taskRow(task, todayKey) {
+  const diary = task.kind === 'diary';
   const done = isTaskDone(task);
   const due = dueInfo(taskDueDate(task), todayKey);
   const dueHtml = due
     ? '<span class="due-tag due-' + due.kind + '">' + escapeHtml(due.text) + '</span><span class="due-date">' + escapeHtml(due.dateLabel) + '</span>'
     : '<span class="due-tag due-none">마감일 없음</span>';
-  return '<li class="task-row' + (done ? ' is-done' : '') + '" data-task-id="' + escapeHtml(task.id) + '">' +
-    '<input type="checkbox" class="cb" data-action="toggle-task" data-id="' + escapeHtml(task.id) + '"' + (done ? ' checked' : '') + ' aria-label="' + escapeHtml(task.title) + ' 완료 표시">' +
+  const cb = diary
+    ? '<input type="checkbox" class="cb" disabled' + (done ? ' checked' : '') + ' aria-label="' + escapeHtml(task.title) + ' — 교무수첩 할 일(읽기 전용)" title="교무수첩 할 일이에요 · 완료 표시는 교무수첩에서 바꿔 주세요">'
+    : '<input type="checkbox" class="cb" data-action="toggle-task" data-id="' + escapeHtml(task.id) + '"' + (done ? ' checked' : '') + ' aria-label="' + escapeHtml(task.title) + ' 완료 표시">';
+  const tail = diary
+    ? '<span class="ev-lock" title="교무수첩에서 읽기 전용으로 가져왔어요">' + icon('lock') + '</span>'
+    : '<button type="button" class="row-x" data-action="delete-task" data-id="' + escapeHtml(task.id) + '" aria-label="' + escapeHtml(task.title) + ' 삭제" title="삭제">' + icon('trash') + '</button>';
+  return '<li class="task-row' + (done ? ' is-done' : '') + (diary ? ' is-diary' : '') + '" data-task-id="' + escapeHtml(task.id) + '"' + (diary ? ' data-diary="1"' : '') + '>' +
+    cb +
     '<div class="task-main">' +
-      '<span class="task-title">' + escapeHtml(task.title) + '</span>' +
-      '<span class="task-meta">' + dueHtml + '</span>' +
+      '<span class="task-title">' + (diary ? '<span class="ev-tag t-diary">교무수첩</span>' : '') + escapeHtml(task.title) + '</span>' +
+      '<span class="task-meta">' + dueHtml + (diary && task.time ? '<span class="due-date">' + escapeHtml(task.time) + ' 알림</span>' : '') + '</span>' +
     '</div>' +
-    '<button type="button" class="row-x" data-action="delete-task" data-id="' + escapeHtml(task.id) + '" aria-label="' + escapeHtml(task.title) + ' 삭제" title="삭제">' + icon('trash') + '</button>' +
+    tail +
   '</li>';
 }
 
@@ -70,10 +77,13 @@ function calendarHtml(state, events, todayKey) {
 }
 
 function diaryBadge(state) {
-  if (state.diary.status === 'connected') {
-    return '<span class="linkbadge linked" data-action="open-diory" role="button" tabindex="0">' + icon('link') + '교무수첩 연동됨 (읽기)</span>';
+  const d = state.diary || {};
+  if (d.status === 'connected') {
+    const nE = (d.events || []).length;
+    const nT = (d.todos || []).length;
+    return '<span class="linkbadge linked" data-action="open-diory" role="button" tabindex="0">' + icon('link') + '교무수첩 연동됨 · 일정 ' + nE + ' · 할 일 ' + nT + '</span>';
   }
-  if (state.diary.status === 'error') {
+  if (d.status === 'error') {
     return '<span class="linkbadge warn" data-action="open-diory" role="button" tabindex="0">' + icon('link') + '교무수첩 확인 필요 · 설정</span>';
   }
   return '<span class="linkbadge" data-action="open-diory" role="button" tabindex="0">' + icon('link') + '교무수첩 연동 전 · 설정</span>';
@@ -103,7 +113,8 @@ function eventRow(ev, todayKey, canDelete) {
 export function renderTasks(state) {
   const todayKey = todayKeyKST();
   const loading = state.loading;
-  const all = todoTasks(state);
+  const all = allTodoItems(state);
+  const dTodoN = diaryTodos(state).length;
   const filter = state.filters.tasks || '전체';
 
   const open = all.filter((t) => !isTaskDone(t)).sort(sortOpenTasks);
@@ -167,6 +178,7 @@ export function renderTasks(state) {
         '</form>' +
         '<div class="filter-row" role="group" aria-label="할 일 필터">' + filterChips + '</div>' +
         '<p class="list-summary">미완료 <b>' + (loading ? '–' : open.length) + '</b> · 오늘 마감 <b>' + (loading ? '–' : todayDue) + '</b> · 마감 지남 <b>' + (loading ? '–' : overdue) + '</b></p>' +
+        (dTodoN ? '<p class="list-summary diary-note"><span class="ev-tag t-diary">교무수첩</span> 할 일 <b>' + dTodoN + '</b>건은 읽기 전용으로 가져왔어요 · 완료 표시는 교무수첩에서 바꿔요</p>' : '') +
         '<ul class="task-list" id="task-list">' + taskListHtml + '</ul>' +
       '</section>' +
 

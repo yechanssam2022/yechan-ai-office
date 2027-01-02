@@ -582,6 +582,30 @@ input.cb:checked{
 .toast-success{background:#2F7D5C}
 .toast-error{background:#B84C33}
 
+/* ---------- 교무수첩 읽기 전용 병합 표시 (v2.1) ---------- */
+/* 모바일: '오늘 할 일' 카드 우상단 체크리스트 포메 스티커(높이 48 · right 7 · 폭 40.4)와 첫 줄 텍스트가 겹치지 않게 오른쪽 여백 확보 (겹침 0 · 간격 > 2px) */
+.c-mint .todo{padding-right:40px}
+.d-tag{
+  flex:none;font-size:8.5px;font-weight:900;letter-spacing:-0.03em;line-height:1.35;
+  color:#573EA8;background:#EFE9FC;border-radius:5px;padding:1px 4px;white-space:nowrap;
+}
+input.cb:disabled{opacity:.85;cursor:default}
+input.cb:disabled:checked{background:#9278DD;border-color:#9278DD}
+.task-row.is-diary .cb,.todo li.is-diary .cb{border-color:#9278DD}
+.sched li.is-diary .date{color:#573EA8;background:#F0EAFB}
+.task-row.is-diary{background:#F8F4FE;border-color:#E4DBF8}
+.task-title .ev-tag{display:inline-block;margin-right:5px;vertical-align:1px;text-decoration:none}
+.list-summary.diary-note{color:#6B55A8;line-height:1.5}
+.list-summary.diary-note .ev-tag{display:inline-block;margin-right:4px;vertical-align:1px}
+.list-summary.diary-note b{color:#573EA8}
+.diary-alt{display:flex;justify-content:flex-start}
+.diary-alt-btn{border:0;background:none;padding:2px 0;font:inherit;font-size:11px;font-weight:800;color:#7A6BA8;cursor:pointer;text-decoration:underline;letter-spacing:-0.02em}
+/* 좁은 폰(≤520px) 홈 카드: 한 줄에 제목이 남도록 글자 배지는 줄이고(카드 배지가 안내) 제목·날짜·체크박스 색으로 구분 */
+@media (max-width:520px){
+  .todo .d-tag,.sched .d-tag{display:none}
+  .todo li.is-diary .todo-t,.sched li.is-diary .sched-t{color:#573EA8;font-weight:800}
+}
+
 /* ============================================================
    DESKTOP (≥1000px)
    ============================================================ */
@@ -735,7 +759,9 @@ input.cb:checked{
   .c-butter .sticker,.c-peach .sticker{height:112px}
 
   .todo{gap:8px;margin-top:0;flex:1}
+  .c-mint .todo{padding-right:0}
   .todo li{font-size:14.5px;gap:9px;letter-spacing:-0.025em}
+  .d-tag{font-size:10px;padding:2px 6px;border-radius:6px}
   .cb{width:16px;height:16px;border-radius:5px;border-width:1.8px}
 
   .linkbadge{position:absolute;top:19px;right:22px;margin:0;font-size:11.5px;font-weight:900;gap:5px;padding:5px 11px 5px 9px;letter-spacing:-0.03em}

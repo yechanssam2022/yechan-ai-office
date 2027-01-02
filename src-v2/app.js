@@ -37,7 +37,7 @@ const state = {
   cal: { y: 2027, m: 1, selected: '' },
   drafts: { taskTitle: '', taskDue: '', evTitle: '', evDate: '', evTime: '', evMemo: '' },
   evBusy: false,
-  diary: { token: '', status: 'off', events: [], updatedAt: null, error: '' },
+  diary: { mode: 'key', key: '', token: '', status: 'off', events: [], todos: [], updatedAt: null, refreshedAt: null, error: '', refreshing: false, uiMode: 'key' },
   talk: {
     previews: {}, previewsLoaded: false, activeRoom: null,
     messages: {}, loaded: {}, loadingRoom: false, sending: false,
@@ -294,100 +294,233 @@ function saveDiaryLink(obj) {
   } catch (_) { /* 저장 공간 없음 */ }
 }
 
+/** 저장된 연동 설정 → { mode:'key', key } | { mode:'jwt', token } (예전 { token } 도 JWT로 읽는다) */
+function diaryLinkOf(saved) {
+  if (!saved || typeof saved !== 'object') return null;
+  if (saved.mode === 'key' && saved.key) return { mode: 'key', key: String(saved.key) };
+  if (saved.mode === 'jwt' && saved.token) return { mode: 'jwt', token: String(saved.token) };
+  if (saved.key) return { mode: 'key', key: String(saved.key) };
+  if (saved.token) return { mode: 'jwt', token: String(saved.token) };
+  return null;
+}
+
+function diaryCreds() {
+  const d = state.diary;
+  if (d.mode === 'jwt') return d.token ? { mode: 'jwt', token: d.token } : null;
+  return d.key ? { mode: 'key', key: d.key } : null;
+}
+
+function callDiary(cred) {
+  if (!cred) return Promise.resolve({ ok: false, error: 'token_format' });
+  return cred.mode === 'jwt' ? api.fetchDiaryState(cred.token) : api.fetchDiaryFeed(cred.key);
+}
+
 function diaryErrorText(code) {
-  if (code === 'unauthorized' || code === 401 || code === 403) return '토큰이 만료됐거나 권한이 없어요. 교무수첩에 다시 로그인한 뒤 새 토큰을 넣어 주세요.';
-  if (code === 'encrypted') return '교무수첩이 종단간 암호화(잠금) 상태라 비서실에서는 읽을 수 없어요. 암호화를 끄면 일정만 읽기 연동을 할 수 있어요.';
-  if (code === 'no_row') return '이 계정의 교무수첩 내용을 찾지 못했어요. 교무수첩에 한 번 이상 저장했는지 확인해 주세요.';
-  if (code === 'token_format') return '토큰 형식이 올바르지 않아요. 접근 토큰(JWT) 전체를 붙여넣어 주세요.';
-  if (code === 'network') return '인터넷 연결을 확인해 주세요.';
-  if (code === 'user_mismatch') return '다른 계정의 데이터라 읽지 않았어요.';
-  return '연결을 확인하지 못했어요 (' + code + ').';
+  const c = String(code == null ? '' : code);
+  if (c === 'invalid_or_disabled') return '연동 키가 맞지 않거나 교무수첩에서 연동이 꺼져 있어요. 교무수첩 설정 → 비서실 읽기 전용 연동에서 키를 확인하거나 다시 켜 주세요.';
+  if (c === 'encrypted') return '교무수첩이 종단간 암호화(잠금) 상태라 비서실에서는 읽을 수 없어요. 교무수첩에서 암호화를 끄면 일정·할 일 읽기 연동을 쓸 수 있어요.';
+  if (c === 'no_data') return '교무수첩에 저장된 내용이 아직 없어요. 교무수첩에 일정이나 할 일을 저장한 뒤 지금 새로고침해 주세요.';
+  if (c === 'not_ready' || c === 'http_404') return '교무수첩에 새 읽기 연동(SQL)이 아직 반영되지 않았어요. 교무수첩 Supabase SQL Editor에서 migration-v32-office-readonly.sql을 한 번 실행해 주세요.';
+  if (c === 'unauthorized' || c === '401' || c === '403') return '권한이 없어요. 잠시 뒤 다시 시도하거나 교무수첩에서 연동 키를 새로 발급해 주세요.';
+  if (c === 'token_format') return '연동 키 형식이 올바르지 않아요. 교무수첩에서 복사한 64자리 연동 키 전체를 붙여넣어 주세요.';
+  if (c === 'network') return '인터넷 연결을 확인해 주세요.';
+  if (c === 'bad_response') return '교무수첩 응답을 읽지 못했어요. 잠시 뒤 다시 시도해 주세요.';
+  if (c === 'no_row') return '이 계정의 교무수첩 내용을 찾지 못했어요. 교무수첩에 한 번 이상 저장했는지 확인해 주세요.';
+  if (c === 'user_mismatch') return '다른 계정의 데이터라 읽지 않았어요.';
+  return '연결을 확인하지 못했어요 (' + c + ').';
+}
+
+function setDiaryConnected(res) {
+  state.diary.status = 'connected';
+  state.diary.events = Array.isArray(res.events) ? res.events : [];
+  state.diary.todos = Array.isArray(res.todos) ? res.todos : [];
+  state.diary.updatedAt = res.updatedAt || null;
+  state.diary.refreshedAt = new Date().toISOString();
+  state.diary.error = '';
+}
+
+function resetDiary(partial) {
+  state.diary = Object.assign({
+    mode: 'key', key: '', token: '', status: 'off', events: [], todos: [],
+    updatedAt: null, refreshedAt: null, error: '', refreshing: false, uiMode: 'key',
+  }, partial || {});
 }
 
 async function restoreDiaryLink() {
-  const saved = readDiaryLink();
-  if (!saved || !saved.token) { state.diary.status = 'off'; updateChrome(); return; }
-  state.diary.token = saved.token;
+  const cred = diaryLinkOf(readDiaryLink());
+  if (!cred) { if (state.diary.status !== 'off') resetDiary(); updateChrome(); return; }
+  state.diary.mode = cred.mode;
+  state.diary.key = cred.key || '';
+  state.diary.token = cred.token || '';
   state.diary.status = 'checking';
+  state.diary.refreshing = true;
   updateChrome();
-  const res = await api.fetchDiaryState(saved.token);
+  const res = await callDiary(cred);
+  state.diary.refreshing = false;
   if (res.ok) {
-    state.diary.status = 'connected';
-    state.diary.events = res.events;
-    state.diary.updatedAt = res.updatedAt;
-    state.diary.error = '';
+    setDiaryConnected(res);
   } else {
     state.diary.status = 'error';
-    state.diary.error = res.error;
+    state.diary.error = res.error || 'unknown';
     state.diary.events = [];
+    state.diary.todos = [];
   }
   renderSoon();
+}
+
+/**
+ * 교무수첩에서 다시 읽기. manual=true(지금 새로고침 버튼)면 결과를 토스트로 알려 준다.
+ * · 끄기·재발급·암호화처럼 확실히 못 읽는 오류면 status='error' 로 바꿔 목록을 비운다.
+ * · 일시적인 네트워크 오류면 보고 있던 목록을 그대로 두고 stale 표시만 남긴다.
+ */
+async function refreshDiarySilent(manual) {
+  const cred = diaryCreds();
+  if (!cred || state.diary.refreshing) return null;
+  if (!manual && state.diary.status !== 'connected') return null;
+  state.diary.refreshing = true;
+  updateChrome();
+  rerenderDiaryModal();
+  const res = await callDiary(cred);
+  state.diary.refreshing = false;
+  if (res.ok) {
+    setDiaryConnected(res);
+    if (manual) toast('교무수첩에서 다시 불러왔어요 · 일정 ' + state.diary.events.length + '건 · 할 일 ' + state.diary.todos.length + '건', 'success', 3000);
+  } else {
+    const code = String(res.error || 'unknown');
+    const fatal = ['invalid_or_disabled', 'encrypted', 'no_data', 'not_ready', 'http_404', 'unauthorized', 'token_format'].includes(code);
+    if (fatal) {
+      state.diary.status = 'error';
+      state.diary.error = code;
+      state.diary.events = [];
+      state.diary.todos = [];
+      if (manual) toast(diaryErrorText(code), 'error', 3800);
+    } else {
+      state.diary.error = code;
+      if (manual) toast('지금 새로고침하지 못했어요: ' + diaryErrorText(code), 'error', 3400);
+    }
+  }
+  renderSoon();
+  rerenderDiaryModal();
+  return res;
+}
+
+let diaryModalBody = null;
+
+function rerenderDiaryModal() {
+  if (!diaryModalBody || !document.body.contains(diaryModalBody)) return;
+  diaryModalBody.innerHTML = diaryModalHtml();
 }
 
 function diaryModalHtml() {
   const d = state.diary;
   const st = d.status;
+  const mode = d.uiMode === 'jwt' ? 'jwt' : 'key';
   const bannerCls = st === 'connected' ? 'ok' : st === 'error' ? 'warn' : 'off';
-  let banner;
+  let banner = '';
   if (st === 'connected') {
-    banner = '연결됨 · 교무수첩 일정 ' + d.events.length + '건을 읽기 전용으로 함께 보여 주고 있어요.' + (d.updatedAt ? ' (교무수첩 저장 ' + escapeHtml(mdLabel(d.updatedAt)) + ' ' + escapeHtml(hmLabel(d.updatedAt)) + ')' : '');
+    banner = '연결됨 · 교무수첩 일정 ' + d.events.length + '건 · 할 일 ' + d.todos.length + '건을 읽기 전용으로 함께 보여 주고 있어요.'
+      + (d.updatedAt ? ' (교무수첩 저장 ' + escapeHtml(mdLabel(d.updatedAt)) + ' ' + escapeHtml(hmLabel(d.updatedAt)) + ')' : '')
+      + (d.refreshedAt ? ' · 마지막 확인 ' + escapeHtml(hmLabel(d.refreshedAt)) : '');
   } else if (st === 'error') {
     banner = '연결을 확인하지 못했어요: ' + diaryErrorText(d.error);
   } else if (st === 'checking') {
-    banner = '저장된 토큰으로 연결을 확인하고 있어요…';
+    banner = '저장된 연동 키로 연결을 확인하고 있어요…';
   } else {
-    banner = '연동 전이에요. 지금은 비서실 일정만 보여 주고 있어요.';
+    banner = '연동 전이에요. 지금은 비서실 일정·할 일만 보여 주고 있어요.';
   }
+  const hasCred = !!(d.key || d.token);
+  const refreshBtn = hasCred
+    ? '<button type="button" class="btn ghost" data-action="diary-refresh"' + (d.refreshing ? ' disabled' : '') + '>' + (d.refreshing ? '새로고침 중…' : '지금 새로고침') + '</button>'
+    : '';
+  const offBtn = hasCred ? '<button type="button" class="btn ghost" data-action="diary-off">연동 해제</button>' : '';
+  const intro = mode === 'key'
+    ? '<div class="notice-card">' +
+        '<strong>교무수첩 연동 키로 연결해요 — 한 번만 넣으면 계속</strong>' +
+        '<ol class="notice-steps">' +
+          '<li><a href="' + escapeHtml(APP_CONFIG.diary.appUrl) + '" target="_blank" rel="noopener noreferrer">교무수첩 열기 ↗</a> → 본인 Google 계정으로 로그인해요.</li>' +
+          '<li>설정 → <b>비서실 읽기 전용 연동 (일정 · 할 일)</b>에서 연동을 켜고 <b>연동 키 복사</b>를 눌러요.</li>' +
+          '<li>복사한 64자리 키를 아래에 붙여넣고 <b>연결 확인</b>을 누르면 끝이에요. (만료 없음 · 교무수첩에서 끄거나 재발급하면 바로 멈춰요)</li>' +
+        '</ol>' +
+      '</div>'
+    : '<div class="notice-card">' +
+        '<strong>접근 토큰(JWT)으로 연결 — 1시간 만료</strong>' +
+        '<ul class="notice-list">' +
+          '<li>교무수첩에 로그인한 브라우저의 <b>접근 토큰(JWT)</b>을 붙여넣는 예전 방식이에요. 토큰은 약 1시간 뒤 만료되어 다시 넣어야 해요.</li>' +
+          '<li>계속 쓰려면 위의 <b>교무수첩 연동 키(무만료)</b> 방식을 권해요. 이 방식은 일정만 읽고 할 일은 가져오지 않아요.</li>' +
+        '</ul>' +
+      '</div>';
+  const inputHtml = mode === 'key'
+    ? '<input id="diary-key" type="password" placeholder="교무수첩 연동 키 (64자리)" autocomplete="off" spellcheck="false">'
+    : '<input id="diary-token" type="password" placeholder="교무수첩 접근 토큰 (JWT · 1시간 만료)" autocomplete="off" spellcheck="false">';
+  const modeSwitch = mode === 'key'
+    ? '<div class="diary-alt"><button type="button" class="diary-alt-btn" data-action="diary-mode" data-mode="jwt">고급 · 1시간 만료 접근 토큰(JWT)으로 연결</button></div>'
+    : '<div class="diary-alt"><button type="button" class="diary-alt-btn" data-action="diary-mode" data-mode="key">← 교무수첩 연동 키(무만료)로 연결</button></div>';
   return '<div class="diary-status ' + bannerCls + '">' + icon(st === 'connected' ? 'check' : 'link') + '<span>' + escapeHtml(banner) + '</span></div>' +
-    '<div class="notice-card">' +
-      '<strong>어떻게 동작하나요?</strong>' +
-      '<ul class="notice-list">' +
-        '<li>교무수첩은 <b>본인 Google 계정만</b> 여는 비공개 교무 일지예요. 비서실은 다른 선생님 데이터를 보지 않아요.</li>' +
-        '<li>본인 계정의 <b>일정만 읽기 전용</b>으로 가져와요. 교무수첩의 일정을 쓰거나 고치거나 지우지 않아요.</li>' +
-        '<li>연결 전에는 비서실 일정(<code>schedules</code>)만 보여요.</li>' +
-      '</ul>' +
-    '</div>' +
-    '<ol class="diary-steps">' +
-      '<li><a href="' + escapeHtml(APP_CONFIG.diary.appUrl) + '" target="_blank" rel="noopener noreferrer">교무수첩 열기 ↗</a> — 본인 Google 계정으로 로그인해요.</li>' +
-      '<li>내 계정 접근 토큰을 복사해 아래에 붙여넣어요. <small>(토큰 발급 방법은 피클에게 요청해 주세요.)</small></li>' +
-      '<li><b>연결 확인</b>을 누르면 내 계정 일정만 읽어 와요.</li>' +
-    '</ol>' +
-    '<form class="diary-form" data-form="diary" autocomplete="off">' +
-      '<input id="diary-token" type="password" placeholder="교무수첩 접근 토큰 (JWT)" autocomplete="off" spellcheck="false">' +
+    intro +
+    '<form class="diary-form" data-form="diary" data-mode="' + mode + '" autocomplete="off">' +
+      inputHtml +
       '<button type="submit" class="btn primary">연결 확인</button>' +
-      (d.token ? '<button type="button" class="btn ghost" data-action="diary-off">연동 해제</button>' : '') +
+      refreshBtn + offBtn +
     '</form>' +
     '<div class="diary-msg" id="diary-msg" role="alert"></div>' +
-    '<p class="diary-foot">토큰은 이 브라우저에만 저장되고, 교무수첩에는 내 계정 행(user_id) 하나만 요청해요. 읽기만 해요.</p>';
+    modeSwitch +
+    '<div class="notice-card">' +
+      '<strong>읽기 전용 · 내 계정만</strong>' +
+      '<ul class="notice-list">' +
+        '<li>교무수첩에서 <b>이 계정의 일정과 할 일만</b> 가져와요. 학생 명부·IEP·회의록·관찰·출결·필기·프로필은 가져오지 않아요.</li>' +
+        '<li>비서실에서는 <b>읽기만</b> 해요. 교무수첩의 일정·할 일을 쓰거나 고치거나 지우지 않아요.</li>' +
+        '<li>키는 <b>이 브라우저(localStorage)에만</b> 저장되고, 언제든 <b>연동 해제</b>할 수 있어요.</li>' +
+      '</ul>' +
+    '</div>' +
+    '<p class="diary-foot">비서실 일정(schedules)과 할 일(tasks)에 교무수첩 항목을 합쳐 보여 줘요. 교무수첩 항목에는 <b>교무수첩 배지</b>가 붙고 비서실에서 체크·삭제할 수 없어요.</p>';
 }
 
 function openDiaryModal() {
+  state.diary.uiMode = state.diary.mode === 'jwt' && state.diary.token ? 'jwt' : 'key';
   const modal = openModal({
     title: '교무수첩 읽기 연동',
-    subtitle: '내 계정 일정만, 읽기 전용으로 가져와요.',
+    subtitle: '내 계정 일정·할 일만, 읽기 전용으로 가져와요.',
     wide: true,
     content: diaryModalHtml(),
     footer: '<span class="meta-line">읽기 전용 · 다른 계정 데이터 접근 없음</span><div class="foot-right"><button type="button" class="btn ghost" data-modal-close>닫기</button></div>',
   });
+  diaryModalBody = modal.body;
   diaryModalClose = modal.close;
   return modal;
 }
 
+function closeDiaryModal() {
+  if (diaryModalBody) diaryModalBody = null;
+  if (diaryModalClose) { const close = diaryModalClose; diaryModalClose = null; close(); }
+}
+
 async function submitDiaryForm(form) {
-  const input = form.querySelector('#diary-token');
-  const msg = form.parentElement.querySelector('#diary-msg');
-  const token = String((input && input.value) || '').trim();
-  if (!token) { if (msg) { msg.textContent = '토큰을 붙여넣어 주세요.'; msg.className = 'diary-msg is-error'; } return; }
+  const mode = form.getAttribute('data-mode') === 'jwt' ? 'jwt' : 'key';
+  const input = form.querySelector(mode === 'jwt' ? '#diary-token' : '#diary-key');
+  const msg = document.getElementById('diary-msg');
+  const rawInput = String((input && input.value) || '').trim();
+  const value = mode === 'jwt' ? rawInput : rawInput.replace(/\s+/g, '');
+  if (!value) {
+    if (msg) { msg.textContent = mode === 'jwt' ? '접근 토큰을 붙여넣어 주세요.' : '연동 키를 붙여넣어 주세요.'; msg.className = 'diary-msg is-error'; }
+    return;
+  }
   const btn = form.querySelector('button[type="submit"]');
   if (btn) { btn.disabled = true; btn.textContent = '확인 중…'; }
   if (msg) { msg.textContent = ''; msg.className = 'diary-msg'; }
-  const res = await api.fetchDiaryState(token);
+  const cred = mode === 'jwt' ? { mode: 'jwt', token: value } : { mode: 'key', key: value };
+  const res = await callDiary(cred);
   if (btn) { btn.disabled = false; btn.textContent = '연결 확인'; }
   if (res.ok) {
-    saveDiaryLink({ token });
-    state.diary = { token, status: 'connected', events: res.events, updatedAt: res.updatedAt, error: '' };
-    if (diaryModalClose) { diaryModalClose(); diaryModalClose = null; }
-    toast('교무수첩 일정 ' + res.events.length + '건을 읽기 전용으로 연결했어요.', 'success', 3200);
+    saveDiaryLink(cred);
+    state.diary.mode = cred.mode;
+    state.diary.key = cred.key || '';
+    state.diary.token = cred.token || '';
+    state.diary.refreshing = false;
+    setDiaryConnected(res);
+    closeDiaryModal();
+    toast(mode === 'jwt'
+      ? ('교무수첩 일정 ' + state.diary.events.length + '건을 읽기 전용으로 연결했어요.')
+      : ('교무수첩 일정 ' + state.diary.events.length + '건 · 할 일 ' + state.diary.todos.length + '건을 읽기 전용으로 연결했어요.'), 'success', 3400);
     render();
   } else {
     if (msg) { msg.textContent = diaryErrorText(res.error); msg.className = 'diary-msg is-error'; }
@@ -396,8 +529,8 @@ async function submitDiaryForm(form) {
 
 function disconnectDiary() {
   saveDiaryLink(null);
-  state.diary = { token: '', status: 'off', events: [], updatedAt: null, error: '' };
-  if (diaryModalClose) { diaryModalClose(); diaryModalClose = null; }
+  resetDiary();
+  closeDiaryModal();
   toast('교무수첩 연동을 해제했어요.', 'info');
   render();
 }
@@ -1010,6 +1143,11 @@ function startTimers() {
     if (state.tab === 'talk') loadTalkPreviews({ silent: true });
   }, 15000));
   timers.push(setInterval(() => { updateChrome(); }, 60000));
+  /* 교무수첩 읽기 연동 — 5분마다 조용히 다시 읽어 최신 일정·할 일을 유지 */
+  timers.push(setInterval(() => {
+    if (!state.session || document.hidden) return;
+    refreshDiarySilent();
+  }, 300000));
 }
 
 function stopTimers() {
@@ -1033,6 +1171,7 @@ function bindGlobalEvents() {
   document.addEventListener('visibilitychange', () => {
     if (document.visibilityState !== 'visible' || !state.session) return;
     refreshCoreSilent();
+    refreshDiarySilent();
     if (state.tab === 'talk' && state.talk.activeRoom) loadRoomMessages(state.talk.activeRoom, { silent: true });
   });
   if (window.visualViewport) {
@@ -1095,6 +1234,14 @@ function handleClick(event) {
       break;
     case 'diary-off':
       disconnectDiary();
+      break;
+    case 'diary-refresh':
+      event.stopPropagation();
+      refreshDiarySilent(true);
+      break;
+    case 'diary-mode':
+      state.diary.uiMode = el.getAttribute('data-mode') === 'jwt' ? 'jwt' : 'key';
+      rerenderDiaryModal();
       break;
     case 'refresh-stats':
       loadStats();

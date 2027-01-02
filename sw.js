@@ -2,8 +2,9 @@
  * - 네트워크 우선(새 배포 즉시 반영) + 오프라인 실패 시 캐시 fallback
  * - 웹 푸시 수신/표시 (기존 비서실 푸시 구독과 같은 형식 유지)
  * - 캐시 버전을 올리면 예전 v1.7.x 캐시는 activate 에서 삭제됩니다.
+ * - ai-office-v2.1.0: 교무수첩 읽기 전용 연동 키(무만료) + 일정·할 일 병합 표시
  */
-const VERSION = 'ai-office-v2.0.0';
+const VERSION = 'ai-office-v2.1.0';
 const CORE_CACHE = VERSION + '-core';
 const RUNTIME_CACHE = VERSION + '-runtime';
 

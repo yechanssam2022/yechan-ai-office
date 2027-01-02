@@ -438,6 +438,11 @@ export function decodeJwtSub(token) {
   }
 }
 
+/** 교무수첩 연동 키 형식 — 32바이트 랜덤 hex 64자리(무만료) */
+export function isDiaryKeyFormat(value) {
+  return /^[0-9a-f]{64}$/.test(String(value || '').trim());
+}
+
 function normalizeDiaryEvent(raw) {
   if (!raw || typeof raw !== 'object') return null;
   const title = String(raw.title || raw.name || '').trim();
@@ -445,23 +450,96 @@ function normalizeDiaryEvent(raw) {
   if (!title || !/^\d{4}-\d{2}-\d{2}$/.test(start)) return null;
   const endRaw = String(raw.endDate || raw.end || raw.end_date || '').slice(0, 10);
   const endKey = /^\d{4}-\d{2}-\d{2}$/.test(endRaw) && endRaw >= start ? endRaw : start;
+  const allDay = raw.allDay === true;
+  const t = String(raw.time || '').slice(0, 5);
+  const et = String(raw.endTime || '').slice(0, 5);
+  let time = '';
+  if (!allDay && /^\d{2}:\d{2}$/.test(t)) time = (/^\d{2}:\d{2}$/.test(et) && et >= t) ? (t + ' ~ ' + et) : t;
   return {
     id: 'diary-' + String(raw.id || (start + '-' + title)),
+    kind: 'diary',
     title,
     startKey: start,
     endKey,
-    time: String(raw.time || '').slice(0, 5),
+    time,
     memo: String(raw.memo || raw.sub || ''),
     cat: String(raw.cat || ''),
     source: 'diary',
   };
 }
 
+/** 교무수첩 할 일(todos) → 비서실 할 일(task) 모양으로만 바꾼 읽기 전용 항목 */
+function normalizeDiaryTodo(raw) {
+  if (!raw || typeof raw !== 'object') return null;
+  const text = String(raw.text || raw.title || '').trim();
+  if (!text) return null;
+  const date = /^\d{4}-\d{2}-\d{2}$/.test(String(raw.date || '')) ? String(raw.date) : '';
+  const tm = String(raw.time || '').slice(0, 5);
+  return {
+    id: 'diary-todo-' + String(raw.id || (date + '-' + text)),
+    kind: 'diary',
+    title: text,
+    description: '',
+    status: raw.done === true ? '완료' : '대기',
+    result_summary: '',
+    result_data: date ? { due_date: date } : {},
+    priority: ['high', 'normal', 'low'].includes(raw.priority) ? raw.priority : 'normal',
+    time: /^\d{2}:\d{2}$/.test(tm) ? tm : '',
+    created_at: '',
+    updated_at: '',
+  };
+}
+
+function normalizeDiaryList(eventsRaw, todosRaw) {
+  const events = (Array.isArray(eventsRaw) ? eventsRaw : []).map(normalizeDiaryEvent).filter(Boolean);
+  const todos = (Array.isArray(todosRaw) ? todosRaw : []).map(normalizeDiaryTodo).filter(Boolean);
+  return { events, todos };
+}
+
 /**
- * 교무수첩(2027 특수교사 웹 교무수첩) 내 계정 일정 읽기.
+ * 교무수첩(2027 특수교사 웹 교무수첩) 읽기 전용 연동 — 전용 랜덤 연동 키(무만료).
+ * · 교무수첩 설정에서 사용자가 직접 켠 연동 키(64자리 hex)로 get_readonly_diary_feed RPC만 호출한다.
+ * · RPC는 토큰이 맞고 켜 둔 '단 1명'의 diary_state에서 일정(events)과 할 일(todos)의 허용 필드만 돌려준다.
+ *   학생 명부·IEP·회의록·관찰·출결·필기 등은 RPC가 반환하지 않는다.
+ * · 읽기(POST RPC)만 한다. 쓰기·수정·삭제는 하지 않는다.
+ */
+export async function fetchDiaryFeed(keyInput) {
+  const key = String(keyInput || '').trim();
+  if (!isDiaryKeyFormat(key)) return { ok: false, error: 'token_format' };
+  const base = APP_CONFIG.diary.supabaseUrl.replace(/\/$/, '');
+  try {
+    const res = await fetch(base + '/rest/v1/rpc/get_readonly_diary_feed', {
+      method: 'POST',
+      headers: {
+        apikey: APP_CONFIG.diary.publishableKey,
+        'Content-Type': 'application/json',
+        Accept: 'application/json',
+      },
+      body: JSON.stringify({ p_token: key }),
+      cache: 'no-store',
+    });
+    if (res.status === 404) {
+      const body = await res.json().catch(() => null);
+      if (/PGRST202|Could not find the function/i.test(JSON.stringify(body || {}))) return { ok: false, status: 404, error: 'not_ready' };
+      return { ok: false, status: 404, error: 'http_404' };
+    }
+    if (res.status === 401 || res.status === 403) return { ok: false, status: res.status, error: 'unauthorized' };
+    if (!res.ok) return { ok: false, status: res.status, error: 'http_' + res.status };
+    const data = await res.json().catch(() => null);
+    if (!data || typeof data !== 'object') return { ok: false, error: 'bad_response' };
+    if (data.ok !== true) return { ok: false, error: String(data.reason || 'invalid_or_disabled') };
+    const { events, todos } = normalizeDiaryList(data.events, data.todos);
+    return { ok: true, events, todos, updatedAt: data.updatedAt || null };
+  } catch (_) {
+    return { ok: false, error: 'network' };
+  }
+}
+
+/**
+ * (고급·1시간 만료) 교무수첩 내 계정 일정 읽기 — 접근 토큰(JWT) 방식.
  * · 본인 Google 로그인으로 받은 접근 토큰(JWT)의 sub = 내 user_id 행 하나만 요청한다.
  * · RLS(auth.uid() = user_id)가 막아 주므로 다른 선생님 데이터는 돌아오지 않는다.
- * · 읽기(GET)만 한다. 쓰기·수정·삭제는 하지 않는다.
+ * · 기본은 위의 무만료 연동 키(fetchDiaryFeed)를 쓰고, 이 함수는 예전 토큰 호환용이다.
  */
 export async function fetchDiaryState(token) {
   const sub = decodeJwtSub(token);
@@ -493,7 +571,7 @@ export async function fetchDiaryState(token) {
     }
     const list = payload && Array.isArray(payload.events) ? payload.events : [];
     const events = list.map(normalizeDiaryEvent).filter(Boolean);
-    return { ok: true, events, updatedAt: row.updated_at };
+    return { ok: true, events, todos: [], updatedAt: row.updated_at };
   } catch (_) {
     return { ok: false, error: 'network' };
   }

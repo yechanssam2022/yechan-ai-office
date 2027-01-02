@@ -15,6 +15,17 @@ export function todoTasks(state) {
   return (state.tasks || []).filter((t) => String(t.assistant_id) === String(assistant.id));
 }
 
+/** 교무수첩 읽기 전용 할 일(todos → task 모양) — 연동됨일 때만 */
+export function diaryTodos(state) {
+  if (!state.diary || state.diary.status !== 'connected') return [];
+  return Array.isArray(state.diary.todos) ? state.diary.todos : [];
+}
+
+/** 비서실 할 일(todo 비서 tasks) + 교무수첩 할 일(읽기 전용) 합친 목록 */
+export function allTodoItems(state) {
+  return todoTasks(state).concat(diaryTodos(state));
+}
+
 export function taskDueDate(task) {
   const data = task && task.result_data && typeof task.result_data === 'object' ? task.result_data : {};
   return typeof data.due_date === 'string' ? data.due_date : '';
@@ -34,24 +45,39 @@ export function sortOpenTasks(a, b) {
 }
 
 function homeTodoItem(task, todayKey) {
+  const diary = task.kind === 'diary';
+  const done = isTaskDone(task);
   const due = dueInfo(taskDueDate(task), todayKey);
   let dueHtml = '';
   if (due) {
     if (due.kind === 'late') dueHtml = '<span class="due late">(D+' + Math.abs(due.diff) + ')</span>';
     else if (due.kind === 'today') dueHtml = '<span class="due">(오늘)</span>';
   }
-  return '<li><input type="checkbox" class="cb" data-action="toggle-task" data-id="' + escapeHtml(task.id) + '" aria-label="' + escapeHtml(task.title) + ' 완료 표시">' +
-    '<span class="todo-t" title="' + escapeHtml(task.title) + '">' + escapeHtml(task.title) + '</span>' + dueHtml + '</li>';
+  const cb = diary
+    ? '<input type="checkbox" class="cb" disabled' + (done ? ' checked' : '') + ' aria-label="' + escapeHtml(task.title) + ' — 교무수첩 할 일(읽기 전용)" title="교무수첩 할 일이에요 · 완료 표시는 교무수첩에서 바꿔요">'
+    : '<input type="checkbox" class="cb" data-action="toggle-task" data-id="' + escapeHtml(task.id) + '" aria-label="' + escapeHtml(task.title) + ' 완료 표시">';
+  return '<li' + (diary ? ' class="is-diary"' : '') + '>' + cb +
+    (diary ? '<span class="d-tag" title="교무수첩에서 읽기만 해요">교무수첩</span>' : '') +
+    '<span class="todo-t" title="' + escapeHtml(task.title) + (diary ? ' · 교무수첩에서 읽기만 해요' : '') + '">' + escapeHtml(task.title) + '</span>' + dueHtml + '</li>';
 }
 
 function upcomingItem(ev, todayKey) {
   const badge = ev.startKey <= todayKey && todayKey <= ev.endKey ? '오늘' : mdLabel(ev.startKey);
-  return '<li><span class="date">' + escapeHtml(badge) + '</span><span class="sched-t" title="' + escapeHtml(ev.title) + '">' + escapeHtml(ev.title) + '</span></li>';
+  const diary = ev.kind === 'diary';
+  return '<li' + (diary ? ' class="is-diary"' : '') + '><span class="date">' + escapeHtml(badge) + '</span>' +
+    (diary ? '<span class="d-tag" title="교무수첩에서 읽기만 해요">교무수첩</span>' : '') +
+    '<span class="sched-t" title="' + escapeHtml(ev.title) + (diary ? ' · 교무수첩에서 읽기만 해요' : '') + '">' + escapeHtml(ev.title) + '</span></li>';
 }
 
 function diaryBadge(state) {
-  if (state.diary.status === 'connected') {
-    return '<span class="linkbadge linked" data-action="open-diory" role="button" tabindex="0">' + icon('link') + '교무수첩 연동됨 (읽기)</span>';
+  const d = state.diary || {};
+  if (d.status === 'connected') {
+    const nE = (d.events || []).length;
+    const nT = (d.todos || []).length;
+    return '<span class="linkbadge linked" data-action="open-diory" role="button" tabindex="0">' + icon('link') + '교무수첩 연동됨 · 일정 ' + nE + ' · 할 일 ' + nT + '</span>';
+  }
+  if (d.status === 'error') {
+    return '<span class="linkbadge warn" data-action="open-diory" role="button" tabindex="0">' + icon('link') + '교무수첩 확인 필요 · 설정</span>';
   }
   return '<span class="linkbadge" data-action="open-diory" role="button" tabindex="0">' + icon('link') + '교무수첩 연동 전 · 설정</span>';
 }
@@ -60,7 +86,7 @@ export function renderHome(state) {
   const snap = APP_CONFIG.snapshots;
   const todayKey = todayKeyKST();
   const loading = state.loading;
-  const tasks = todoTasks(state);
+  const tasks = allTodoItems(state);
   const open = tasks.filter((t) => !isTaskDone(t)).sort(sortOpenTasks);
   const events = mergedEvents(state.schedules, state.diary.status === 'connected' ? state.diary.events : []);
   const upcoming = upcomingEvents(events, todayKey);
