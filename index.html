@@ -3,155 +3,130 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <title>쌤작업실 X 느린학습자 배움연구소</title>
-  <meta name="description" content="8층 3D AI 비서실. 1층 카페·8층 스카이라운지 자료실은 누구나, 2층~7층 업무는 쌤작업실 전용.">
-  <meta name="theme-color" content="#f6e9da">
+  <title>쌤작업실 AI 비서실</title>
+  <meta name="description" content="쌤작업실 AI 비서실 — 오늘의 할 일, 일정, 콘텐츠 숫자, 비서 대화를 한곳에서.">
+  <meta name="theme-color" content="#FBF8F2">
   <meta name="color-scheme" content="light">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="default">
-  <meta name="apple-mobile-web-app-title" content="AI 비서실">
+  <meta name="apple-mobile-web-app-title" content="쌤작업실">
   <link rel="manifest" href="./manifest.webmanifest">
   <link rel="icon" href="./icons/icon.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" href="./icons/apple-touch-icon.png">
-  <link rel="preload" href="./src/fonts/SuSuGothicMW.woff" as="font" type="font/woff" crossorigin>
-  <link rel="stylesheet" href="./src/styles.css">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700;800;900&display=swap">
+  <link rel="stylesheet" href="./src-v2/styles.css">
 </head>
 <body>
-  <div class="app">
-    <header class="topbar">
-      <div class="brand">
-        <span class="brand-mark" aria-hidden="true">🏢</span>
-        <div class="brand-text">
-          <h1>쌤작업실 X 느린학습자 배움연구소</h1>
-          <p>8층 3D AI 비서실</p>
-        </div>
-      </div>
-      <div class="topbar-actions">
-        <button id="connection-pill" class="pill warn" type="button" title="연결 상태">
-          <i></i>연결 대기
-        </button>
-        <button id="login-btn" class="btn primary small hidden" type="button">🔐 쌤작업실 로그인</button>
-        <button id="director-btn" class="btn ghost small director-btn" type="button" aria-label="소장실 — 새 비서·새 업무 추천" title="소장실 — 새 비서·새 업무 추천">
-          <span class="director-btn-icon" aria-hidden="true">👔</span><span class="director-btn-label">소장</span>
-        </button>
-        <button id="manage-assistants-btn" class="icon-btn" type="button" aria-label="비서 관리" title="비서 관리">⚙️</button>
-        <button id="notify-btn" class="icon-btn" type="button" aria-label="알림 설정" title="알림 설정">🔔</button>
-        <button id="add-assistant-btn" class="btn primary small" type="button">+ 새 비서 추가</button>
+
+<!-- SVG icon sprite (깨지는 이모지 대신 인라인 아이콘) -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-home" viewBox="0 0 24 24"><path d="M3.8 10.8 12 4l8.2 6.8V19a1.6 1.6 0 0 1-1.6 1.6h-4.2v-6.2H9.6v6.2H5.4A1.6 1.6 0 0 1 3.8 19z"/></symbol>
+  <symbol id="i-todo" viewBox="0 0 24 24"><rect x="4.6" y="4.8" width="14.8" height="16.2" rx="3.4"/><path d="M9 4.8V3.8h6v1"/><path d="m8.6 12.4 2.3 2.3 4.6-4.8"/></symbol>
+  <symbol id="i-chart" viewBox="0 0 24 24"><path d="M5.4 20v-7"/><path d="M12 20V4.6"/><path d="M18.6 20V9.8"/><path d="M3.2 20h17.6"/></symbol>
+  <symbol id="i-chat" viewBox="0 0 24 24"><path d="M20 11.8a7.8 7.8 0 0 1-11.3 7L4 20l1.4-4.6A7.8 7.8 0 1 1 20 11.8z"/><path d="M8.6 11.8h.01"/><path d="M12 11.8h.01"/><path d="M15.4 11.8h.01"/></symbol>
+  <symbol id="i-cal" viewBox="0 0 24 24"><rect x="3.6" y="5.2" width="16.8" height="15.2" rx="3.4"/><path d="M3.6 10.2h16.8"/><path d="M8.2 3.2v4"/><path d="M15.8 3.2v4"/></symbol>
+  <symbol id="i-link" viewBox="0 0 24 24"><path d="M10.2 13.8a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1.5 1.5"/><path d="M13.8 10.2a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1.5-1.5"/></symbol>
+  <symbol id="i-arrow" viewBox="0 0 24 24"><path d="M4.6 12h14.6"/><path d="m13.4 6.2 5.8 5.8-5.8 5.8"/></symbol>
+  <symbol id="i-spark" viewBox="0 0 24 24"><path d="M12 2.8c.7 4.9 2.5 6.7 7.4 7.4-4.9.7-6.7 2.5-7.4 7.4-.7-4.9-2.5-6.7-7.4-7.4 4.9-.7 6.7-2.5 7.4-7.4z"/></symbol>
+  <symbol id="i-close" viewBox="0 0 24 24"><path d="m6.4 6.4 11.2 11.2"/><path d="M17.6 6.4 6.4 17.6"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><path d="m5 12.6 4.4 4.4L19 7.4"/></symbol>
+  <symbol id="i-note" viewBox="0 0 24 24"><path d="M6 3.6h8.4L18.6 7.8V20.4H6z"/><path d="M14.4 3.6v4.4h4.2"/><path d="M9 12.2h6.4"/><path d="M9 15.8h4.6"/></symbol>
+  <symbol id="i-heart" viewBox="0 0 24 24"><path d="M12 20.2s-7.4-4.4-7.4-9.6A4.2 4.2 0 0 1 12 8.2a4.2 4.2 0 0 1 7.4 2.4c0 5.2-7.4 9.6-7.4 9.6z"/></symbol>
+  <symbol id="i-list" viewBox="0 0 24 24"><path d="M8.4 7h11"/><path d="M8.4 12h11"/><path d="M8.4 17h11"/><path d="M4.6 7h.01"/><path d="M4.6 12h.01"/><path d="M4.6 17h.01"/></symbol>
+  <symbol id="i-database" viewBox="0 0 24 24"><ellipse cx="12" cy="5.8" rx="7" ry="2.8"/><path d="M5 5.8v6.2c0 1.5 3.1 2.8 7 2.8s7-1.3 7-2.8V5.8"/><path d="M5 12v6.2c0 1.5 3.1 2.8 7 2.8s7-1.3 7-2.8V12"/></symbol>
+  <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.2"/><path d="M12 7.4V12l3.2 1.9"/></symbol>
+  <symbol id="i-refresh" viewBox="0 0 24 24"><path d="M19.4 12a7.4 7.4 0 1 1-2.2-5.2"/><path d="M19.6 4.6v3.6H16"/></symbol>
+  <symbol id="i-trash" viewBox="0 0 24 24"><path d="M4.8 7.2h14.4"/><path d="M9.4 7.2V4.8h5.2v2.4"/><path d="M6.8 7.2 7.6 20h8.8l.8-12.8"/><path d="M10.2 10.8v5.6"/><path d="M13.8 10.8v5.6"/></symbol>
+  <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5.2v13.6"/><path d="M5.2 12h13.6"/></symbol>
+  <symbol id="i-chev-left" viewBox="0 0 24 24"><path d="m14.4 5.6-6.4 6.4 6.4 6.4"/></symbol>
+  <symbol id="i-chev-right" viewBox="0 0 24 24"><path d="m9.6 5.6 6.4 6.4-6.4 6.4"/></symbol>
+  <symbol id="i-lock" viewBox="0 0 24 24"><rect x="5.2" y="10.6" width="13.6" height="9.6" rx="2.6"/><path d="M8.2 10.6V8a3.8 3.8 0 0 1 7.6 0v2.6"/></symbol>
+  <symbol id="i-send" viewBox="0 0 24 24"><path d="M20.4 3.6 3.6 10.4l6.2 2.4 2.4 6.2z"/><path d="m9.8 12.8 10.6-9.2"/></symbol>
+  <symbol id="i-pen" viewBox="0 0 24 24"><path d="M4.4 19.6 5.6 15 15.4 5.2a2.2 2.2 0 0 1 3.1 0l.3.3a2.2 2.2 0 0 1 0 3.1L9 18.4z"/><path d="m13.8 6.8 3.4 3.4"/></symbol>
+  <symbol id="i-doc" viewBox="0 0 24 24"><path d="M6.4 3.6h7.2l4 4v12.8H6.4z"/><path d="M13.6 3.6V7.6h4"/><path d="M9.2 12h5.6"/><path d="M9.2 15.4h5.6"/><path d="M9.2 18.4h3.4"/></symbol>
+  <symbol id="i-users" viewBox="0 0 24 24"><circle cx="9" cy="8.6" r="3.2"/><path d="M3.4 19.4c.5-3 2.8-4.8 5.6-4.8s5.1 1.8 5.6 4.8"/><circle cx="16.6" cy="9.4" r="2.5"/><path d="M15.8 14.9c2.3-.2 4.2 1.2 4.8 3.9"/></symbol>
+  <symbol id="i-bell" viewBox="0 0 24 24"><path d="M6.4 16.8V11a5.6 5.6 0 0 1 11.2 0v5.8l1.6 1.8H4.8z"/><path d="M10 20.2a2.2 2.2 0 0 0 4 0"/></symbol>
+  <symbol id="i-logout" viewBox="0 0 24 24"><path d="M10 4.4H5.6v15.2H10"/><path d="M14.6 8.2 18.8 12l-4.2 3.8"/><path d="M9.4 12h9"/></symbol>
+</svg>
+
+<div id="boot-splash" class="boot-splash" aria-live="polite">
+  <img src="./assets-v2/logo-pome.png" alt="" width="56" height="56">
+  <b>쌤작업실</b>
+  <span>불러오는 중…</span>
+</div>
+
+<div id="login-root" class="login-root" hidden></div>
+
+<div class="app" id="app" hidden>
+
+  <!-- ===== Sidebar (PC) ===== -->
+  <aside class="side">
+    <div class="brand">
+      <img class="logo" src="./assets-v2/logo-pome.png" alt="" width="40" height="40">
+      <div class="brand-t"><b>쌤작업실</b><span>AI 비서실 · v2</span></div>
+    </div>
+
+    <div class="nav-label">메뉴</div>
+    <nav class="nav" aria-label="주요 메뉴">
+      <button type="button" class="nav-item active" data-tab="home"><svg class="ic" aria-hidden="true"><use href="#i-home"/></svg>홈<i class="nav-dot"></i></button>
+      <button type="button" class="nav-item" data-tab="tasks"><svg class="ic" aria-hidden="true"><use href="#i-todo"/></svg>할 일 · 일정</button>
+      <button type="button" class="nav-item" data-tab="stats"><svg class="ic" aria-hidden="true"><use href="#i-chart"/></svg>콘텐츠 · 숫자</button>
+      <button type="button" class="nav-item" data-tab="talk"><svg class="ic" aria-hidden="true"><use href="#i-chat"/></svg>비서실 톡</button>
+    </nav>
+
+    <div class="side-spacer"></div>
+
+    <div class="side-note"><i></i>느린학습자 배움연구소</div>
+
+    <button type="button" class="sync" id="sync-card" data-action="open-diory" aria-label="교무수첩 읽기 연동 설정"></button>
+  </aside>
+
+  <!-- ===== Main ===== -->
+  <main class="main">
+
+    <!-- mobile brand bar -->
+    <header class="brandbar">
+      <div class="bb-l"><img class="logo" src="./assets-v2/logo-pome.png" alt="" width="32" height="32"><b>쌤작업실</b></div>
+      <div class="bb-r-group">
+        <div class="bb-r"><i></i><span id="bb-date"></span></div>
+        <button type="button" class="bb-btn" data-action="open-push" aria-label="알림 설정" title="알림 설정"><svg class="ic" aria-hidden="true"><use href="#i-bell"/></svg></button>
+        <button type="button" class="bb-btn" data-action="logout" aria-label="로그아웃" title="로그아웃"><svg class="ic" aria-hidden="true"><use href="#i-logout"/></svg></button>
       </div>
     </header>
 
-    <main class="layout">
-      <aside class="floor-rail" id="floor-rail" aria-label="층별 안내">
-        <div class="rail-head">
-          <span class="rail-title">층별 안내</span>
-          <span class="rail-sub">ELEVATOR</span>
-        </div>
-        <div class="rail-list" id="floor-list"></div>
-        <div class="rail-now"><span>현재 층</span><strong id="floor-now">1F</strong></div>
-      </aside>
+    <!-- desktop top bar -->
+    <div class="topbar">
+      <div class="tb-l"><svg class="ic" aria-hidden="true"><use id="tb-icon-use" href="#i-home"/></svg><b id="tb-title">홈</b><i></i></div>
+      <div class="tb-r-group">
+        <div class="tb-r" id="topbar-date"></div>
+        <button type="button" class="tb-btn" data-action="open-push" aria-label="알림 설정" title="알림 설정"><svg class="ic" aria-hidden="true"><use href="#i-bell"/></svg></button>
+        <button type="button" class="tb-btn" data-action="logout" aria-label="로그아웃" title="로그아웃"><svg class="ic" aria-hidden="true"><use href="#i-logout"/></svg></button>
+      </div>
+    </div>
 
-      <section class="office-panel" aria-label="8층 3D AI 비서실">
-        <div class="office-head">
-          <div class="office-head-text">
-            <span class="office-eyebrow" id="floor-eyebrow">1F · CAFE</span>
-            <div class="office-title-row">
-              <h2 id="floor-title">1F 카페</h2>
-              <span id="floor-state" class="floor-state open">누구나 입장</span>
-            </div>
-            <p class="office-sub" id="floor-sub">누구나 입장 가능 · 공개 방명록</p>
-            <p class="office-desc" id="floor-desc">따뜻한 우드 카페 · 방명록 · 자료신청방</p>
-          </div>
-          <div class="office-head-actions">
-            <div class="layout-switch" id="layout-switch" role="group" aria-label="화면 크기 전환">
-              <button type="button" data-layout="office" aria-pressed="false" title="3D 화면 크게">🏢 3D</button>
-              <button type="button" data-layout="split" aria-pressed="true" class="active" title="3D와 채팅 반반">◫ 반반</button>
-              <button type="button" data-layout="chat" aria-pressed="false" title="채팅 화면 크게">💬 채팅</button>
-            </div>
-            <button type="button" id="office-expand-btn" class="office-expand-btn" aria-pressed="false" aria-label="3D 화면 크게 보기" title="3D 화면 크게 보기">
-              <span class="expand-icon" aria-hidden="true">⤢</span>
-              <span class="expand-label">크게</span>
-            </button>
-            <button type="button" id="cafe-link-btn" class="btn ghost small">🔗 1층 카페 링크 복사</button>
-          </div>
-        </div>
-        <div class="office-stage" id="office-stage">
-          <div id="office3d" class="office-canvas"></div>
-          <div id="bubbles" class="bubble-layer" aria-live="polite"></div>
-          <div id="office-fallback" class="office-fallback hidden"></div>
-          <button id="overview-calendar-btn" class="overview-cal-btn" type="button" aria-label="종합 달력 및 할 일 열기" title="개인일정·학교행사·할 일 한눈에 보기">📅 종합 달력</button>
-          <div id="live-panel" class="live-panel"></div>
-          <div id="elevator-overlay" class="elevator-overlay hidden" aria-live="polite"></div>
-          <div id="cafe-joystick" class="cafe-joystick hidden" aria-hidden="true">
-            <div class="joystick-ring"><div id="cafe-joystick-knob" class="joystick-knob"></div></div>
-            <span>WALK</span>
-          </div>
-          <div id="cafe-emote-bar" class="cafe-emote-bar hidden" role="group" aria-label="내 아바타 감정 표현">
-            <button type="button" data-cafe-emote="👋" title="인사" aria-label="인사">👋</button>
-            <button type="button" data-cafe-emote="❤️" title="하트" aria-label="하트">❤️</button>
-            <button type="button" data-cafe-emote="👏" title="박수" aria-label="박수">👏</button>
-            <button type="button" data-cafe-emote="☕" title="커피" aria-label="커피">☕</button>
-            <button type="button" data-cafe-emote="🔥" title="파이팅" aria-label="파이팅">🔥</button>
-          </div>
-          <button id="cafe-emote-toggle" class="cafe-emote-toggle hidden" type="button" aria-label="감정 표현 열기" aria-expanded="false" title="감정 표현">😊</button>
-          <div id="sky-time-toggle" class="sky-time-toggle hidden" role="group" aria-label="창밖 시간대 미리보기">
-            <button type="button" data-sky-time="auto" title="지금 시각에 맞춤">🕒 자동</button>
-            <button type="button" data-sky-time="day" title="낮">🌤 낮</button>
-            <button type="button" data-sky-time="sunset" title="노을">🌇 노을</button>
-            <button type="button" data-sky-time="night" title="밤">🌙 밤</button>
-          </div>
-          <div class="office-hint" id="office-hint">바닥을 눌러 걷기 · 방향키/WASD · 엘리베이터로 층 이동</div>
-          <div class="status-legend" id="status-legend" aria-hidden="true">
-            <span><i style="background:#c9a78c"></i>대기</span>
-            <span><i style="background:#43a596"></i>진행 중</span>
-            <span><i style="background:#e0a13a"></i>검토 대기</span>
-            <span><i style="background:#6aa86f"></i>완료</span>
-          </div>
-        </div>
-      </section>
+    <div id="view" class="view page-view"></div>
+  </main>
 
-      <section class="drawer" aria-label="비서실 작업 공간">
-        <div class="drawer-head">
-          <div class="assistant-picker">
-            <span id="assistant-avatar" class="avatar" aria-hidden="true">🏢</span>
-            <div class="assistant-picker-text">
-              <label class="sr-only" for="assistant-select">비서 선택</label>
-              <select id="assistant-select" aria-label="비서 선택"></select>
-              <span id="assistant-role">비서를 추가해 주세요</span>
-            </div>
-          </div>
-          <div id="floor-head" class="floor-head hidden"></div>
-          <div class="drawer-head-actions">
-            <label class="status-control">
-              <span>상태</span>
-              <select id="status-select" aria-label="비서 상태"></select>
-            </label>
-            <button id="drawer-expand-btn" class="drawer-expand-btn" type="button" aria-pressed="false"
-              aria-label="채팅 화면 크게 보기" title="채팅 화면 크게 보기">
-              <span class="expand-icon" aria-hidden="true">⤢</span><span class="expand-label">크게</span>
-            </button>
-          </div>
-        </div>
-        <nav id="tabs" class="tabs" aria-label="비서실 탭"></nav>
-        <div id="view-root" class="drawer-body"></div>
-      </section>
-    </main>
-  </div>
+  <!-- ===== Mobile tab bar ===== -->
+  <nav class="tabbar" aria-label="하단 메뉴">
+    <button type="button" class="tab active" data-tab="home"><span class="tic"><svg class="ic" aria-hidden="true"><use href="#i-home"/></svg></span>홈</button>
+    <button type="button" class="tab" data-tab="tasks"><span class="tic"><svg class="ic" aria-hidden="true"><use href="#i-todo"/></svg></span>할 일·일정</button>
+    <button type="button" class="tab" data-tab="stats"><span class="tic"><svg class="ic" aria-hidden="true"><use href="#i-chart"/></svg></span>콘텐츠·숫자</button>
+    <button type="button" class="tab" data-tab="talk"><span class="tic"><svg class="ic" aria-hidden="true"><use href="#i-chat"/></svg></span>비서실 톡</button>
+  </nav>
 
-  <div id="modal-root"></div>
-  <div id="toast-root" aria-live="polite"></div>
+</div>
 
-  <noscript>
-    <div class="noscript">AI 비서실을 사용하려면 JavaScript를 켜 주세요.</div>
-  </noscript>
+<div id="modal-root"></div>
+<div id="toast-root" aria-live="polite"></div>
 
-  <script type="importmap">
-    {
-      "imports": {
-        "three": "https://unpkg.com/three@0.170.0/build/three.module.js"
-      }
-    }
-  </script>
-  <script type="module" src="./src/app.js"></script>
+<noscript>
+  <div class="noscript">쌤작업실 AI 비서실을 사용하려면 JavaScript를 켜 주세요.</div>
+</noscript>
+
+<script type="module" src="./src-v2/app.js"></script>
 </body>
 </html>

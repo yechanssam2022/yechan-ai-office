@@ -1,3 +1,38 @@
+# 🐶 쌤작업실 AI 비서실 v2 — 4탭 포메 파스텔
+
+2027-01-02 승인된 시안 그대로 만든 **메인 화면**입니다. 3D 8층 빌딩 대신 매일 쓰는 것만 4개 탭으로 압축했어요.
+
+| 탭 | 내용 |
+| --- | --- |
+| **홈 (오늘의 작업실)** | 포메 방 일러스트 + 실제 상태 기반 말풍선 + 상태 칩 4개 + 2×2 파스텔 카드(할 일 바로 체크·다가오는 일정·콘텐츠 숫자·비서실 톡) |
+| **할 일 · 일정** | 할 일(`tasks`) 조회·추가·완료 토글·삭제·필터 / 일정(`schedules`) 조회·추가·삭제·월간 미니 달력 / 교무수첩 읽기 전용 연동 설정 |
+| **콘텐츠 · 숫자** | 블로그·인스타 스냅샷, 홈페이지 이벤트 집계(권한 없으면 정직한 스냅샷), `blog_daily_stats` 실측 차트, 다음 발행 큐 |
+| **비서실 톡** | 총괄(피클) · 글정리 · 학습지 · 4자 단톡방(6F) — 실제 조회·전송·실시간/폴링 갱신 |
+
+## 파일 지도 (v2)
+- `index.html` — v2 껍데기(사이드바·상단바·하단 4탭 바)
+- `src-v2/` — `app.js`(화면·이벤트), `supabase.js`(인증·데이터), `config.js`(공개 키·스냅샷), `ui.js`, `events.js`, `views/home.js · tasks.js · stats.js · talk.js`, `styles.css`
+- `assets-v2/` — 포메 방 일러스트·스티커 4종·로고 (투명 PNG)
+- `sw.js` — 서비스 워커 `ai-office-v2.0.0` (네트워크 우선 + 웹 푸시), `manifest.webmanifest` — PWA
+- `legacy/` — **기존 8층 3D 빌딩 보존본** (`/legacy/` 로 열림). v1 `src/`·`sw.js`·`manifest`·`icons/` 포함
+- 루트의 `math-note/`(차단 유지), `hangul-marble/`, `rooms/`, `meetings/`, `bridge/`, `tools/`, `supabase/` 는 그대로 유지
+
+## 동작 원리
+- 로그인: Supabase Auth 이메일(+로그인 링크). 로그인 전에는 데이터를 읽지 않고, RLS(`authenticated`)로 본인만 접근합니다.
+- 비서실 톡: 비서 방은 `assistant_messages`, 4자 단톡방은 `room_messages`(`room='6f'`)를 씁니다. 새 메시지는 실시간 구독 + 폴링으로 갱신되고, 비서 방에서 보내면 기존 `ai-chat` Edge Function 이 답장을 남깁니다(무료 등급이라 답장이 늦거나 안 되면 그대로 안내).
+- 총괄(피클) 방: `assistants` 에 `role: 'chief'` 행(`77777777-7777-4777-8777-777777777777`)이 있어야 열립니다. 없으면 방 안의 버튼으로 만들 수 있어요.
+- 교무수첩 연동: 사이드바/배지 → **교무수첩 읽기 연동** 모달에서 본인 계정 접근 토큰(JWT)을 넣으면 `diary_state` 의 본인 `user_id` 행 **하나만 읽기 전용**으로 가져옵니다. 토큰이 없으면 연동 전 상태 그대로이며 가짜 동기화 표시는 하지 않습니다.
+- 홈페이지 숫자(`homepage_events`) 실시간 집계는 비서실 계정에 해당 표 SELECT 권한이 없으면 403 → 스냅샷으로 표시합니다. 실시간으로 바꾸려면 Supabase SQL Editor 에서 아래를 실행합니다.
+  ```sql
+  grant select on table public.homepage_events to authenticated;
+  create policy "authenticated_read" on public.homepage_events for select to authenticated using (true);
+  ```
+- 블로그 이웃·인스타 팔로워는 공식 API 가 없어 `src-v2/config.js` 의 `snapshots` 에 최신 확인값을 두고 "스냅샷" 이라고 표시합니다.
+
+---
+
+## (보존) 기존 8층 3D 빌딩 문서 — 지금은 `legacy/` 경로입니다
+
 # 🏢 쌤작업실 X 느린학습자 배움연구소 — 8층 빌딩
 
 따뜻한 3D 미니어처 디오라마로 지은 **8층 AI 비서실**입니다.

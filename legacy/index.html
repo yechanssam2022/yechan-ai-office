@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>쌤작업실 X 느린학습자 배움연구소</title>
+  <meta name="description" content="8층 3D AI 비서실. 1층 카페·8층 스카이라운지 자료실은 누구나, 2층~7층 업무는 쌤작업실 전용.">
+  <meta name="theme-color" content="#f6e9da">
+  <meta name="color-scheme" content="light">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="apple-mobile-web-app-title" content="AI 비서실">
+  <link rel="manifest" href="./manifest.webmanifest">
+  <link rel="icon" href="./icons/icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="./icons/apple-touch-icon.png">
+  <link rel="preload" href="./src/fonts/SuSuGothicMW.woff" as="font" type="font/woff" crossorigin>
+  <link rel="stylesheet" href="./src/styles.css">
+</head>
+<body>
+  <div class="app">
+    <header class="topbar">
+      <div class="brand">
+        <span class="brand-mark" aria-hidden="true">🏢</span>
+        <div class="brand-text">
+          <h1>쌤작업실 X 느린학습자 배움연구소</h1>
+          <p>8층 3D AI 비서실</p>
+        </div>
+      </div>
+      <div class="topbar-actions">
+        <button id="connection-pill" class="pill warn" type="button" title="연결 상태">
+          <i></i>연결 대기
+        </button>
+        <button id="login-btn" class="btn primary small hidden" type="button">🔐 쌤작업실 로그인</button>
+        <button id="director-btn" class="btn ghost small director-btn" type="button" aria-label="소장실 — 새 비서·새 업무 추천" title="소장실 — 새 비서·새 업무 추천">
+          <span class="director-btn-icon" aria-hidden="true">👔</span><span class="director-btn-label">소장</span>
+        </button>
+        <button id="manage-assistants-btn" class="icon-btn" type="button" aria-label="비서 관리" title="비서 관리">⚙️</button>
+        <button id="notify-btn" class="icon-btn" type="button" aria-label="알림 설정" title="알림 설정">🔔</button>
+        <button id="add-assistant-btn" class="btn primary small" type="button">+ 새 비서 추가</button>
+      </div>
+    </header>
+
+    <main class="layout">
+      <aside class="floor-rail" id="floor-rail" aria-label="층별 안내">
+        <div class="rail-head">
+          <span class="rail-title">층별 안내</span>
+          <span class="rail-sub">ELEVATOR</span>
+        </div>
+        <div class="rail-list" id="floor-list"></div>
+        <div class="rail-now"><span>현재 층</span><strong id="floor-now">1F</strong></div>
+      </aside>
+
+      <section class="office-panel" aria-label="8층 3D AI 비서실">
+        <div class="office-head">
+          <div class="office-head-text">
+            <span class="office-eyebrow" id="floor-eyebrow">1F · CAFE</span>
+            <div class="office-title-row">
+              <h2 id="floor-title">1F 카페</h2>
+              <span id="floor-state" class="floor-state open">누구나 입장</span>
+            </div>
+            <p class="office-sub" id="floor-sub">누구나 입장 가능 · 공개 방명록</p>
+            <p class="office-desc" id="floor-desc">따뜻한 우드 카페 · 방명록 · 자료신청방</p>
+          </div>
+          <div class="office-head-actions">
+            <div class="layout-switch" id="layout-switch" role="group" aria-label="화면 크기 전환">
+              <button type="button" data-layout="office" aria-pressed="false" title="3D 화면 크게">🏢 3D</button>
+              <button type="button" data-layout="split" aria-pressed="true" class="active" title="3D와 채팅 반반">◫ 반반</button>
+              <button type="button" data-layout="chat" aria-pressed="false" title="채팅 화면 크게">💬 채팅</button>
+            </div>
+            <button type="button" id="office-expand-btn" class="office-expand-btn" aria-pressed="false" aria-label="3D 화면 크게 보기" title="3D 화면 크게 보기">
+              <span class="expand-icon" aria-hidden="true">⤢</span>
+              <span class="expand-label">크게</span>
+            </button>
+            <button type="button" id="cafe-link-btn" class="btn ghost small">🔗 1층 카페 링크 복사</button>
+          </div>
+        </div>
+        <div class="office-stage" id="office-stage">
+          <div id="office3d" class="office-canvas"></div>
+          <div id="bubbles" class="bubble-layer" aria-live="polite"></div>
+          <div id="office-fallback" class="office-fallback hidden"></div>
+          <button id="overview-calendar-btn" class="overview-cal-btn" type="button" aria-label="종합 달력 및 할 일 열기" title="개인일정·학교행사·할 일 한눈에 보기">📅 종합 달력</button>
+          <div id="live-panel" class="live-panel"></div>
+          <div id="elevator-overlay" class="elevator-overlay hidden" aria-live="polite"></div>
+          <div id="cafe-joystick" class="cafe-joystick hidden" aria-hidden="true">
+            <div class="joystick-ring"><div id="cafe-joystick-knob" class="joystick-knob"></div></div>
+            <span>WALK</span>
+          </div>
+          <div id="cafe-emote-bar" class="cafe-emote-bar hidden" role="group" aria-label="내 아바타 감정 표현">
+            <button type="button" data-cafe-emote="👋" title="인사" aria-label="인사">👋</button>
+            <button type="button" data-cafe-emote="❤️" title="하트" aria-label="하트">❤️</button>
+            <button type="button" data-cafe-emote="👏" title="박수" aria-label="박수">👏</button>
+            <button type="button" data-cafe-emote="☕" title="커피" aria-label="커피">☕</button>
+            <button type="button" data-cafe-emote="🔥" title="파이팅" aria-label="파이팅">🔥</button>
+          </div>
+          <button id="cafe-emote-toggle" class="cafe-emote-toggle hidden" type="button" aria-label="감정 표현 열기" aria-expanded="false" title="감정 표현">😊</button>
+          <div id="sky-time-toggle" class="sky-time-toggle hidden" role="group" aria-label="창밖 시간대 미리보기">
+            <button type="button" data-sky-time="auto" title="지금 시각에 맞춤">🕒 자동</button>
+            <button type="button" data-sky-time="day" title="낮">🌤 낮</button>
+            <button type="button" data-sky-time="sunset" title="노을">🌇 노을</button>
+            <button type="button" data-sky-time="night" title="밤">🌙 밤</button>
+          </div>
+          <div class="office-hint" id="office-hint">바닥을 눌러 걷기 · 방향키/WASD · 엘리베이터로 층 이동</div>
+          <div class="status-legend" id="status-legend" aria-hidden="true">
+            <span><i style="background:#c9a78c"></i>대기</span>
+            <span><i style="background:#43a596"></i>진행 중</span>
+            <span><i style="background:#e0a13a"></i>검토 대기</span>
+            <span><i style="background:#6aa86f"></i>완료</span>
+          </div>
+        </div>
+      </section>
+
+      <section class="drawer" aria-label="비서실 작업 공간">
+        <div class="drawer-head">
+          <div class="assistant-picker">
+            <span id="assistant-avatar" class="avatar" aria-hidden="true">🏢</span>
+            <div class="assistant-picker-text">
+              <label class="sr-only" for="assistant-select">비서 선택</label>
+              <select id="assistant-select" aria-label="비서 선택"></select>
+              <span id="assistant-role">비서를 추가해 주세요</span>
+            </div>
+          </div>
+          <div id="floor-head" class="floor-head hidden"></div>
+          <div class="drawer-head-actions">
+            <label class="status-control">
+              <span>상태</span>
+              <select id="status-select" aria-label="비서 상태"></select>
+            </label>
+            <button id="drawer-expand-btn" class="drawer-expand-btn" type="button" aria-pressed="false"
+              aria-label="채팅 화면 크게 보기" title="채팅 화면 크게 보기">
+              <span class="expand-icon" aria-hidden="true">⤢</span><span class="expand-label">크게</span>
+            </button>
+          </div>
+        </div>
+        <nav id="tabs" class="tabs" aria-label="비서실 탭"></nav>
+        <div id="view-root" class="drawer-body"></div>
+      </section>
+    </main>
+  </div>
+
+  <div id="modal-root"></div>
+  <div id="toast-root" aria-live="polite"></div>
+
+  <noscript>
+    <div class="noscript">AI 비서실을 사용하려면 JavaScript를 켜 주세요.</div>
+  </noscript>
+
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://unpkg.com/three@0.170.0/build/three.module.js"
+      }
+    }
+  </script>
+  <script type="module" src="./src/app.js"></script>
+</body>
+</html>

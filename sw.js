@@ -1,9 +1,9 @@
-/* AI 비서실 서비스 워커
- * - 앱 껍데기 캐싱(오프라인에서도 3D 화면이 뜨도록)
- * - 웹 푸시 수신/표시
- * CDN(Three.js, Supabase)은 캐시 우선 + 백그라운드 갱신으로 처리합니다.
+/* 쌤작업실 AI 비서실 v2 서비스 워커
+ * - 네트워크 우선(새 배포 즉시 반영) + 오프라인 실패 시 캐시 fallback
+ * - 웹 푸시 수신/표시 (기존 비서실 푸시 구독과 같은 형식 유지)
+ * - 캐시 버전을 올리면 예전 v1.7.x 캐시는 activate 에서 삭제됩니다.
  */
-const VERSION = 'ai-office-v1.7.3';
+const VERSION = 'ai-office-v2.0.0';
 const CORE_CACHE = VERSION + '-core';
 const RUNTIME_CACHE = VERSION + '-runtime';
 
@@ -11,45 +11,22 @@ const CORE_ASSETS = [
   './',
   './index.html',
   './manifest.webmanifest',
-  './src/fonts/SuSuGothicMW.woff',
-  './src/styles.css',
-  './src/app.js',
-  './src/config.js',
-  './src/office3d.js',
-  './src/floors.js',
-  './src/three/diorama.js',
-  './src/three/nav.js',
-  './src/assistants/registry.js',
-  './src/lib/store.js',
-  './src/lib/date-parser.js',
-  './src/lib/blog-stats.js',
-  './src/lib/schedule-utils.js',
-  './src/lib/ui.js',
-  './src/lib/avatar.js',
-  './src/lib/cafe-data.js',
-  './src/lib/room-chat.js',
-  './src/lib/agenda.js',
-  './src/lib/school-meal.js',
-  './src/lib/school-schedule.js',
-  './src/lib/cafe-quiz.js',
-  './src/lib/cafe-tips.js',
-  './src/lib/library-likes.js',
-  './src/views/chat.js',
-  './src/views/cafe.js',
-  './src/views/library.js',
-  './src/views/room.js',
-  './src/views/meeting.js',
-  './src/views/meeting-chat.js',
-  './src/views/ceo.js',
-  './src/views/requests.js',
-  './src/views/board.js',
-  './src/views/schedule.js',
-  './src/views/blog.js',
-  './src/views/todo.js',
-  './src/views/overview-calendar.js',
-  './src/views/manage.js',
-  './src/views/director.js',
-  './src/views/notifications.js',
+  './assets-v2/logo-pome.png',
+  './assets-v2/room.png',
+  './assets-v2/sticker-cal.png',
+  './assets-v2/sticker-content.png',
+  './assets-v2/sticker-talk.png',
+  './assets-v2/sticker-todo.png',
+  './src-v2/styles.css',
+  './src-v2/config.js',
+  './src-v2/ui.js',
+  './src-v2/supabase.js',
+  './src-v2/events.js',
+  './src-v2/app.js',
+  './src-v2/views/home.js',
+  './src-v2/views/tasks.js',
+  './src-v2/views/stats.js',
+  './src-v2/views/talk.js',
   './icons/icon.svg',
   './icons/icon-192.png',
   './icons/icon-512.png',
@@ -67,7 +44,11 @@ self.addEventListener('install', (event) => {
 self.addEventListener('activate', (event) => {
   event.waitUntil((async () => {
     const keys = await caches.keys();
-    await Promise.all(keys.filter((key) => key !== CORE_CACHE && key !== RUNTIME_CACHE).map((key) => caches.delete(key)));
+    await Promise.all(
+      keys
+        .filter((key) => key !== CORE_CACHE && key !== RUNTIME_CACHE)
+        .map((key) => caches.delete(key))
+    );
     await self.clients.claim();
   })());
 });
@@ -82,8 +63,25 @@ self.addEventListener('fetch', (event) => {
 
   const url = new URL(request.url);
 
-  // 다른 출처(CDN): 캐시 우선, 백그라운드에서 갱신
+  // 다른 출처(CDN·폰트·Supabase): 캐시 우선, 백그라운드 갱신. Supabase API 는 캐시하지 않음.
   if (url.origin !== self.location.origin) {
+    if (/\.supabase\.co$/.test(url.hostname) || url.hostname === 'esm.sh') {
+      // API 응답은 캐시하지 않고 그대로 네트워크로 (esm.sh 모듈은 런타임 캐시에 둠)
+      if (url.hostname === 'esm.sh') {
+        event.respondWith((async () => {
+          const cached = await caches.match(request);
+          const network = fetch(request).then(async (response) => {
+            if (response && response.ok) {
+              const cache = await caches.open(RUNTIME_CACHE);
+              cache.put(request, response.clone());
+            }
+            return response;
+          }).catch(() => cached);
+          return cached || network;
+        })());
+      }
+      return;
+    }
     event.respondWith((async () => {
       const cached = await caches.match(request);
       const network = fetch(request).then(async (response) => {
@@ -98,22 +96,7 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
-  // 페이지 이동: 네트워크 우선, 실패 시 캐시된 index
-  if (request.mode === 'navigate') {
-    event.respondWith((async () => {
-      try {
-        const response = await fetch(request);
-        const cache = await caches.open(CORE_CACHE);
-        cache.put('./index.html', response.clone());
-        return response;
-      } catch (err) {
-        return (await caches.match('./index.html')) || (await caches.match('./')) || Response.error();
-      }
-    })());
-    return;
-  }
-
-  // 같은 출처 정적 파일: 네트워크 우선(최신 배포 즉시 반영) + 실패 시 캐시 fallback
+  // 같은 출처(우리 앱 정적 파일·이미지): 네트워크 우선, 실패 시 캐시
   event.respondWith((async () => {
     try {
       const response = await fetch(request, { cache: 'no-cache' });
@@ -123,7 +106,12 @@ self.addEventListener('fetch', (event) => {
       }
       return response;
     } catch (err) {
-      return (await caches.match(request)) || Response.error();
+      const cached = await caches.match(request);
+      if (cached) return cached;
+      if (request.mode === 'navigate') {
+        return (await caches.match('./index.html')) || (await caches.match('./')) || Response.error();
+      }
+      return Response.error();
     }
   })());
 });
@@ -135,7 +123,7 @@ self.addEventListener('push', (event) => {
   } catch (err) {
     payload = { body: event.data ? event.data.text() : '' };
   }
-  const title = payload.title || 'AI 비서실';
+  const title = payload.title || '쌤작업실 AI 비서실';
   const options = {
     body: payload.body || '새 알림이 도착했어요.',
     icon: './icons/icon-192.png',

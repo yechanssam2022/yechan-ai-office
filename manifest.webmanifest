@@ -1,15 +1,15 @@
 {
-  "name": "쌤작업실 X 느린학습자 배움연구소",
+  "name": "쌤작업실 AI 비서실",
   "short_name": "쌤작업실",
-  "description": "일정관리·블로그 관리 비서가 함께 일하는 3D AI 비서실",
+  "description": "오늘의 할 일, 일정, 콘텐츠 숫자, 비서 대화를 한곳에서 보는 쌤작업실 AI 비서실",
   "lang": "ko",
   "dir": "ltr",
   "start_url": "./index.html",
   "scope": "./",
   "display": "standalone",
   "display_override": ["standalone", "browser"],
-  "background_color": "#f7ede0",
-  "theme_color": "#f6e9da",
+  "background_color": "#FBF8F2",
+  "theme_color": "#FBF8F2",
   "categories": ["productivity", "utilities"],
   "icons": [
     {
@@ -33,15 +33,21 @@
   ],
   "shortcuts": [
     {
-      "name": "오늘 일정",
-      "short_name": "오늘 일정",
-      "url": "./index.html?tab=schedule",
+      "name": "할 일·일정",
+      "short_name": "할 일·일정",
+      "url": "./index.html?tab=tasks",
       "icons": [{ "src": "./icons/icon-192.png", "sizes": "192x192" }]
     },
     {
-      "name": "블로그 대시보드",
-      "short_name": "블로그",
-      "url": "./index.html?tab=blog",
+      "name": "콘텐츠·숫자",
+      "short_name": "콘텐츠·숫자",
+      "url": "./index.html?tab=stats",
+      "icons": [{ "src": "./icons/icon-192.png", "sizes": "192x192" }]
+    },
+    {
+      "name": "비서실 톡",
+      "short_name": "비서실 톡",
+      "url": "./index.html?tab=talk",
       "icons": [{ "src": "./icons/icon-192.png", "sizes": "192x192" }]
     }
   ]
